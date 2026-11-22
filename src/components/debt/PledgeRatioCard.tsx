@@ -164,11 +164,26 @@ export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollatera
 
         {/* 跌幅 */}
         <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
             <span className="text-[11px] font-medium text-gray-500 flex items-center gap-1">📉 擔保品跌幅</span>
-            <span className={`text-sm font-bold tabular-nums ${dropPct > 0 ? 'text-violet-600' : 'text-gray-400'}`}>
-              {dropPct === 0 ? '無' : `-${dropPct}%`}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className={`text-sm font-bold tabular-nums ${dropPct > 0 ? 'text-violet-600' : 'text-gray-400'}`}>
+                {dropPct === 0 ? '無' : `-${dropPct}%`}
+              </span>
+              {/* 拖曳滑桿時即時顯示模擬後的維持率,不必捲到下方結果區 */}
+              <span
+                aria-live="polite"
+                className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full tabular-nums transition-colors ${simStyle.badge} ${simStyle.text}`}
+              >
+                <simStyle.Icon className="w-3 h-3" />
+                維持率 {sim.isCleared ? '已還清' : `${sim.ratio.toFixed(1)}%`}
+                {isSimulating && !sim.isCleared && (
+                  <span className="font-medium opacity-75">
+                    （{sim.ratio >= now.ratio ? '+' : ''}{(sim.ratio - now.ratio).toFixed(1)} pt）
+                  </span>
+                )}
+              </span>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2 mb-2">
             {[10, 20, 30, 40, 50].map(p => (
