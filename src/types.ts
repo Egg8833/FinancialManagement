@@ -114,13 +114,30 @@ export type StockItem = {
   notes?: string;
   purchaseDate?: string;
   sector?: StockSector;
+  /** 買入紀錄（加碼時寫入；舊資料可能沒有） */
+  trades?: StockTrade[];
+  /** 到價提醒：現價 >= alertAbove（目標價）或 <= alertBelow（停損價）時提示，原幣別每股價格 */
+  alertAbove?: number;
+  alertBelow?: number;
+};
+
+export type StockTrade = {
+  id: string;
+  date: string;   // YYYY-MM-DD
+  shares: number;
+  price: number;  // 每股成交價（原幣別）
+  fee: number;    // 手續費（原幣別）
 };
 
 // 已移除（賣出/清倉）的股票歷史紀錄
 export type SoldStockItem = StockItem & {
   removedDate: string;   // 移除時間 (ISO)
-  exitPrice?: number;    // 移除當下市價（每股，原幣別），用於估算已實現損益
+  exitPrice?: number;    // 移除當下市價／實際賣出價（每股，原幣別）
   exitCurrency?: string; // 移除當下幣別
+  /** 'sell' = 透過「賣出」實際成交（含稅費）；未設定 = 舊版直接移除，損益為估算 */
+  kind?: 'sell';
+  sellFee?: number;      // 賣出手續費（原幣別）
+  sellTax?: number;      // 證交稅（原幣別）
 };
 
 export type StockQuote = {

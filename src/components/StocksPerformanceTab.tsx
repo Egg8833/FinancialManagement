@@ -5,12 +5,13 @@ import { Plus, Trash2, Check, X, RefreshCw, ArrowUpDown, AlertTriangle, Info } f
 import { useAppContext, type DividendRecord, type StockItem, type StockQuote } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
+import { toTWDRate } from '../lib/stockCalc';
 
 // ─── 計算輔助 ─────────────────────────────────────────────────────────────────
 
-function calcCostBasisTWD(item: StockItem, usdToTwd: number): number {
-  const isUSD = !item.symbol.endsWith('.TW') && !item.symbol.endsWith('.TWO');
-  return isUSD ? item.avgCost * usdToTwd : item.avgCost;
+// 幣別判斷統一走 stockCalc：有報價看報價幣別，避免非美元的海外標的被誤乘美元匯率
+function calcCostBasisTWD(item: StockItem, quote: StockQuote | undefined, usdToTwd: number): number {
+  return item.avgCost * toTWDRate(item.symbol, quote, usdToTwd);
 }
 
 function calcCurrentValueTWD(item: StockItem, quote: StockQuote | undefined, usdToTwd: number): number {
@@ -106,7 +107,7 @@ function StockPerformanceRow({
   const [showDividends, setShowDividends] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
 
-  const costBasis = calcCostBasisTWD(item, usdToTwd);
+  const costBasis = calcCostBasisTWD(item, quote, usdToTwd);
   const currentValue = calcCurrentValueTWD(item, quote, usdToTwd);
   const dividends = calcDividendsTWD(item.symbol, dividendRecords, usdToTwd);
   const unrealized = currentValue - costBasis;
@@ -299,16 +300,13 @@ export function StocksPerformanceTab() {
   };
 
   // 摘要計算
-  const totalCost = stockItems.reduce((sum, item) => {
-    const isUSD = !item.symbol.endsWith('.TW') && !item.symbol.endsWith('.TWO');
-    return sum + (isUSD ? item.avgCost * usdToTwd : item.avgCost);
-  }, 0);
+  const totalCost = stockItems.reduce(
+    (sum, item) => sum + calcCostBasisTWD(item, stockQuotes[item.symbol], usdToTwd), 0);
 
   const totalCostForReturn = stockItems.reduce((sum, item) => {
     const quote = stockQuotes[item.symbol];
     if (!quote) return sum;
-    const isUSD = !item.symbol.endsWith('.TW') && !item.symbol.endsWith('.TWO');
-    return sum + (isUSD ? item.avgCost * usdToTwd : item.avgCost);
+    return sum + calcCostBasisTWD(item, quote, usdToTwd);
   }, 0);
 
   const totalValue = stockItems.reduce((sum, item) => {
@@ -382,7 +380,7 @@ export function StocksPerformanceTab() {
   const sortedItems = useMemo(() => {
     const withMetrics = mergedItems.map(item => {
       const quote = stockQuotes[item.symbol];
-      const costBasis = calcCostBasisTWD(item, usdToTwd);
+      const costBasis = calcCostBasisTWD(item, quote, usdToTwd);
       const currentValue = calcCurrentValueTWD(item, quote, usdToTwd);
       const dividends = calcDividendsTWD(item.symbol, dividendRecords, usdToTwd);
       const annualized = calcAnnualizedReturn(costBasis, currentValue, dividends, item.purchaseDate);

@@ -5,6 +5,7 @@ import { useSyncedState } from '../hooks/useSyncedState';
 import { useRepositories } from './RepositoryContext';
 import { useAppStateContext } from './AppStateContext';
 import type { StockItem, StockQuote, DividendRecord, SoldStockItem } from '../types';
+import { anyHeldMarketOpen } from '../lib/stockCalc';
 
 interface StockContextType {
   stockItems: StockItem[];
@@ -69,19 +70,33 @@ export function StockProvider({ children }: { children: ReactNode }) {
   };
 
   refreshRef.current = refreshQuotes;
+  const symbolsRef = useRef<string[]>([]);
+  symbolsRef.current = stockItems.map(i => i.symbol);
 
   useEffect(() => {
     if (stockItems.length === 0 || cloudStateLoading) return;
 
-    let intervalId: ReturnType<typeof setInterval> | null = null;
+    // 持有標的的市場開盤中每 60 秒刷新，收盤後放慢到 10 分鐘（匯率、盤後價仍會更新）
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    // 每次 start 產生新的 generation；stop 後舊排程在 await 結束時不會再續排，避免同時跑兩條
+    let generation = 0;
+
+    const scheduleNext = (gen: number) => {
+      const delay = anyHeldMarketOpen(symbolsRef.current) ? 60_000 : 600_000;
+      timeoutId = setTimeout(async () => {
+        await refreshRef.current?.();
+        if (gen === generation) scheduleNext(gen);
+      }, delay);
+    };
 
     const startPolling = () => {
-      if (intervalId) return;
-      intervalId = setInterval(() => refreshRef.current?.(), 60_000);
+      if (timeoutId) return;
+      scheduleNext(++generation);
     };
 
     const stopPolling = () => {
-      if (intervalId) { clearInterval(intervalId); intervalId = null; }
+      generation++;
+      if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
     };
 
     const handleVisibilityChange = () => {
