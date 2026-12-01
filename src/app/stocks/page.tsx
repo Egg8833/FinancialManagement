@@ -20,6 +20,7 @@ import type { SoldStockItem } from '../../types';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SoldStocksTable } from '../../components/stocks/SoldStocksTable';
+import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../../components/stocks/PlatformDatalist';
 import { QUOTE_SOURCE_NOTICE } from '../../lib/siteInfo';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
@@ -258,6 +259,7 @@ export default function StocksPage() {
 
   return (
     <>
+      <PlatformDatalist />
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">投資追蹤 (Stocks & Crypto)</h1>
@@ -454,7 +456,7 @@ export default function StocksPage() {
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">平台</label>
-                  <input type="text" placeholder="如: 永豐, TD Ameritrade" value={newPlatform} onChange={e => setNewPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
+                  <input type="text" list={PLATFORM_DATALIST_ID} placeholder="如: 元大、永豐、複委託（可點選帶入）" value={newPlatform} onChange={e => setNewPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">股數/張數</label>

@@ -18,6 +18,7 @@ import { useAssetContext, AssetProvider } from './AssetContext';
 import { useRepositories } from './RepositoryContext';
 import { useAppStateContext } from './AppStateContext';
 import { buildSnapshot } from '../lib/snapshotUtils';
+import { getMarket, normalizeCollateralShares } from '../lib/stockUtils';
 import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, type DemoPersonaKey } from '../lib/demoData';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
@@ -188,10 +189,11 @@ function AppContextBridge({
   // totalCollateralValueTWD（質押擔保品市值）
   const totalCollateralValueTWD = useMemo(() => {
     return stockItems.reduce((sum, item) => {
-      if (!item.collateralShares) return sum;
+      const collateral = normalizeCollateralShares(item.collateralShares ?? 0, item.shares, getMarket(item.symbol));
+      if (!collateral) return sum;
       const quote = stockQuotes[item.symbol];
       if (!quote) return sum;
-      const value = quote.price * item.collateralShares;
+      const value = quote.price * collateral;
       return sum + (quote.currency === 'USD' ? value * settingsCtx.usdToTwd : value);
     }, 0);
   }, [stockItems, stockQuotes, settingsCtx.usdToTwd]);

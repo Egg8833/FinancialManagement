@@ -5,12 +5,13 @@ import { type StockItem, type StockQuote } from '../../context/AppContext';
 import { useNameLookup } from '../../hooks/useNameLookup';
 import { StockAvatar } from './StockAvatar';
 import { MarketSelector } from './MarketSelector';
-import { type Market, MARKET_BADGE, getMarket, toSymbol, sharesToUnit, unitToShares } from '../../lib/stockUtils';
+import { type Market, MARKET_BADGE, getMarket, toSymbol, sharesToUnit, unitToShares, maxCollateralUnits, normalizeCollateralShares } from '../../lib/stockUtils';
 import {
   estimateFee, estimateSellTax, estimateSell, splitForSell, realizedProfit, weightedHoldingDays,
   annualize, formatQty, type AlertHit, type SellInput, type BuyInput,
 } from '../../lib/stockCalc';
 import { localDateStr } from '../../lib/dateUtils';
+import { PLATFORM_DATALIST_ID } from './PlatformDatalist';
 
 const SYMBOL_PLACEHOLDER: Record<Market, string> = {
   '台股': '如: 0050, 2330',
@@ -187,7 +188,10 @@ export const StockRow = memo(function StockRow({
   const [editPlatform, setEditPlatform] = useState(item.platform || '');
   const [editShares, setEditShares] = useState(item.shares.toString());
   const [editAvgCost, setEditAvgCost] = useState(item.avgCost.toString());
-  const [editCollateralShares, setEditCollateralShares] = useState((item.collateralShares ?? 0).toString());
+  // 欄位以顯示單位輸入（台股為「張」、美股為「股」）；舊版誤以股數初始化，造成儲存時乘上 1000
+  const [editCollateralShares, setEditCollateralShares] = useState(
+    Math.floor(sharesToUnit(item.collateralShares ?? 0, getMarket(item.symbol)).value).toString()
+  );
   const [editNotes, setEditNotes] = useState(item.notes || '');
   const [editPurchaseDate, setEditPurchaseDate] = useState(item.purchaseDate || '');
 
@@ -196,7 +200,7 @@ export const StockRow = memo(function StockRow({
 
   const handleSave = () => {
     const totalShares = Number(editShares) || 0;
-    const collateral = Math.min(unitToShares(Number(editCollateralShares) || 0, editMarket), totalShares);
+    const collateral = normalizeCollateralShares(unitToShares(Number(editCollateralShares) || 0, editMarket), totalShares, editMarket);
     onUpdate({
       symbol: editSymbolFull,
       platform: editPlatform.trim(),
@@ -265,7 +269,7 @@ export const StockRow = memo(function StockRow({
           </div>
           <div>
             <label className="block text-xs text-gray-500 mb-1">平台</label>
-            <input type="text" placeholder="如: 永豐, TD Ameritrade" value={editPlatform} onChange={e => setEditPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
+            <input type="text" list={PLATFORM_DATALIST_ID} placeholder="如: 元大、永豐、複委託（可點選帶入）" value={editPlatform} onChange={e => setEditPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
           </div>
           <div>
             <label className="block text-xs text-gray-500 mb-1">股數</label>
@@ -288,22 +292,27 @@ export const StockRow = memo(function StockRow({
           {enablePledgeTracking && (
             <div>
               <label className="block text-xs text-gray-500 mb-1">
-                擔保品（{editMarket === '台股' ? '張，0 表示無' : '股，0 表示無'}）
+                擔保品（{editMarket === '台股' ? '整張計，0 表示無' : '股，0 表示無'}）
               </label>
               <input
                 type="number"
                 min="0"
                 step="1"
-                max={sharesToUnit(Number(editShares) || 0, editMarket).value}
+                max={maxCollateralUnits(Number(editShares) || 0, editMarket)}
                 placeholder="0"
                 value={editCollateralShares}
                 onChange={e => {
-                  const max = sharesToUnit(Number(editShares) || 0, editMarket).value;
-                  const val = Math.min(Math.floor(Number(e.target.value) || 0), Math.floor(max));
+                  const max = maxCollateralUnits(Number(editShares) || 0, editMarket);
+                  const val = Math.max(0, Math.min(Math.floor(Number(e.target.value) || 0), max));
                   setEditCollateralShares(val.toString());
                 }}
                 className="w-full border rounded p-2 text-sm"
               />
+              {editMarket === '台股' && (
+                <p className="text-[10px] text-gray-400 mt-1">
+                  台股質押只能整張（1 張 = 1,000 股），目前持股最多可設 {maxCollateralUnits(Number(editShares) || 0, editMarket)} 張
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -511,11 +520,12 @@ export const StockRow = memo(function StockRow({
                     type="number"
                     min="0"
                     step="1"
-                    max={sharesToUnit(item.shares, market).value}
-                    value={sharesToUnit(item.collateralShares ?? 0, market).value}
+                    max={maxCollateralUnits(item.shares, market)}
+                    value={Math.floor(sharesToUnit(item.collateralShares ?? 0, market).value)}
                     onChange={e => {
-                      const maxRaw = item.shares;
-                      const raw = Math.min(unitToShares(Math.floor(Number(e.target.value) || 0), market), maxRaw);
+                      const raw = normalizeCollateralShares(
+                        unitToShares(Math.floor(Number(e.target.value) || 0), market), item.shares, market,
+                      );
                       onUpdate({ collateralShares: raw });
                     }}
                     className="w-20 border rounded px-2 py-1 text-sm font-semibold text-amber-700 bg-amber-50 border-amber-200"

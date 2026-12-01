@@ -280,7 +280,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         { id: 'li1', name: '信用卡款', description: '本月未出帳', amount: 25000, updatedAt: '剛剛', icon: 'creditCard' },
       ],
       stocks: [
-        { id: 'demo-st-2330', symbol: '2330.TW', shares: 1000, avgCost: 580, platform: '元大', collateralShares: 500, sector: '科技', purchaseDate: monthsAgo(today, 36) },
+        { id: 'demo-st-2330', symbol: '2330.TW', shares: 2000, avgCost: 580, platform: '元大', collateralShares: 1000, sector: '科技', purchaseDate: monthsAgo(today, 36) },
         { id: 'demo-st-0050', symbol: '0050.TW', shares: 5000, avgCost: 45, platform: '元大', sector: '其他', purchaseDate: monthsAgo(today, 24) },
         { id: 'demo-st-voo', symbol: 'VOO', shares: 30, avgCost: 430, platform: '複委託', sector: '其他', purchaseDate: monthsAgo(today, 18) },
         { id: 'demo-st-nvda', symbol: 'NVDA', shares: 40, avgCost: 120, platform: '複委託', sector: '科技', purchaseDate: monthsAgo(today, 12) },
