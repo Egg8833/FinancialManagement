@@ -5,7 +5,7 @@
 // - /_next/static/ 與圖示等靜態檔:檔名含 hash、內容不變,cache-first。
 // - API 與其他請求:不經過 Service Worker。
 // 修改快取策略時請遞增 CACHE_NAME,activate 會清掉舊快取。
-const CACHE_NAME = 'assetdash-v2';
+const CACHE_NAME = 'compass-v1';
 const OFFLINE_FALLBACK = '/';
 
 self.addEventListener('install', (event) => {

@@ -5,6 +5,7 @@ import { Building2, CreditCard, Pencil, Trash2, Plus } from 'lucide-react';
 import type { LiabilityItem } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useToast } from '../context/ToastContext';
+import { AmountInput } from './ui/AmountInput';
 
 interface EditableLiabilityRowProps {
   item: LiabilityItem;
@@ -40,7 +41,7 @@ export function EditableLiabilityRow({ item, showValues, onUpdate, onDelete }: E
         </div>
         <div>
           <label className="block text-xs text-gray-500 mb-1">金額</label>
-          <input type="number" value={editAmount} onChange={e => setEditAmount(e.target.value)} className="w-full text-sm border border-gray-300 rounded px-2 py-1.5 outline-none focus:border-indigo-500" placeholder="金額" />
+          <AmountInput value={editAmount} onChange={setEditAmount} onEnter={handleSave} className="w-full text-sm border border-gray-300 rounded px-2 py-1.5 outline-none focus:border-indigo-500" />
         </div>
         <div className="flex justify-end gap-2 mt-1">
           <button onClick={() => setIsEditing(false)} className="px-3 py-1 text-xs text-gray-600 hover:bg-gray-200 rounded">取消</button>
@@ -123,7 +124,7 @@ export function AddLiabilityRow({ onAdd }: AddLiabilityRowProps) {
       </div>
       <div>
         <label className="block text-xs text-gray-500 mb-1">金額</label>
-        <input type="number" value={amount} onChange={e => setAmount(e.target.value)} className="w-full text-sm border border-gray-300 rounded px-2 py-1.5 outline-none focus:border-indigo-500" placeholder="金額" />
+        <AmountInput value={amount} onChange={setAmount} onEnter={handleAdd} className="w-full text-sm border border-gray-300 rounded px-2 py-1.5 outline-none focus:border-indigo-500" />
       </div>
       <div className="flex justify-end gap-2 mt-1">
         <button onClick={() => setIsAdding(false)} className="px-3 py-1 text-xs text-gray-600 hover:bg-gray-200 rounded">取消</button>

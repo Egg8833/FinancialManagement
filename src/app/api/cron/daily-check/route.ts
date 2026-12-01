@@ -6,6 +6,7 @@ import { computeUserReport } from '../../../../server/reportEngine';
 import { sendEmail } from '../../../../lib/mail';
 import { runDailyCheck } from '../../../../server/dailyCheck';
 import { isAuthorizedCron } from '../../../../server/cronAuth';
+import { purgeExpiredRateLimits } from '../../../../server/rateLimit';
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -17,5 +18,10 @@ export async function GET(request: Request) {
   }
 
   const summary = await runDailyCheck({ getDb, computeUserReport, sendEmail });
+  try {
+    await purgeExpiredRateLimits(getDb());
+  } catch (e) {
+    console.error('[cron] purge rate limits failed:', e instanceof Error ? e.message : 'unknown');
+  }
   return NextResponse.json(summary);
 }

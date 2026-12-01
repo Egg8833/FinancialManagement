@@ -9,7 +9,7 @@ const KEYS = {
   netWorthGoal:         'app-net-worth-goal-v1',
   fireSettings:         'app-fire-settings-v1',
   lifeEvents:           'app-life-events-v1',
-  onboardingDone:       'assetdash-onboarding-done',
+  onboardingDone:       'compass-onboarding-done',
   enablePledgeTracking: 'app-enable-pledge-tracking-v1',
   pledgeAlertLastSent:  'app-pledge-alert-v1',
   lastExportDate:       'app-last-export-v1',

@@ -1,0 +1,54 @@
+"use client";
+
+import type { ReactNode } from 'react';
+import { Lightbulb, X, HelpCircle } from 'lucide-react';
+import { useStickyState } from '../../hooks/useStickyState';
+import { pageIntroKey } from '../../lib/onboardingKeys';
+
+interface PageIntroProps {
+  /** 每頁唯一的 key，用於記住使用者是否已關閉 */
+  id: string;
+  title: string;
+  /** 「這頁可以幫你做什麼」的重點條列 */
+  points: ReactNode[];
+  /** 選填的快速開始提示（例如「先從新增第一筆固定收入開始」） */
+  tip?: ReactNode;
+}
+
+/**
+ * 各功能頁頂端的簡短介紹卡：第一次來時展開，關閉後縮成一個「這頁怎麼用？」小按鈕，隨時可再打開。
+ */
+export function PageIntro({ id, title, points, tip }: PageIntroProps) {
+  const [dismissed, setDismissed] = useStickyState<boolean>(false, pageIntroKey(id));
+
+  if (dismissed) {
+    return (
+      <button
+        onClick={() => setDismissed(false)}
+        className="mb-4 inline-flex items-center gap-1 text-xs text-gray-400 hover:text-indigo-600 transition-colors"
+      >
+        <HelpCircle className="w-3.5 h-3.5" /> 這頁怎麼用？
+      </button>
+    );
+  }
+
+  return (
+    <div className="mb-6 relative bg-indigo-50/60 border border-indigo-100 rounded-2xl px-5 py-4 pr-10">
+      <button
+        onClick={() => setDismissed(true)}
+        className="absolute top-3 right-3 p-1 text-indigo-300 hover:text-indigo-600 rounded-lg"
+        aria-label="收起說明"
+        title="收起說明"
+      >
+        <X className="w-4 h-4" />
+      </button>
+      <p className="flex items-center gap-2 text-sm font-bold text-indigo-900">
+        <Lightbulb className="w-4 h-4 text-indigo-500" /> {title}
+      </p>
+      <ul className="mt-2 space-y-1 text-xs text-indigo-900/80 leading-relaxed list-disc pl-5">
+        {points.map((p, i) => <li key={i}>{p}</li>)}
+      </ul>
+      {tip && <p className="mt-2 text-xs text-indigo-700 font-medium">👉 {tip}</p>}
+    </div>
+  );
+}

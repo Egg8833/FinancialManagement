@@ -10,6 +10,8 @@ import { CoastFireCard } from './CoastFireCard';
 import { SwrSensitivityCard } from './SwrSensitivityCard';
 import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
+import { PageIntro } from '../../components/ui/PageIntro';
+import { Term } from '../../components/ui/Term';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const CompareView = dynamic(() => import('./CompareView').then(m => ({ default: m.CompareView })), {
@@ -148,7 +150,20 @@ function FireCalculator() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">FIRE 退休規劃計算機</h1>
         <p className="text-sm text-gray-500 mt-1">Financial Independence, Retire Early — 預測你的財務自由時間點</p>
+        <p className="text-xs text-gray-400 mt-1">試算結果依你輸入的假設計算，不代表未來報酬，也不構成投資建議。</p>
       </div>
+
+      <PageIntro
+        id="fire"
+        title="這頁可以幫你做什麼？"
+        points={[
+          <><Term k="FIRE" /> 試算：依目前淨資產、每月可投入金額與預期報酬，估算幾歲可以財務自由。</>,
+          <>退休目標金額 = 退休後年支出 ÷ <Term k="SWR" />（例如 4% 代表需要年支出的 25 倍）。</>,
+          <>可看 <Term k="Coast FIRE" />、<Term k="蒙地卡羅" /> 成功率，並用「A/B 比較」對照不同假設的差異。</>,
+          <>淨資產與每月結餘會自動從首頁與收支頁帶入，你只需要調整退休年齡與報酬假設。</>,
+        ]}
+        tip="不確定報酬率怎麼填？可先用保守的 5%、通膨 2%，看看大概落在哪裡。"
+      />
 
       <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit mb-6">
         {(['single', 'compare'] as const).map(tab => (

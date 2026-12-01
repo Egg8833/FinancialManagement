@@ -1,6 +1,6 @@
 {
-  "name": "AssetDash - 個人資產管理",
-  "short_name": "AssetDash",
+  "name": "資產羅盤 Compass - 個人資產管理",
+  "short_name": "資產羅盤",
   "description": "個人資產、負債、股票與質押管理工具",
   "start_url": "/",
   "display": "standalone",
@@ -8,11 +8,9 @@
   "theme_color": "#4f46e5",
   "orientation": "portrait-primary",
   "icons": [
-    {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

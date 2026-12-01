@@ -14,6 +14,22 @@ export async function requireUserId(): Promise<string> {
   return id;
 }
 
+/** 單一請求本文上限。Vercel 本身上限約 4.5MB,這裡再收緊,避免單一帳號灌入大量資料。 */
+export const MAX_BODY_BYTES = 4 * 1024 * 1024;
+
+/** 讀取並解析 JSON 本文;超過大小上限回 413,格式錯誤回 422。 */
+export async function readJsonBody(req: Request, maxBytes = MAX_BODY_BYTES): Promise<unknown> {
+  const declared = Number(req.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new ApiError(413, 'payload_too_large', '資料量過大');
+  }
+  const text = await req.text();
+  if (new TextEncoder().encode(text).byteLength > maxBytes) {
+    throw new ApiError(413, 'payload_too_large', '資料量過大');
+  }
+  return JSON.parse(text);
+}
+
 export async function handleApi(fn: () => Promise<Response>): Promise<Response> {
   try {
     return await fn();
@@ -33,7 +49,8 @@ export async function handleApi(fn: () => Promise<Response>): Promise<Response> 
         { status: 422 },
       );
     }
-    console.error('[api] unhandled error', e);
+    // 只記錄錯誤類型與訊息,不輸出整個物件,避免把使用者財務資料寫進伺服器日誌
+    console.error('[api] unhandled error:', e instanceof Error ? `${e.name}: ${e.message}` : 'unknown');
     return Response.json({ error: { code: 'internal_error', message: '伺服器錯誤' } }, { status: 500 });
   }
 }

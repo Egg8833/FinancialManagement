@@ -1,4 +1,5 @@
 import type { StakingItem, StockItem, StockQuote } from '../types';
+import { getMarket, normalizeCollateralShares } from './stockUtils';
 
 /**
  * 質押維持率門檻(全站唯一標準):畫面、報表、模擬器、橫幅、每日警示信都使用這兩條線。
@@ -33,7 +34,8 @@ export function computeCollateralByPlatform(
 ): Record<string, number> {
   const map: Record<string, number> = {};
   for (const item of stockItems) {
-    const shares = Math.min(item.collateralShares ?? 0, item.shares ?? 0);
+    // 擔保股數以持股數為上限，台股並捨去到整張（只能整張質押）
+    const shares = normalizeCollateralShares(item.collateralShares ?? 0, item.shares ?? 0, getMarket(item.symbol));
     if (shares <= 0) continue;
     const quote = stockQuotes[item.symbol];
     if (!quote) continue;

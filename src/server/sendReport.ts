@@ -8,6 +8,8 @@ export interface SendReportDeps {
   computeUserReport: (db: Db, userId: string) => Promise<UserReportResult>;
   sendEmail: (msg: { to: string; subject: string; html: string }) => Promise<unknown>;
   smtpConfigured: () => boolean;
+  /** 檢查並計入寄送次數;回傳 false 代表超過頻率限制 */
+  consumeSendQuota: (userId: string) => Promise<boolean>;
 }
 
 /**
@@ -20,18 +22,21 @@ export async function handleSendReport(deps: SendReportDeps): Promise<Response> 
   if (!user?.id) return Response.json({ error: '請先登入' }, { status: 401 });
   if (!user.email) return Response.json({ error: '此帳號沒有 Email,無法寄送報表' }, { status: 400 });
   if (!deps.smtpConfigured()) return Response.json({ error: '伺服器尚未設定 SMTP 郵件服務' }, { status: 500 });
+  if (!(await deps.consumeSendQuota(user.id))) {
+    return Response.json({ error: '寄送太頻繁,請稍後再試(每小時最多 3 封、每天最多 10 封)' }, { status: 429 });
+  }
 
   try {
     const { reportPayload } = await deps.computeUserReport(deps.getDb(), user.id);
     await deps.sendEmail({
       to: user.email,
-      subject: `📊 AssetDash 資產報表 - ${new Date().toLocaleDateString('zh-TW')}`,
+      subject: `🧭 資產羅盤 資產報表 - ${new Date().toLocaleDateString('zh-TW')}`,
       html: generateAssetReportHtml(reportPayload),
     });
     return Response.json({ success: true, message: `報表已寄送至 ${user.email}` });
   } catch (e: unknown) {
     // 只記錄 userId,不回傳內部錯誤細節(可能含 SMTP 帳號等資訊)
-    console.error(`[send-report] user ${user.id} failed`, e);
+    console.error(`[send-report] user ${user.id} failed:`, e instanceof Error ? e.message : 'unknown');
     return Response.json({ error: '寄送失敗,請稍後再試' }, { status: 500 });
   }
 }

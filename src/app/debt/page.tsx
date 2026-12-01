@@ -27,6 +27,8 @@ import { BorrowSection } from '../../components/debt/BorrowSection';
 import { StakingSection } from '../../components/debt/StakingSection';
 import { PaymentDueDialog } from '../../components/debt/PaymentDueDialog';
 import { computePledgeRatios, computeCollateralByPlatform, getPledgeAlertLevel } from '../../lib/pledgeCalc';
+import { PageIntro } from '../../components/ui/PageIntro';
+import { Term } from '../../components/ui/Term';
 
 export default function BorrowingPage() {
   const {
@@ -155,6 +157,19 @@ export default function BorrowingPage() {
         <h1 className="text-2xl font-bold text-gray-900">負債 &amp; 生息資產</h1>
         <p className="text-sm text-gray-500 mt-1">信貸、質押借款與活儲的統整追蹤</p>
       </div>
+
+      <PageIntro
+        id="debt"
+        title="這頁可以幫你做什麼？"
+        points={[
+          <>登錄房貸、車貸、信貸等<b>分期貸款</b>：填本金、利率、剩餘期數，系統會算出還款進度與預計還清日，每月還款也會自動計入收支。</>,
+          <>到了繳款日會提醒你，按「確認已還款」就會自動扣減剩餘期數與本金。</>,
+          <>有 <Term k="質押" /> 借款的話可以追蹤 <Term k="維持率" />，並用「股價下跌模擬」看看跌多少會被追繳。</>,
+          <>「還款進度總覽」一眼看出每筆貸款何時還清；「貸款再融資試算」幫你算換到較低利率能省多少利息。</>,
+          <>「生息資產」可記錄活存、穩定幣理財等有利息收入的部位，收益會自動計入首頁資產。</>,
+        ]}
+        tip="沒有貸款的話這頁可以先略過；有的話先從金額最大的那筆開始填。"
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">

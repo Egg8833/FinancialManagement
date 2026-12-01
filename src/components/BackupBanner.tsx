@@ -46,7 +46,7 @@ export function BackupBanner() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `assetdash-backup-${localDateStr()}.json`;
+    a.download = `compass-backup-${localDateStr()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     ctx.setLastExportDate(new Date().toISOString());

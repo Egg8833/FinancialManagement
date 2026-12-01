@@ -2,6 +2,8 @@
 import { Settings2 } from 'lucide-react';
 import { MonthNavigator } from './MonthNavigator';
 import { MonthlySummaryCard } from './MonthlySummaryCard';
+import { PageIntro } from '../ui/PageIntro';
+import { Term } from '../ui/Term';
 
 interface Props {
   year: number;
@@ -30,6 +32,18 @@ export function CashflowPageHeader({
         </div>
         <MonthNavigator year={year} month={month} onPrev={onPrev} onNext={onNext} />
       </div>
+
+      <PageIntro
+        id="cashflow"
+        title="這頁可以幫你做什麼？"
+        points={[
+          <>登錄每月<b>固定收入</b>（薪水）與<b>固定支出</b>（房租、伙食、保險），之後每個月自動帶入，不用重填。</>,
+          <>偶發的收入或花費（年終、旅遊）記在「本月一次性項目」，只影響當月。</>,
+          <>系統會算出 <Term k="儲蓄率" /> 與 <Term k="現金彈藥" />，並在「類別分析」看出錢都花到哪裡，還能替各類別設定月預算。</>,
+          <>房貸、信貸等每月還款會自動從「借貸」頁帶入支出，不需重複填寫。</>,
+        ]}
+        tip="先從新增一筆固定收入（薪水）開始，再加上 3～5 項主要支出就夠了。"
+      />
 
       <MonthlySummaryCard
         totalIncome={totalIncome}

@@ -1,33 +1,43 @@
 import { z } from 'zod';
 
+// 欄位長度上限:防止單筆資料塞入超大字串
+const id = z.string().min(1).max(100);
+const shortText = z.string().max(200);
+const longText = z.string().max(2000);
+const cssClass = z.string().max(200);
+const dateText = z.string().max(40);
+
+/** 通用鍵值狀態單筆 value 序列化後的上限 */
+export const MAX_APP_STATE_VALUE_BYTES = 1024 * 1024;
+
 export const assetItemSchema = z.object({
-  id: z.string(),
-  name: z.string(),
+  id,
+  name: shortText,
   amount: z.number(),
 });
 
 export const assetCategorySchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  colorClass: z.string(),
-  bgClass: z.string(),
-  updatedAt: z.string(),
-  items: z.array(assetItemSchema),
+  id,
+  title: shortText,
+  description: longText,
+  colorClass: cssClass,
+  bgClass: cssClass,
+  updatedAt: dateText,
+  items: z.array(assetItemSchema).max(500),
 });
 
 export const liabilityItemSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string(),
+  id,
+  name: shortText,
+  description: longText,
   amount: z.number(),
-  updatedAt: z.string(),
+  updatedAt: dateText,
   icon: z.enum(['building', 'creditCard']),
 });
 
 export const assetSnapshotSchema = z.object({
-  id: z.string(),
-  date: z.string(),
+  id,
+  date: dateText,
   totalAssets: z.number(),
   totalLiabilities: z.number(),
   netWorth: z.number(),
@@ -41,6 +51,9 @@ export const assetSnapshotSchema = z.object({
 // 通用鍵值狀態：id 為設定鍵名，value 為任意形狀（陣列/物件/數字/字串/布林），
 // 由前端各網域自行決定實際結構，伺服器端不做結構化驗證，只驗證外層包裝。
 export const appStateEntrySchema = z.object({
-  id: z.string(),
+  id,
   value: z.unknown(),
-});
+}).refine(
+  e => new TextEncoder().encode(JSON.stringify(e.value) ?? '').byteLength <= MAX_APP_STATE_VALUE_BYTES,
+  { message: '資料量過大', path: ['value'] },
+);

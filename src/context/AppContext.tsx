@@ -18,6 +18,12 @@ import { useAssetContext, AssetProvider } from './AssetContext';
 import { useRepositories } from './RepositoryContext';
 import { useAppStateContext } from './AppStateContext';
 import { buildSnapshot } from '../lib/snapshotUtils';
+import { getMarket, normalizeCollateralShares } from '../lib/stockUtils';
+import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, type DemoPersonaKey } from '../lib/demoData';
+
+// 訪客首次進站的範例目標；登入帳號預設為空
+const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
+const EMPTY_GOALS: FinancialGoal[] = [];
 import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
 import { localDateStr } from '../lib/dateUtils';
 
@@ -77,6 +83,10 @@ interface AppContextType {
   netWorth: number;
   momDelta: number | null;
   clearAllData: () => void;
+  /** 以指定人設覆蓋資產、負債、股票、貸款、質押、收支與目標（範例體驗用） */
+  loadDemoDataset: (persona: DemoPersonaKey) => void;
+  /** 清除範例資料（不動個人設定）；keepCategories 時保留四個常用的空白資產類別 */
+  clearDemoData: (opts?: { keepCategories?: boolean }) => void;
   takeSnapshot: () => void;
   // 備份提醒
   lastExportDate: string;
@@ -163,7 +173,7 @@ function AppContextBridge({
     replaceAssets, replaceLiabilities, replaceSnapshots,
     clearAssetData,
   } = useAssetContext();
-  const { sessionStatus } = useRepositories();
+  const { sessionStatus, mode } = useRepositories();
   const appState = useAppStateContext();
   // 統一雲端載入旗標：資產網域（assetsDomainLoading）與其餘 19 個網域共用的
   // app_state 批次拉取（appState.ready）是兩條獨立的網路請求，任一尚未完成
@@ -172,17 +182,18 @@ function AppContextBridge({
   // FIRE 起始淨資產回補等）一併涵蓋新網域，不必逐一為 19 個網域各自穿線 loading。
   const assetsLoading = assetsDomainLoading || !appState.ready;
 
-  const [goals, setGoals] = useSyncedState<FinancialGoal[]>('goals', [], 'app-goals-v1');
+  const [goals, setGoals] = useSyncedState<FinancialGoal[]>('goals', DEMO_GOALS, 'app-goals-v1', EMPTY_GOALS);
 
   const netWorth = totalAssets - totalLiabilities;
 
   // totalCollateralValueTWD（質押擔保品市值）
   const totalCollateralValueTWD = useMemo(() => {
     return stockItems.reduce((sum, item) => {
-      if (!item.collateralShares) return sum;
+      const collateral = normalizeCollateralShares(item.collateralShares ?? 0, item.shares, getMarket(item.symbol));
+      if (!collateral) return sum;
       const quote = stockQuotes[item.symbol];
       if (!quote) return sum;
-      const value = quote.price * item.collateralShares;
+      const value = quote.price * collateral;
       return sum + (quote.currency === 'USD' ? value * settingsCtx.usdToTwd : value);
     }, 0);
   }, [stockItems, stockQuotes, settingsCtx.usdToTwd]);
@@ -288,6 +299,65 @@ function AppContextBridge({
   }, [clearAssetData, cashflowCtx.clearCashFlowData, loanCtx.clearLoanData, clearStockData, setGoals,
       settingsCtx.setUserName, settingsCtx.setUserEmail, settingsCtx.setUsdToTwd]);
 
+  // 範例資料：一次覆蓋所有網域，讓各頁面看到同一個人設、彼此數字對得起來
+  const loadDemoDataset = useCallback((persona: DemoPersonaKey) => {
+    const d = buildDemoDataset(persona);
+    void Promise.all([
+      replaceAssets(d.assets),
+      replaceLiabilities(d.liabilities),
+      replaceSnapshots([]),
+    ]).catch(() => { /* 失敗時各 collection 已自行回滾並提示 */ });
+    setStockItems(d.stocks);
+    setDividendRecords([]);
+    loanCtx.setLoans(d.loans);
+    loanCtx.setStakingItems(d.staking);
+    cashflowCtx.setCashflowTemplate(d.cashflow);
+    cashflowCtx.setMonthlyRecords({});
+    setGoals(d.goals);
+  }, [replaceAssets, replaceLiabilities, replaceSnapshots, setStockItems, setDividendRecords,
+      loanCtx.setLoans, loanCtx.setStakingItems, cashflowCtx.setCashflowTemplate,
+      cashflowCtx.setMonthlyRecords, setGoals]);
+
+  // 清除範例：與 clearAllData 相同但保留個人設定（姓名／信箱／匯率）
+  const clearDemoData = useCallback((opts?: { keepCategories?: boolean }) => {
+    const nextAssets = opts?.keepCategories
+      ? ASSET_CATEGORY_TEMPLATES.map(t => ({ ...t, updatedAt: '剛剛' }))
+      : [];
+    void Promise.all([
+      replaceAssets(nextAssets),
+      replaceLiabilities([]),
+      replaceSnapshots([]),
+    ]).catch(() => { /* 失敗時各 collection 已自行回滾並提示 */ });
+    cashflowCtx.clearCashFlowData();
+    loanCtx.clearLoanData();
+    clearStockData();
+    setGoals([]);
+  }, [replaceAssets, replaceLiabilities, replaceSnapshots, cashflowCtx.clearCashFlowData,
+      loanCtx.clearLoanData, clearStockData, setGoals]);
+
+  // 一次性：既有訪客若仍是未修改的舊版範例，換成新版範例或修正過期日期（只在訪客模式、只跑一次）
+  const legacyMigrationDone = useRef(false);
+  useEffect(() => {
+    if (legacyMigrationDone.current) return;
+    if (mode !== 'guest' || sessionStatus === 'loading' || assetsLoading) return;
+    legacyMigrationDone.current = true;
+    const FLAG = 'compass-legacy-demo-migrated-v1';
+    try {
+      if (localStorage.getItem(FLAG)) return;
+      localStorage.setItem(FLAG, '1');
+    } catch { return; }
+    const plan = planLegacyDemoMigration({
+      assets, liabilities, stocks: stockItems,
+      loans: loanCtx.loans, staking: loanCtx.stakingItems, cashflow: cashflowCtx.cashflowTemplate,
+    });
+    if (plan.kind === 'full') {
+      loadDemoDataset('family');
+    } else if (plan.kind === 'partial') {
+      if (plan.loans) loanCtx.setLoans(plan.loans);
+      if (plan.staking) loanCtx.setStakingItems(plan.staking);
+    }
+  }, [mode, sessionStatus, assetsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Schema version migration（runs once on mount）
   useEffect(() => {
     const stored = localStorage.getItem('app-schema-version');
@@ -367,7 +437,7 @@ function AppContextBridge({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     totalCollateralValueTWD,
     goals, setGoals,
-    clearAllData, takeSnapshot,
+    clearAllData, loadDemoDataset, clearDemoData, takeSnapshot,
   }), [
     settingsSlice, stockSlice, loanSlice, cashflowSlice,
     assets, liabilities, snapshots, assetsLoading, combinedAssets, combinedLiabilities,
@@ -379,7 +449,7 @@ function AppContextBridge({
     addLiability, updateLiability, removeLiability,
     saveSnapshot, removeSnapshot,
     replaceAssets, replaceLiabilities, replaceSnapshots,
-    setGoals, clearAllData, takeSnapshot,
+    setGoals, clearAllData, loadDemoDataset, clearDemoData, takeSnapshot,
   ]);
 
   return (

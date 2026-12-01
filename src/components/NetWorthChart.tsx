@@ -16,10 +16,14 @@ interface NetWorthChartProps {
   showValues: boolean;
   formatCurrency: (n: number) => string;
   loading?: boolean;
+  /** 歷史快照不足時改用的「範例趨勢」（僅預覽，不會寫入） */
+  previewSnapshots?: AssetSnapshot[];
 }
 
-export function NetWorthChart({ snapshots, showValues, formatCurrency, loading = false }: NetWorthChartProps) {
-  const [range, setRange] = useState<Range>('3M');
+export function NetWorthChart({ snapshots: realSnapshots, showValues, formatCurrency, loading = false, previewSnapshots }: NetWorthChartProps) {
+  const isPreview = realSnapshots.length < 2 && (previewSnapshots?.length ?? 0) >= 2;
+  const snapshots = isPreview ? previewSnapshots! : realSnapshots;
+  const [range, setRange] = useState<Range>(isPreview ? '6M' : '3M');
 
   const data = useMemo(() => {
     const cutoff = new Date(Date.now() - RANGE_DAYS[range] * 86400_000);
@@ -40,7 +44,7 @@ export function NetWorthChart({ snapshots, showValues, formatCurrency, loading =
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
         <h3 className="text-base font-bold text-gray-900 mb-1">淨值歷史趨勢</h3>
         <p className="text-sm text-gray-400 mt-1">
-          資料累積中，每天自動記錄一筆快照。至少需要 2 筆才能顯示趨勢圖。
+          資料累積中：系統每天開啟時會自動記錄一筆快照，也可以按右上角「記錄今天」手動記錄。至少需要 2 筆才能顯示趨勢圖。
         </p>
       </div>
     );
@@ -49,7 +53,12 @@ export function NetWorthChart({ snapshots, showValues, formatCurrency, loading =
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-base font-bold text-gray-900">淨值歷史趨勢</h3>
+        <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+          淨值歷史趨勢
+          {isPreview && (
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">範例趨勢</span>
+          )}
+        </h3>
         <div className="flex gap-1">
           {ranges.map(r => (
             <button
@@ -101,6 +110,11 @@ export function NetWorthChart({ snapshots, showValues, formatCurrency, loading =
         <div className="h-[200px] flex items-center justify-center text-gray-400 text-sm bg-gray-50 rounded-xl">
           數值已隱藏
         </div>
+      )}
+      {isPreview && (
+        <p className="text-xs text-gray-400 mt-3">
+          這是依目前數字模擬的示意曲線。系統每天會自動幫你記錄一筆快照（也可按右上角「記錄今天」），累積 2 筆以上就會換成你的真實趨勢。
+        </p>
       )}
     </div>
   );

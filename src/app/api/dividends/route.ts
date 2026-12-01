@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import YahooFinance from 'yahoo-finance2';
 import { createTtlCache } from '../../../lib/ttlCache';
 import { isValidSymbol, DATE_RE } from '../../../lib/symbolValidation';
+import { guardMarketRequest } from '../../../server/marketGuard';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
@@ -11,6 +12,9 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const cache = createTtlCache<DividendEntry[]>({ maxEntries: 300, ttlMs: CACHE_TTL_MS });
 
 export async function GET(request: Request) {
+  const limited = await guardMarketRequest(request);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const symbol = searchParams.get('symbol');
   const from = searchParams.get('from') ?? '2020-01-01';

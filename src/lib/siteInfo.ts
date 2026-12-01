@@ -1,0 +1,25 @@
+/**
+ * 網站營運資訊:隱私權政策、服務條款、頁尾都從這裡讀取。
+ * 正式公開前請把「請填寫」的欄位改成真實資訊(個資法要求揭露蒐集者名稱與聯絡方式)。
+ */
+export const SITE_INFO = {
+  siteName: '資產羅盤',
+  siteNameEn: 'Compass',
+  /** 營運者名稱(個人姓名或公司名稱) */
+  operatorName: process.env.NEXT_PUBLIC_OPERATOR_NAME || '個人開發者（自主開發）',
+  /** 個資與客服聯絡信箱 */
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'egg8833dev@gmail.com',
+  /** 隱私權政策/服務條款生效日 */
+  effectiveDate: '2026 年 12 月 1 日',
+  /** 雲端資料存放地區(Neon 資料庫 + Vercel 伺服器) */
+  dataRegion: '美國東部（Neon 資料庫 us-east-1、Vercel 伺服器）',
+  /** 合意管轄法院 */
+  court: '臺灣臺北地方法院',
+} as const;
+
+/** 頁尾與各頁共用的免責聲明 */
+export const INVESTMENT_DISCLAIMER =
+  '本站內容僅供個人記帳與財務試算參考，不構成任何投資建議或要約；投資有風險，請自行判斷並承擔損益。';
+
+export const QUOTE_SOURCE_NOTICE =
+  '報價資料來源：Yahoo Finance、臺灣證券交易所，可能延遲或有誤，實際價格以券商／交易所為準。';

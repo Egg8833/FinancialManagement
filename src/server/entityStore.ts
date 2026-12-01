@@ -1,13 +1,24 @@
 import { and, asc, eq, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import type { EntityTable } from '../db/schema';
+import { assets, liabilities, snapshots, appState, type EntityTable } from '../db/schema';
 import { ApiError } from './apiHelpers';
 
 export type EntityRow = { id: string; data: unknown; version: number };
 
+/** 每位使用者在各表最多可存的筆數,避免單一帳號無限制塞資料 */
+export const MAX_ROWS_PER_USER = new Map<EntityTable, number>([
+  [assets, 200],
+  [liabilities, 500],
+  [snapshots, 5000],
+  [appState, 200],
+]);
+
+const tooMany = (max: number) => new ApiError(422, 'too_many_rows', `資料筆數超過上限(${max} 筆)`);
+
 export function createEntityStore(table: EntityTable) {
   const byUser = (userId: string) => eq(table.userId, userId);
   const byKey = (userId: string, id: string) => and(byUser(userId), eq(table.id, id));
+  const maxRows = MAX_ROWS_PER_USER.get(table) ?? Infinity;
 
   return {
     async getAll(db: Db, userId: string): Promise<EntityRow[]> {
@@ -18,6 +29,8 @@ export function createEntityStore(table: EntityTable) {
     async create(db: Db, userId: string, id: string, data: unknown): Promise<void> {
       const existing = await db.select({ id: table.id }).from(table).where(byKey(userId, id));
       if (existing.length > 0) throw new ApiError(409, 'duplicate_id', '此 id 已存在');
+      const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(table).where(byUser(userId));
+      if (Number(n) >= maxRows) throw tooMany(maxRows);
       const [{ max }] = await db
         .select({ max: sql<number>`coalesce(max(${table.position}), -1)` })
         .from(table).where(byUser(userId));
@@ -41,6 +54,7 @@ export function createEntityStore(table: EntityTable) {
     },
 
     async replaceAll(db: Db, userId: string, rows: { id: string; data: unknown }[]): Promise<void> {
+      if (rows.length > maxRows) throw tooMany(maxRows);
       if (rows.length === 0) {
         await db.delete(table).where(byUser(userId));
         return;

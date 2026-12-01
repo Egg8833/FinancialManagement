@@ -8,7 +8,7 @@ vi.mock('../auth', () => ({
 import { createTestDb, createTestUser } from '../db/testDb';
 import type { Db } from '../db/client';
 import { assets } from '../db/schema';
-import { createEntityStore } from './entityStore';
+import { createEntityStore, MAX_ROWS_PER_USER } from './entityStore';
 
 const store = createEntityStore(assets);
 let db: Db;
@@ -86,5 +86,13 @@ describe('entityStore', () => {
     expect(await store.hasAny(db, 'userA')).toBe(false);
     await store.create(db, 'userA', 'a1', {});
     expect(await store.hasAny(db, 'userA')).toBe(true);
+  });
+
+  it('超過每人筆數上限 → 422 too_many_rows', async () => {
+    const max = MAX_ROWS_PER_USER.get(assets)!;
+    const rows = Array.from({ length: max + 1 }, (_, i) => ({ id: `r${i}`, data: {} }));
+    await expect(store.replaceAll(db, 'userA', rows)).rejects.toMatchObject({ status: 422, code: 'too_many_rows' });
+    await store.replaceAll(db, 'userA', rows.slice(0, max));
+    await expect(store.create(db, 'userA', 'extra', {})).rejects.toMatchObject({ status: 422, code: 'too_many_rows' });
   });
 });

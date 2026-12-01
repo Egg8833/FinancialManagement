@@ -56,7 +56,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [userName, setUserName] = useStickyState<string>('', 'app-user-name-v1');
   const [userEmail, setUserEmail] = useStickyState<string>('', 'app-user-email-v1');
   const [lastReportSent, setLastReportSent] = useSyncedState<string>('lastReportSent', '', 'app-last-report-sent-v1');
-  const [onboardingDone, setOnboardingDone] = useStickyState<boolean>(false, 'assetdash-onboarding-done');
+  const [onboardingDone, setOnboardingDone] = useStickyState<boolean>(false, 'compass-onboarding-done');
   const [lastExportDate, setLastExportDate] = useStickyState<string>('', 'app-last-export-v1');
 
   // 以下登入時雲端同步

@@ -59,7 +59,8 @@ describe('部分賣出', () => {
     expect(soldCost).toBe(250_000);
     expect(remaining?.shares).toBe(1500);
     expect(remaining?.avgCost).toBe(750_000);
-    expect(remaining?.collateralShares).toBe(1500);
+    // 台股只能整張質押：剩 1,500 股時擔保品捨去為 1 張
+    expect(remaining?.collateralShares).toBe(1000);
   });
   it('全部賣出時 remaining 為 null', () => {
     const { soldCost, remaining } = splitForSell(tw({ shares: 1000, avgCost: 600_000 }), 1000);

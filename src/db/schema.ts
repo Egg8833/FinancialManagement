@@ -52,3 +52,12 @@ export const appState = pgTable('app_state', entityColumns(),
   (t) => [primaryKey({ columns: [t.userId, t.id] })]);
 
 export type EntityTable = typeof assets | typeof liabilities | typeof snapshots | typeof appState;
+
+// ── 頻率限制(固定時間窗計數器)──────────────────────────────────
+// key 例如 'report:<userId>'、'market:ip:<ip>';reset_at 之後計數歸零。
+// 過期資料由每日排程清除。
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull(),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+});

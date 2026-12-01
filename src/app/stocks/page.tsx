@@ -10,7 +10,7 @@ import dynamic from 'next/dynamic';
 import { useNameLookup } from '../../hooks/useNameLookup';
 import { MarketSelector } from '../../components/stocks/MarketSelector';
 import { StockRow } from '../../components/stocks/StockRow';
-import { type Market, toSymbol, getMarket } from '../../lib/stockUtils';
+import { type Market, toSymbol, getMarket, LOT_SIZE } from '../../lib/stockUtils';
 import {
   positionTWD, estimateSell, cashDividendsBySymbolTWD, allocateDividends, checkPriceAlert,
   marketOpenStatus, splitForSell, realizedProfit, applyBuy, isUSDPosition, formatQty,
@@ -20,6 +20,10 @@ import type { SoldStockItem } from '../../types';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SoldStocksTable } from '../../components/stocks/SoldStocksTable';
+import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../../components/stocks/PlatformDatalist';
+import { QUOTE_SOURCE_NOTICE } from '../../lib/siteInfo';
+import { PageIntro } from '../../components/ui/PageIntro';
+import { Term } from '../../components/ui/Term';
 
 const StocksPerformanceTab = dynamic(
   () => import('../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
@@ -91,6 +95,10 @@ export default function StocksPage() {
   const [newSymbolRaw, setNewSymbolRaw] = useState('');
   const [newPlatform, setNewPlatform] = useState('');
   const [newShares, setNewShares] = useState('');
+  // 台股預設以「張」輸入（零股可切換為「股」）；儲存時一律換算成股數
+  const [newShareUnit, setNewShareUnit] = useState<'張' | '股'>('張');
+  const newUnitIsLot = newMarket === '台股' && newShareUnit === '張';
+  const newSharesCount = Math.round((Number(newShares) || 0) * (newUnitIsLot ? LOT_SIZE : 1));
   const [newAvgCost, setNewAvgCost] = useState('');
   const [newPurchaseDate, setNewPurchaseDate] = useState('');
 
@@ -140,7 +148,7 @@ export default function StocksPage() {
       id: Date.now().toString(),
       symbol: newSymbolFull,
       platform: newPlatform.trim(),
-      shares: Number(newShares) || 0,
+      shares: newSharesCount,
       avgCost: Number(newAvgCost) || 0,
       purchaseDate: newPurchaseDate || undefined,
     };
@@ -255,6 +263,7 @@ export default function StocksPage() {
 
   return (
     <>
+      <PlatformDatalist />
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">投資追蹤 (Stocks & Crypto)</h1>
@@ -283,6 +292,7 @@ export default function StocksPage() {
               </span>
             )}
           </div>
+          <p className="text-[11px] text-gray-400 mt-1">{QUOTE_SOURCE_NOTICE}</p>
         </div>
         <button
           onClick={() => setIsAdding(!isAdding)}
@@ -292,6 +302,18 @@ export default function StocksPage() {
           新增追蹤標的
         </button>
       </div>
+
+      <PageIntro
+        id="stocks"
+        title="這頁可以幫你做什麼？"
+        points={[
+          <>輸入股票代號（台股如 <code>2330.TW</code>、美股如 <code>AAPL</code>）、股數與平均成本，會自動抓即時股價算出損益。</>,
+          <>持股市值會自動加總到首頁「投資」類別，美股依設定的匯率換算成台幣。</>,
+          <>可記錄加碼、部分賣出、股利，並在「績效分析」分頁看 <Term k="含息報酬" />、產業分佈與 <Term k="集中度" />。</>,
+          <>有做 <Term k="質押" /> 的話，填入擔保股數，系統會幫你盯 <Term k="維持率" />。</>,
+        ]}
+        tip="按右上角「新增追蹤標的」加入第一檔股票，台股代號記得加上 .TW（例如 0050.TW）。"
+      />
 
       <div className="flex gap-1 p-1 bg-gray-100 rounded-xl w-fit mb-6">
         {(['holdings', 'performance', 'history'] as const).map(tab => (
@@ -438,15 +460,48 @@ export default function StocksPage() {
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">平台</label>
-                  <input type="text" placeholder="如: 永豐, TD Ameritrade" value={newPlatform} onChange={e => setNewPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
+                  <input type="text" list={PLATFORM_DATALIST_ID} placeholder="如: 元大、永豐、複委託（可點選帶入）" value={newPlatform} onChange={e => setNewPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">股數/張數</label>
-                  <input type="number" placeholder="數量" value={newShares} onChange={e => setNewShares(e.target.value)} className="w-full border rounded p-2 text-sm" />
+                  <label className="block text-xs text-gray-500 mb-1">
+                    {newMarket === '台股' ? `持有數量（${newShareUnit}）` : '股數'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="0"
+                      step={newUnitIsLot ? 1 : 'any'}
+                      placeholder={newUnitIsLot ? '如: 2' : '如: 2000'}
+                      value={newShares}
+                      onChange={e => setNewShares(e.target.value)}
+                      className={`w-full border rounded p-2 text-sm ${newMarket === '台股' ? 'pr-10' : ''}`}
+                    />
+                    {newMarket === '台股' && (
+                      <button
+                        type="button"
+                        onClick={() => setNewShareUnit(u => (u === '張' ? '股' : '張'))}
+                        title={newShareUnit === '張' ? '切換為「股」（零股）' : '切換為「張」'}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+                      >
+                        {newShareUnit}
+                      </button>
+                    )}
+                  </div>
+                  {newMarket === '台股' && newSharesCount > 0 && (
+                    <p className="text-[10px] mt-1 text-gray-400 tabular-nums">
+                      = {newSharesCount.toLocaleString()} 股{newUnitIsLot ? '' : `（${(newSharesCount / LOT_SIZE).toLocaleString()} 張）`}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">成本 (總買入金額)</label>
+                  <label className="block text-xs text-gray-500 mb-1">總成本（全部買入金額）</label>
                   <input type="number" placeholder="如: 600000" value={newAvgCost} onChange={e => setNewAvgCost(e.target.value)} className="w-full border rounded p-2 text-sm" />
+                  {newSharesCount > 0 && Number(newAvgCost) > 0 && (
+                    <p className={`text-[10px] mt-1 tabular-nums ${Number(newAvgCost) / newSharesCount < 1 ? 'text-amber-600 font-medium' : 'text-gray-400'}`}>
+                      平均每股 {(Number(newAvgCost) / newSharesCount).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                      {Number(newAvgCost) / newSharesCount < 1 && '・看起來像填成每股價格了？這裡要填全部買入金額（股價 × 股數）'}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">購買日期</label>

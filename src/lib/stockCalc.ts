@@ -1,5 +1,5 @@
 import type { DividendRecord, StockItem, StockQuote, StockTrade } from '../types';
-import { getMarket, LOT_SIZE, type Market } from './stockUtils';
+import { getMarket, LOT_SIZE, normalizeCollateralShares, type Market } from './stockUtils';
 
 // ─── 幣別 / 換匯 ─────────────────────────────────────────────────────────────
 
@@ -84,7 +84,9 @@ export function splitForSell(item: StockItem, sellShares: number): { soldCost: n
       ...item,
       shares: remainingShares,
       avgCost: item.avgCost - soldCost,
-      collateralShares: item.collateralShares ? Math.min(item.collateralShares, remainingShares) : item.collateralShares,
+      collateralShares: item.collateralShares
+        ? normalizeCollateralShares(item.collateralShares, remainingShares, getMarket(item.symbol))
+        : item.collateralShares,
     },
   };
 }

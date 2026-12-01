@@ -2,12 +2,17 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
-import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Bell, Cloud } from 'lucide-react';
+import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Bell, Cloud, GraduationCap, RotateCcw } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
 import { useToast } from '../../context/ToastContext';
 import { buildBackup, applyBackup } from '../../lib/backup';
 import { localDateStr } from '../../lib/dateUtils';
+import Link from 'next/link';
+import { DeleteAccountCard } from '../../components/DeleteAccountCard';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { resetGuideStorage } from '../../lib/onboardingKeys';
+import { isDemoAssets } from '../../lib/demoData';
 
 export default function SettingsPage() {
   const {
@@ -30,6 +35,7 @@ export default function SettingsPage() {
     setLastExportDate,
     reportSchedule, setReportSchedule,
     lastReportSent,
+    setOnboardingDone,
   } = useAppContext();
   const { soldStocks, setSoldStocks } = useStockContext();
   const { toast } = useToast();
@@ -41,6 +47,18 @@ export default function SettingsPage() {
   const [localUsdRate, setLocalUsdRate] = useState(usdToTwd.toString());
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 待確認匯入的備份內容（以站內確認視窗取代瀏覽器原生 confirm）
+  const [pendingBackup, setPendingBackup] = useState<Parameters<typeof applyBackup>[0] | null>(null);
+
+  const handleResetGuides = () => {
+    resetGuideStorage();
+    setOnboardingDone(false);
+    toast(
+      isDemoAssets(assets) || assets.every(c => c.items.length === 0)
+        ? '已重新開啟新手引導，回到首頁即可看到歡迎視窗與入門清單'
+        : '已重新開啟入門清單與各頁說明，回到首頁即可看到',
+    );
+  };
 
   useEffect(() => {
     if (!saved) return;
@@ -94,7 +112,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `assetdash-backup-${localDateStr()}.json`;
+    a.download = `compass-backup-${localDateStr()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setLastExportDate(localDateStr());
@@ -112,23 +130,7 @@ export default function SettingsPage() {
           toast('無效的備份檔案');
           return;
         }
-        if (!confirm('匯入備份將覆蓋目前所有資料，是否繼續？')) return;
-
-        const { hasCloudFailure } = await applyBackup(data, {
-          replaceAssets, replaceLiabilities, replaceSnapshots,
-          setStakingItems, setLoans, setStockItems, setSoldStocks,
-          setMonthlyRecords, setCashflowTemplate, setAnnualEntries,
-          setBorrowingLimits, setCustomCategories, setNetWorthGoal,
-          setUsdToTwd: (v) => { setUsdToTwd(v); setLocalUsdRate(v.toString()); },
-          setUserName: (v) => { setUserName(v); setLocalName(v); },
-          setUserEmail: (v) => { setUserEmail(v); setLocalEmail(v); },
-        }, { allowIdentityOverride: !isGoogleLinked });
-
-        if (hasCloudFailure) {
-          toast('備份已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
-        } else {
-          toast('備份已成功匯入');
-        }
+        setPendingBackup(data);
       } catch {
         toast('解析備份失敗，請確認檔案格式');
       }
@@ -137,8 +139,40 @@ export default function SettingsPage() {
     e.target.value = '';
   };
 
+  const confirmImport = async () => {
+    const data = pendingBackup;
+    setPendingBackup(null);
+    if (!data) return;
+    try {
+      const { hasCloudFailure } = await applyBackup(data, {
+        replaceAssets, replaceLiabilities, replaceSnapshots,
+        setStakingItems, setLoans, setStockItems, setSoldStocks,
+        setMonthlyRecords, setCashflowTemplate, setAnnualEntries,
+        setBorrowingLimits, setCustomCategories, setNetWorthGoal,
+        setUsdToTwd: (v) => { setUsdToTwd(v); setLocalUsdRate(v.toString()); },
+        setUserName: (v) => { setUserName(v); setLocalName(v); },
+        setUserEmail: (v) => { setUserEmail(v); setLocalEmail(v); },
+      }, { allowIdentityOverride: !isGoogleLinked });
+
+      if (hasCloudFailure) {
+        toast('備份已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
+      } else {
+        toast('備份已成功匯入');
+      }
+    } catch {
+      toast('匯入備份失敗，請稍後再試', 'error');
+    }
+  };
+
   return (
     <>
+      {pendingBackup && (
+        <ConfirmDialog
+          message="匯入備份將覆蓋目前所有資料（資產、負債、股票、貸款、收支等），此操作無法還原。確定要繼續嗎？"
+          onConfirm={() => { void confirmImport(); }}
+          onCancel={() => setPendingBackup(null)}
+        />
+      )}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">個人資訊設定</h1>
         <p className="text-sm text-gray-500 mt-1">
@@ -294,6 +328,26 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Onboarding Card */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <GraduationCap className="w-5 h-5 text-indigo-600" />
+              <h3 className="text-base font-bold text-gray-900">新手引導</h3>
+            </div>
+            <p className="text-sm text-gray-500 mt-1">不小心關掉了首頁的入門清單或各頁說明？可以在這裡重新開啟。</p>
+          </div>
+          <div className="p-6">
+            <button
+              onClick={handleResetGuides}
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-white text-gray-700 border border-gray-200 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              重新顯示新手引導
+            </button>
+          </div>
+        </div>
+
         {/* Report Schedule Card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-100">
@@ -353,22 +407,26 @@ export default function SettingsPage() {
           </h3>
           {isGoogleLinked ? (
             <ul className="text-sm text-indigo-700 space-y-1.5">
-              <li>• 資產、負債、歷史快照會即時同步至您的 Google 帳號雲端資料庫，可跨裝置存取</li>
-              <li>• 其餘資料（現金流、貸款、股票、質押等）目前僅儲存於本機瀏覽器，尚未支援雲端同步</li>
-              <li>• 清除瀏覽器資料不會影響已同步雲端的資產／負債／快照，但會清除本機其餘資料</li>
+              <li>• 您的財務資料（資產、負債、快照、股票、貸款、質押、現金流、目標、FIRE 設定等）會同步至雲端資料庫（美國），可跨裝置存取</li>
+              <li>• 隱私遮蔽開關等介面偏好只存在這台裝置</li>
               <li>• 登出後可隨時使用同一 Google 帳號重新登入，取回雲端資料</li>
-              <li>• 寄送報表時，郵件透過您設定的 SMTP 直接發送</li>
+              <li>• 報表與提醒信由本站的郵件服務寄到您的 Google 帳號信箱，信件內容包含財務摘要</li>
+              <li>• 可隨時在下方刪除帳號，所有雲端資料會永久移除</li>
             </ul>
           ) : (
             <ul className="text-sm text-indigo-700 space-y-1.5">
-              <li>• 所有個人資料僅儲存於您的瀏覽器（localStorage）中</li>
-              <li>• 資料不會上傳至任何雲端伺服器</li>
-              <li>• 清除瀏覽器資料將同時移除這些設定</li>
+              <li>• 您的財務資料僅儲存於這個瀏覽器（localStorage），不會上傳到我們的資料庫</li>
+              <li>• 查詢股價時，伺服器只會收到股票代號，不會收到持股數量或金額</li>
+              <li>• 清除瀏覽器資料將同時移除這些資料，請定期匯出備份</li>
               <li>• 若要跨裝置使用或避免資料遺失，可使用右上角「登入 Google 帳號」啟用雲端同步</li>
-              <li>• 寄送報表時，郵件透過您設定的 SMTP 直接發送</li>
             </ul>
           )}
+          <p className="text-xs text-indigo-500 mt-3">
+            詳見 <Link href="/privacy" className="underline">隱私權政策</Link> 與 <Link href="/terms" className="underline">服務條款</Link>
+          </p>
         </div>
+
+        {isGoogleLinked && <DeleteAccountCard />}
 
       </div>
     </>

@@ -3,6 +3,29 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const isDev = process.env.NODE_ENV !== 'production';
+
+// Content-Security-Policy:限制頁面只能從本站與必要的外部來源載入資源。
+// - script 'unsafe-inline':Next.js 注入的 hydration 腳本與 Service Worker 註冊腳本是 inline;
+//   要移除需改用 nonce(middleware 產生),會讓所有頁面變成動態渲染。
+// - 'unsafe-eval' 只在開發模式需要(React Refresh)。
+// - img:Google 大頭貼(lh3.googleusercontent.com)、股票 logo(assets.parqet.com)。
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://lh3.googleusercontent.com https://assets.parqet.com",
+  "font-src 'self' data:",
+  `connect-src 'self'${isDev ? ' ws: wss:' : ''}`,
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ['upgrade-insecure-requests']),
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: __dirname,
@@ -12,6 +35,9 @@ const nextConfig = {
       {
         source: '/:path*',
         headers: [
+          { key: 'Content-Security-Policy', value: csp },
+          // HSTS 只在正式環境送出,避免本機 http://localhost 被瀏覽器強制升級成 https
+          ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]),
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

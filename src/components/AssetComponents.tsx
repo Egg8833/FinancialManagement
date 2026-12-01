@@ -14,6 +14,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { AssetItem, AssetCategory } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useToast } from '../context/ToastContext';
+import { AmountInput } from './ui/AmountInput';
 
 interface EditableAssetRowProps {
   item: AssetItem;
@@ -56,12 +57,11 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
         </div>
         <div className="w-1/3">
           <label className="block text-xs text-gray-500 mb-1">金額</label>
-          <input 
-            type="number" 
-            value={editAmount} 
-            onChange={e => setEditAmount(e.target.value)} 
-            className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right" 
-            placeholder="金額"
+          <AmountInput
+            value={editAmount}
+            onChange={setEditAmount}
+            onEnter={handleSave}
+            className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
           />
         </div>
         <div className="flex gap-1 mt-4">
@@ -166,12 +166,11 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
       </div>
       <div className="w-1/3">
         <label className="block text-xs text-gray-500 mb-1">金額</label>
-        <input 
-          type="number" 
-          value={amount} 
-          onChange={e => setAmount(e.target.value)} 
-          className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right" 
-          placeholder="金額"
+        <AmountInput
+          value={amount}
+          onChange={setAmount}
+          onEnter={handleAdd}
+          className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
         />
       </div>
       <div className="flex gap-1 mt-4">

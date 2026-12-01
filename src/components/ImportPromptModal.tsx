@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { CloudUpload } from 'lucide-react';
-import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities } from '../context/RepositoryContext';
+import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities, legacyInitialAssets, legacyInitialLiabilities } from '../context/RepositoryContext';
+import { allDemoAssetSets } from '../lib/demoData';
 import { useAppContext } from '../context/AppContext';
 import { useAppStateContext } from '../context/AppStateContext';
 import { useToast } from '../context/ToastContext';
@@ -24,7 +25,7 @@ const EXTRA_STATE_KEYS: { key: string; localStorageKey: string }[] = [
   { key: 'monthlyRecords', localStorageKey: 'app-monthly-records-v1' },
   { key: 'cashflowTemplate', localStorageKey: 'app-cashflow-template-v1' },
   { key: 'annualEntries', localStorageKey: 'app-annual-v1' },
-  { key: 'categoryBudgets', localStorageKey: 'assetdash-category-budgets' },
+  { key: 'categoryBudgets', localStorageKey: 'compass-category-budgets' },
   { key: 'customCategories', localStorageKey: 'app-custom-categories-v1' },
   { key: 'goals', localStorageKey: 'app-goals-v1' },
   { key: 'netWorthGoal', localStorageKey: 'app-net-worth-goal-v1' },
@@ -55,8 +56,15 @@ function readMeaningfulLocalData(): MeaningfulLocalData {
   const rawLiabilities = readLocal<LiabilityItem>(LOCAL_KEYS.liabilities);
   const rawSnapshots = readLocal<AssetSnapshot>(LOCAL_KEYS.snapshots);
 
-  const isDefaultAssets = JSON.stringify(rawAssets) === JSON.stringify(initialAssets);
-  const isDefaultLiabilities = JSON.stringify(rawLiabilities) === JSON.stringify(initialLiabilities);
+  const sameAs = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  // 未修改的範例（目前預設、任一範例人設、舊版範例）都不算使用者的實際資料
+  const demoSets = [
+    { assets: initialAssets, liabilities: initialLiabilities },
+    { assets: legacyInitialAssets, liabilities: legacyInitialLiabilities },
+    ...allDemoAssetSets(),
+  ];
+  const isDefaultAssets = demoSets.some(d => sameAs(rawAssets, d.assets));
+  const isDefaultLiabilities = demoSets.some(d => sameAs(rawLiabilities, d.liabilities));
 
   const meaningfulAssets = (!isDefaultAssets && rawAssets.length > 0) ? rawAssets : [];
   const meaningfulLiabilities = (!isDefaultLiabilities && rawLiabilities.length > 0) ? rawLiabilities : [];

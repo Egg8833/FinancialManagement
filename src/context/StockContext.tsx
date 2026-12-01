@@ -2,6 +2,7 @@
 
 import { createContext, useContext, ReactNode, useState, useRef, useEffect } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
+import { buildDemoDataset } from '../lib/demoData';
 import { useRepositories } from './RepositoryContext';
 import { useAppStateContext } from './AppStateContext';
 import type { StockItem, StockQuote, DividendRecord, SoldStockItem } from '../types';
@@ -29,13 +30,12 @@ export function useStockContext() {
   return context;
 }
 
-const initialStockData: StockItem[] = [
-  { id: 'st1', symbol: '2330.TW', shares: 2000, avgCost: 600 },
-  { id: 'st2', symbol: 'AAPL', shares: 100, avgCost: 150 },
-];
+// 訪客首次進站的範例持股；登入帳號預設為空（不把範例持股算進真實帳號的資產）
+const initialStockData: StockItem[] = buildDemoDataset().stocks;
+const EMPTY_STOCKS: StockItem[] = [];
 
 export function StockProvider({ children }: { children: ReactNode }) {
-  const [stockItems, setStockItems] = useSyncedState<StockItem[]>('stockItems', initialStockData, 'app-stocks-v1');
+  const [stockItems, setStockItems] = useSyncedState<StockItem[]>('stockItems', initialStockData, 'app-stocks-v1', EMPTY_STOCKS);
   const [soldStocks, setSoldStocks] = useSyncedState<SoldStockItem[]>('soldStocks', [], 'app-sold-stocks-v1');
   const [dividendRecords, setDividendRecords] = useSyncedState<DividendRecord[]>('dividendRecords', [], 'app-dividends-v1');
   const [stockQuotes, setStockQuotes] = useState<Record<string, StockQuote>>({});
