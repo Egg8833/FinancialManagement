@@ -341,7 +341,7 @@ function AppContextBridge({
     if (legacyMigrationDone.current) return;
     if (mode !== 'guest' || sessionStatus === 'loading' || assetsLoading) return;
     legacyMigrationDone.current = true;
-    const FLAG = 'assetdash-legacy-demo-migrated-v1';
+    const FLAG = 'compass-legacy-demo-migrated-v1';
     try {
       if (localStorage.getItem(FLAG)) return;
       localStorage.setItem(FLAG, '1');

@@ -25,7 +25,7 @@ const EXTRA_STATE_KEYS: { key: string; localStorageKey: string }[] = [
   { key: 'monthlyRecords', localStorageKey: 'app-monthly-records-v1' },
   { key: 'cashflowTemplate', localStorageKey: 'app-cashflow-template-v1' },
   { key: 'annualEntries', localStorageKey: 'app-annual-v1' },
-  { key: 'categoryBudgets', localStorageKey: 'assetdash-category-budgets' },
+  { key: 'categoryBudgets', localStorageKey: 'compass-category-budgets' },
   { key: 'customCategories', localStorageKey: 'app-custom-categories-v1' },
   { key: 'goals', localStorageKey: 'app-goals-v1' },
   { key: 'netWorthGoal', localStorageKey: 'app-net-worth-goal-v1' },

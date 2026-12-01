@@ -47,7 +47,7 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
   );
   const [annualEntries, setAnnualEntries] = useSyncedState<AnnualEntry[]>('annualEntries', [], 'app-annual-v1');
   const [categoryBudgets, setCategoryBudgets] = useSyncedState<Record<string, number>>(
-    'categoryBudgets', {}, 'assetdash-category-budgets'
+    'categoryBudgets', {}, 'compass-category-budgets'
   );
   const [customCategories, setCustomCategories] = useSyncedState<string[]>(
     'customCategories', DEFAULT_CATEGORIES, 'app-custom-categories-v1'

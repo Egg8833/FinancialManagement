@@ -22,7 +22,7 @@ interface AmountInputProps {
  * 下方即時顯示換算後的完整金額，避免多打或少打一個 0。單位選擇會記住。
  */
 export function AmountInput({ value, onChange, className = '', placeholder, autoFocus, onEnter }: AmountInputProps) {
-  const [unit, setUnit] = useStickyState<AmountUnit>('萬', 'assetdash-amount-unit');
+  const [unit, setUnit] = useStickyState<AmountUnit>('萬', 'compass-amount-unit');
   const [text, setText] = useState(() => yuanToUnitText(value, unit));
 
   const handleText = (raw: string) => {

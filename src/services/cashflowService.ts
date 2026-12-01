@@ -4,7 +4,7 @@ const KEYS = {
   monthlyRecords: 'app-monthly-records-v1',
   cashflowTemplate: 'app-cashflow-template-v1',
   annualEntries: 'app-annual-v1',
-  categoryBudgets: 'assetdash-category-budgets',
+  categoryBudgets: 'compass-category-budgets',
   customCategories: 'app-custom-categories-v1',
 } as const;
 

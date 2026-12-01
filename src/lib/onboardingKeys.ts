@@ -1,7 +1,7 @@
 /** 新手引導相關的 localStorage key（集中管理，方便「重新顯示新手引導」一次重置） */
 
-export const GETTING_STARTED_HIDDEN_KEY = 'assetdash-getting-started-hidden';
-export const PAGE_INTRO_KEY_PREFIX = 'assetdash-intro-';
+export const GETTING_STARTED_HIDDEN_KEY = 'compass-getting-started-hidden';
+export const PAGE_INTRO_KEY_PREFIX = 'compass-intro-';
 
 export const pageIntroKey = (id: string) => `${PAGE_INTRO_KEY_PREFIX}${id}`;
 
