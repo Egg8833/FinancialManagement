@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CloudUpload } from 'lucide-react';
-import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities } from '../context/RepositoryContext';
+import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities, legacyInitialAssets, legacyInitialLiabilities } from '../context/RepositoryContext';
 import { useAppContext } from '../context/AppContext';
 import { useAppStateContext } from '../context/AppStateContext';
 import { useToast } from '../context/ToastContext';
@@ -55,8 +55,9 @@ function readMeaningfulLocalData(): MeaningfulLocalData {
   const rawLiabilities = readLocal<LiabilityItem>(LOCAL_KEYS.liabilities);
   const rawSnapshots = readLocal<AssetSnapshot>(LOCAL_KEYS.snapshots);
 
-  const isDefaultAssets = JSON.stringify(rawAssets) === JSON.stringify(initialAssets);
-  const isDefaultLiabilities = JSON.stringify(rawLiabilities) === JSON.stringify(initialLiabilities);
+  const sameAs = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const isDefaultAssets = sameAs(rawAssets, initialAssets) || sameAs(rawAssets, legacyInitialAssets);
+  const isDefaultLiabilities = sameAs(rawLiabilities, initialLiabilities) || sameAs(rawLiabilities, legacyInitialLiabilities);
 
   const meaningfulAssets = (!isDefaultAssets && rawAssets.length > 0) ? rawAssets : [];
   const meaningfulLiabilities = (!isDefaultLiabilities && rawLiabilities.length > 0) ? rawLiabilities : [];

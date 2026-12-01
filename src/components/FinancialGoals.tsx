@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext';
 import type { AssetCategory } from '../types';
 import { resolveCurrentAmount, getLinkedItemIds } from '../lib/goalUtils';
 import { formatCurrency } from '../lib/utils';
+import { GOAL_TEMPLATES, type GoalTemplate } from '../lib/demoData';
 
 const GOAL_ICONS: Record<FinancialGoal['icon'], React.FC<LucideProps>> = {
   home: Home,
@@ -275,7 +276,7 @@ function GoalCard({
 }
 
 export function FinancialGoals() {
-  const { goals, setGoals, showValues, assets } = useAppContext();
+  const { goals, setGoals, showValues, assets, totalMonthlyExpense } = useAppContext();
   const { toast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
@@ -304,6 +305,19 @@ export function FinancialGoals() {
     setNewName(''); setNewTarget(''); setNewCurrent(''); setNewDeadline('');
     setNewIcon('other'); setNewColor('#6366f1'); setNewLinkedIds([]);
     setIsAdding(false);
+  };
+
+  const handleAddTemplate = (t: GoalTemplate) => {
+    const goal: FinancialGoal = {
+      id: `goal-${Date.now()}`,
+      name: t.name,
+      targetAmount: t.suggestTarget(totalMonthlyExpense),
+      currentAmount: 0,
+      color: t.color,
+      icon: t.icon,
+    };
+    setGoals(prev => [...prev, goal]);
+    toast(`已建立「${t.name}」，可點鉛筆圖示調整金額或連結資產`);
   };
 
   const handleUpdate = (id: string, updated: FinancialGoal) => {
@@ -466,7 +480,20 @@ export function FinancialGoals() {
         <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center">
           <Target className="w-8 h-8 text-gray-300 mx-auto mb-2" />
           <p className="text-sm text-gray-400 mb-1">尚無財務目標</p>
-          <p className="text-xs text-gray-300">設定購屋、退休、緊急備用金等目標，追蹤存款進度</p>
+          <p className="text-xs text-gray-400">設定購屋、退休、緊急備用金等目標，追蹤存款進度</p>
+          <p className="text-xs text-gray-500 mt-4 mb-2 font-medium">不知道從哪開始？點一下快速建立：</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {GOAL_TEMPLATES.map(t => (
+              <button
+                key={t.name}
+                onClick={() => handleAddTemplate(t)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 transition-colors"
+              >
+                <span className="font-semibold">{t.name}</span>
+                <span className="text-gray-400">・{t.hint}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
