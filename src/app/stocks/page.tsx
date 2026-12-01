@@ -20,6 +20,7 @@ import type { SoldStockItem } from '../../types';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SoldStocksTable } from '../../components/stocks/SoldStocksTable';
+import { QUOTE_SOURCE_NOTICE } from '../../lib/siteInfo';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
 
@@ -285,6 +286,7 @@ export default function StocksPage() {
               </span>
             )}
           </div>
+          <p className="text-[11px] text-gray-400 mt-1">{QUOTE_SOURCE_NOTICE}</p>
         </div>
         <button
           onClick={() => setIsAdding(!isAdding)}

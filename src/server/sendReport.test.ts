@@ -19,6 +19,7 @@ const deps = (user: { id: string; email?: string | null } | null) => ({
   computeUserReport: vi.fn().mockResolvedValue(report),
   sendEmail: vi.fn().mockResolvedValue({ messageId: 'm1' }),
   smtpConfigured: () => true,
+  consumeSendQuota: vi.fn().mockResolvedValue(true),
 });
 
 describe('handleSendReport', () => {
@@ -59,5 +60,14 @@ describe('handleSendReport', () => {
     const res = await handleSendReport(d);
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain('smtp-user@internal');
+  });
+
+  it('超過寄送頻率限制:429,且不寄信', async () => {
+    const d = deps({ id: 'u1', email: 'me@example.com' });
+    d.consumeSendQuota.mockResolvedValue(false);
+    const res = await handleSendReport(d);
+    expect(res.status).toBe(429);
+    expect(d.computeUserReport).not.toHaveBeenCalled();
+    expect(d.sendEmail).not.toHaveBeenCalled();
   });
 });

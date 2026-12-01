@@ -82,4 +82,21 @@ describe('entityHandlers', () => {
     const body = await (await h.GET(req())).json();
     expect(body.items.map((r: { id: string }) => r.id)).toEqual(['n1', 'n2']);
   });
+
+  it('本文超過大小上限 → 413', async () => {
+    const h = createCollectionHandlers(makeDeps('u1'));
+    const big = 'x'.repeat(4 * 1024 * 1024 + 10);
+    const res = await h.POST(req({ data: { id: 'a1', title: big } }));
+    expect(res.status).toBe(413);
+  });
+
+  it('寫入前執行 beforeWrite,丟出 429 就不寫入;GET 不受影響', async () => {
+    const beforeWrite = vi.fn(async () => { throw new ApiError(429, 'rate_limited'); });
+    const h = createCollectionHandlers({ ...makeDeps('u1'), beforeWrite });
+    const res = await h.POST(req({ data: { id: 'a1', title: 'x' } }));
+    expect(res.status).toBe(429);
+    expect(beforeWrite).toHaveBeenCalledWith(db, 'u1');
+    expect((await h.GET(req())).status).toBe(200);
+    expect(await store.hasAny(db, 'u1')).toBe(false);
+  });
 });

@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getQuotes } from '../../../lib/quoteService';
 import { parseSymbols } from '../../../lib/symbolValidation';
+import { guardMarketRequest } from '../../../server/marketGuard';
 
 export async function GET(request: Request) {
+  const limited = await guardMarketRequest(request);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const symbolsParam = searchParams.get('symbols');
 

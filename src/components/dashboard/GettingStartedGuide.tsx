@@ -111,7 +111,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
       {
         key: 'cloud',
         title: '登入 Google 帳號同步',
-        desc: '目前資料只存在這台裝置的瀏覽器。登入後可跨手機、電腦同步，也能收到每月資產報表。',
+        desc: '目前資料只存在這台裝置的瀏覽器。登入後可跨手機、電腦同步，也能收到每月資產報表。登入即表示同意服務條款與隱私權政策（見頁尾）。',
         done: mode === 'cloud',
         optional: true,
         cta: '使用 Google 登入',

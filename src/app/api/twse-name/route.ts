@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getChineseName } from '../../../lib/twse-names';
+import { guardMarketRequest } from '../../../server/marketGuard';
 
 export async function GET(request: Request) {
+  const limited = await guardMarketRequest(request);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code')?.trim();
 
@@ -12,7 +16,7 @@ export async function GET(request: Request) {
     const name = await getChineseName(code);
     return NextResponse.json({ name });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('Error fetching TWSE name:', err instanceof Error ? err.message : String(err));
+    return NextResponse.json({ error: 'Failed to fetch name' }, { status: 500 });
   }
 }

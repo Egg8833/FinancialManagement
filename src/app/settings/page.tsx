@@ -8,6 +8,8 @@ import { useStockContext } from '../../context/StockContext';
 import { useToast } from '../../context/ToastContext';
 import { buildBackup, applyBackup } from '../../lib/backup';
 import { localDateStr } from '../../lib/dateUtils';
+import Link from 'next/link';
+import { DeleteAccountCard } from '../../components/DeleteAccountCard';
 
 export default function SettingsPage() {
   const {
@@ -353,22 +355,26 @@ export default function SettingsPage() {
           </h3>
           {isGoogleLinked ? (
             <ul className="text-sm text-indigo-700 space-y-1.5">
-              <li>• 資產、負債、歷史快照會即時同步至您的 Google 帳號雲端資料庫，可跨裝置存取</li>
-              <li>• 其餘資料（現金流、貸款、股票、質押等）目前僅儲存於本機瀏覽器，尚未支援雲端同步</li>
-              <li>• 清除瀏覽器資料不會影響已同步雲端的資產／負債／快照，但會清除本機其餘資料</li>
+              <li>• 您的財務資料（資產、負債、快照、股票、貸款、質押、現金流、目標、FIRE 設定等）會同步至雲端資料庫（美國），可跨裝置存取</li>
+              <li>• 隱私遮蔽開關等介面偏好只存在這台裝置</li>
               <li>• 登出後可隨時使用同一 Google 帳號重新登入，取回雲端資料</li>
-              <li>• 寄送報表時，郵件透過您設定的 SMTP 直接發送</li>
+              <li>• 報表與提醒信由本站的郵件服務寄到您的 Google 帳號信箱，信件內容包含財務摘要</li>
+              <li>• 可隨時在下方刪除帳號，所有雲端資料會永久移除</li>
             </ul>
           ) : (
             <ul className="text-sm text-indigo-700 space-y-1.5">
-              <li>• 所有個人資料僅儲存於您的瀏覽器（localStorage）中</li>
-              <li>• 資料不會上傳至任何雲端伺服器</li>
-              <li>• 清除瀏覽器資料將同時移除這些設定</li>
+              <li>• 您的財務資料僅儲存於這個瀏覽器（localStorage），不會上傳到我們的資料庫</li>
+              <li>• 查詢股價時，伺服器只會收到股票代號，不會收到持股數量或金額</li>
+              <li>• 清除瀏覽器資料將同時移除這些資料，請定期匯出備份</li>
               <li>• 若要跨裝置使用或避免資料遺失，可使用右上角「登入 Google 帳號」啟用雲端同步</li>
-              <li>• 寄送報表時，郵件透過您設定的 SMTP 直接發送</li>
             </ul>
           )}
+          <p className="text-xs text-indigo-500 mt-3">
+            詳見 <Link href="/privacy" className="underline">隱私權政策</Link> 與 <Link href="/terms" className="underline">服務條款</Link>
+          </p>
         </div>
+
+        {isGoogleLinked && <DeleteAccountCard />}
 
       </div>
     </>

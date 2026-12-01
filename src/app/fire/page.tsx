@@ -150,6 +150,7 @@ function FireCalculator() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">FIRE 退休規劃計算機</h1>
         <p className="text-sm text-gray-500 mt-1">Financial Independence, Retire Early — 預測你的財務自由時間點</p>
+        <p className="text-xs text-gray-400 mt-1">試算結果依你輸入的假設計算，不代表未來報酬，也不構成投資建議。</p>
       </div>
 
       <PageIntro

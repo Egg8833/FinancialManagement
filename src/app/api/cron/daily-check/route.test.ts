@@ -14,6 +14,9 @@ vi.mock('../../../../lib/mail', () => ({
 vi.mock('../../../../server/dailyCheck', () => ({
   runDailyCheck: vi.fn(),
 }));
+vi.mock('../../../../server/rateLimit', () => ({
+  purgeExpiredRateLimits: vi.fn(),
+}));
 
 import { GET } from './route';
 import { runDailyCheck } from '../../../../server/dailyCheck';

@@ -15,6 +15,10 @@ import { AppStateProvider } from '../context/AppStateContext';
 import { OnboardingWizard } from './OnboardingWizard';
 import { ImportPromptModal } from './ImportPromptModal';
 import BottomTabBar from './BottomTabBar';
+import { SiteFooter } from './SiteFooter';
+
+/** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
+const LEGAL_PATHS = new Set(['/privacy', '/terms']);
 
 // ─── 頂部 Progress Bar ─────────────────────────────────────────────────────────
 
@@ -68,6 +72,7 @@ function RouteProgressBar() {
 function ClientLayoutContent({ children }: { children: ReactNode }) {
   const { showValues, setShowValues } = useAppContext();
   const pathname = usePathname();
+  const isLegalPage = LEGAL_PATHS.has(pathname);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -116,15 +121,18 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
       <RouteProgressBar />
       <Navbar showValues={showValues} onToggleValues={() => setShowValues(!showValues)} />
       <BackupBanner />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 flex justify-end gap-2">
-        <EmailReportSender />
-        <DataManager />
-      </div>
+      {!isLegalPage && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 flex justify-end gap-2">
+          <EmailReportSender />
+          <DataManager />
+        </div>
+      )}
       <main key={pathname} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-16 md:pb-5 page-enter">
         {children}
       </main>
-      <OnboardingWizard />
-      <ImportPromptModal />
+      <SiteFooter />
+      {!isLegalPage && <OnboardingWizard />}
+      {!isLegalPage && <ImportPromptModal />}
       <BottomTabBar />
     </div>
   );

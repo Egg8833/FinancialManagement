@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assetCategorySchema, liabilityItemSchema, assetSnapshotSchema } from './entitySchemas';
+import { assetCategorySchema, liabilityItemSchema, assetSnapshotSchema, appStateEntrySchema } from './entitySchemas';
 
 describe('entitySchemas', () => {
   it('接受合法 AssetCategory', () => {
@@ -33,5 +33,13 @@ describe('entitySchemas', () => {
       id: 's1', date: '2026-07-18', totalAssets: 1, totalLiabilities: 0, netWorth: 1,
       healthScore: 80, liquid: 1,
     }).success).toBe(true);
+  });
+
+  it('拒絕過長字串與過大的 appState value', () => {
+    expect(liabilityItemSchema.safeParse({
+      id: 'l1', name: 'x'.repeat(201), description: '', amount: 1, updatedAt: '', icon: 'building',
+    }).success).toBe(false);
+    expect(appStateEntrySchema.safeParse({ id: 'k', value: 'x'.repeat(1024 * 1024 + 1) }).success).toBe(false);
+    expect(appStateEntrySchema.safeParse({ id: 'k', value: { a: [1, 2, 3] } }).success).toBe(true);
   });
 });

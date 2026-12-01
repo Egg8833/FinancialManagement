@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { useSession, signIn, signOut } from 'next-auth/react';
+import { useSession, signIn } from 'next-auth/react';
+import { signOutAndClear } from '../lib/signOutAndClear';
 import { LayoutDashboard, Eye, EyeOff, Coins, Activity, Wallet, Menu, X, Trash2, Settings, Heart, Flame, Cloud, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAppContext } from '../context/AppContext';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GoogleIcon } from './icons/GoogleIcon';
+import { SignInConsentNote } from './SignInConsentNote';
 
 interface NavbarProps {
   showValues: boolean;
@@ -176,20 +178,23 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
                     <div className="border-t border-gray-100 my-1"></div>
                     {isGoogleLinked ? (
                       <button
-                        onClick={() => { setAssetMenuOpen(false); signOut(); }}
+                        onClick={() => { setAssetMenuOpen(false); void signOutAndClear(); }}
                         className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
                       >
                         <LogOut className="w-4 h-4" />
                         登出
                       </button>
                     ) : (
-                      <button
-                        onClick={() => { setAssetMenuOpen(false); signIn('google'); }}
-                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-indigo-600 hover:bg-indigo-50 transition-colors"
-                      >
-                        <GoogleIcon className="w-4 h-4" />
-                        登入 Google 帳號
-                      </button>
+                      <>
+                        <button
+                          onClick={() => { setAssetMenuOpen(false); signIn('google'); }}
+                          className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-indigo-600 hover:bg-indigo-50 transition-colors"
+                        >
+                          <GoogleIcon className="w-4 h-4" />
+                          登入 Google 帳號
+                        </button>
+                        <SignInConsentNote className="px-4 pb-2" />
+                      </>
                     )}
                   </div>
                 )}
@@ -283,20 +288,23 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
           </button>
           {isGoogleLinked ? (
             <button
-              onClick={() => { setMobileOpen(false); signOut(); }}
+              onClick={() => { setMobileOpen(false); void signOutAndClear(); }}
               className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
             >
               <LogOut className="w-5 h-5" />
               登出
             </button>
           ) : (
-            <button
-              onClick={() => { setMobileOpen(false); signIn('google'); }}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
-            >
-              <GoogleIcon className="w-5 h-5" />
-              登入 Google 帳號
-            </button>
+            <>
+              <button
+                onClick={() => { setMobileOpen(false); signIn('google'); }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
+              >
+                <GoogleIcon className="w-5 h-5" />
+                登入 Google 帳號
+              </button>
+              <SignInConsentNote className="px-4" />
+            </>
           )}
         </div>
       </div>

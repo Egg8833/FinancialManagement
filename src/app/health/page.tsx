@@ -264,6 +264,7 @@ export default function HealthPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">財務健康評分</h1>
         <p className="text-sm text-gray-500 mt-1">根據你的財務資料自動計算，更新於 {today}</p>
+        <p className="text-xs text-gray-400 mt-1">評分與建議僅依一般理財原則計算，供自我檢視參考，不構成投資或財務建議。</p>
       </div>
 
       <PageIntro

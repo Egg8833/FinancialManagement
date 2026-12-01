@@ -1,7 +1,8 @@
 import nodemailer from 'nodemailer';
 import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf } from './pledgeCalc';
+import { INVESTMENT_DISCLAIMER, QUOTE_SOURCE_NOTICE } from './siteInfo';
 
-let _transporter: nodemailer.Transporter | null = null;
+let _transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
 function getTransporter() {
   if (!_transporter) {
@@ -369,6 +370,9 @@ export function generateAssetReportHtml(data: ReportPayload): string {
     <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">
       此信件由 AssetDash 系統自動產生 · ${dateStr}
     </p>
+    <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">
+      ${esc(QUOTE_SOURCE_NOTICE)}<br>${esc(INVESTMENT_DISCLAIMER)}<br>如不想再收到報表，請至網站「設定」將自動寄送改為「不自動寄送」。
+    </p>
   </div>
 
 </div>
@@ -419,6 +423,7 @@ export function buildPledgeAlertHtml(data: {
   </div>
   <div style="padding:16px 28px;border-top:1px solid #e5e7eb;">
     <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由 AssetDash 自動產生 · ${dateStr}</p>
+    <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">本提醒僅供參考，可能因報價延遲或系統問題而延遲或未送達，請以券商正式通知為準。${esc(QUOTE_SOURCE_NOTICE)}</p>
   </div>
 </div>
 </body>
