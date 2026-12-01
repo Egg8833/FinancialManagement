@@ -21,7 +21,7 @@ function getTransporter() {
 
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
   const info = await getTransporter().sendMail({
-    from: `"AssetDash 資產報表" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
+    from: `"資產羅盤 資產報表" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
     to,
     subject,
     html,
@@ -147,7 +147,7 @@ export function generateAssetReportHtml(data: ReportPayload): string {
 
   <!-- Header -->
   <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:32px 28px;color:#fff;">
-    <div style="font-size:11px;opacity:0.7;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">AssetDash Weekly Report</div>
+    <div style="font-size:11px;opacity:0.7;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Compass Asset Report</div>
     <h1 style="margin:0 0 4px 0;font-size:22px;">📊 每週資產狀況報表</h1>
     <p style="margin:0;font-size:13px;opacity:0.85;">${dateStr}</p>
   </div>
@@ -368,7 +368,7 @@ export function generateAssetReportHtml(data: ReportPayload): string {
   <!-- Footer -->
   <div style="padding:24px 28px;margin-top:16px;border-top:1px solid #e5e7eb;">
     <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">
-      此信件由 AssetDash 系統自動產生 · ${dateStr}
+      此信件由資產羅盤系統自動產生 · ${dateStr}
     </p>
     <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">
       ${esc(QUOTE_SOURCE_NOTICE)}<br>${esc(INVESTMENT_DISCLAIMER)}<br>如不想再收到報表，請至網站「設定」將自動寄送改為「不自動寄送」。
@@ -422,7 +422,7 @@ export function buildPledgeAlertHtml(data: {
     </div>
   </div>
   <div style="padding:16px 28px;border-top:1px solid #e5e7eb;">
-    <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由 AssetDash 自動產生 · ${dateStr}</p>
+    <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由資產羅盤自動產生 · ${dateStr}</p>
     <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">本提醒僅供參考，可能因報價延遲或系統問題而延遲或未送達，請以券商正式通知為準。${esc(QUOTE_SOURCE_NOTICE)}</p>
   </div>
 </div>

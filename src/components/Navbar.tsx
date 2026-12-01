@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation';
 import { useAppContext } from '../context/AppContext';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GoogleIcon } from './icons/GoogleIcon';
+import { BrandLogo } from './BrandLogo';
 import { SignInConsentNote } from './SignInConsentNote';
 
 interface NavbarProps {
@@ -86,11 +87,9 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
 
             {/* 左：Logo */}
             <div className="flex items-center gap-2.5 shrink-0">
-              <div className="bg-indigo-600 p-2 rounded-lg text-white">
-                <LayoutDashboard className="w-5 h-5" />
-              </div>
+              <BrandLogo className="w-9 h-9" />
               <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">
-                AssetDash
+                資產羅盤
               </span>
             </div>
 
@@ -230,10 +229,8 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
         {/* 側欄 header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
-            <div className="bg-indigo-600 p-1.5 rounded-lg text-white">
-              <LayoutDashboard className="w-4 h-4" />
-            </div>
-            <span className="font-bold text-gray-900">AssetDash</span>
+            <BrandLogo className="w-7 h-7" />
+            <span className="font-bold text-gray-900">資產羅盤</span>
           </div>
           <button
             onClick={() => setMobileOpen(false)}

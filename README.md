@@ -1,4 +1,4 @@
-# 個人資產管理系統 (Personal Financial Management Dashboard)
+# 資產羅盤 Compass — 個人資產管理
 
 一個基於 Next.js 15 開發的個人財務管理儀表板，旨在幫助使用者追蹤資產、負債、現金流以及投資表現。
 

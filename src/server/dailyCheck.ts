@@ -65,7 +65,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
         const html = generateAssetReportHtml(result.reportPayload);
         await deps.sendEmail({
           to: user.email,
-          subject: `📊 AssetDash 資產報表 - ${today.toLocaleDateString('zh-TW')}`,
+          subject: `🧭 資產羅盤 資產報表 - ${today.toLocaleDateString('zh-TW')}`,
           html,
         });
         await setAppStateValue(db, user.id, 'lastReportSent', todayStr);

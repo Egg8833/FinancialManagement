@@ -4,8 +4,9 @@ import '../index.css';
 import { ClientLayout } from '../components/ClientLayout';
 
 export const metadata: Metadata = {
-  title: 'AssetDash - 個人資產狀態',
-  description: '追蹤與管理您的財務狀況',
+  title: '資產羅盤 Compass - 個人資產管理',
+  description: '追蹤資產、負債、現金流與投資，掌握你的財務方向',
+  applicationName: '資產羅盤',
 };
 
 export default function RootLayout({
@@ -20,7 +21,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#4f46e5" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="AssetDash" />
+        <meta name="apple-mobile-web-app-title" content="資產羅盤" />
       </head>
       <body>
         <ClientLayout>{children}</ClientLayout>

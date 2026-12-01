@@ -3,7 +3,8 @@
  * 正式公開前請把「請填寫」的欄位改成真實資訊(個資法要求揭露蒐集者名稱與聯絡方式)。
  */
 export const SITE_INFO = {
-  siteName: 'AssetDash',
+  siteName: '資產羅盤',
+  siteNameEn: 'Compass',
   /** 營運者名稱(個人姓名或公司名稱) */
   operatorName: process.env.NEXT_PUBLIC_OPERATOR_NAME || '個人開發者（自主開發）',
   /** 個資與客服聯絡信箱 */

@@ -44,7 +44,7 @@ export function OnboardingWizard() {
         <div className="bg-indigo-50 w-12 h-12 rounded-2xl flex items-center justify-center mb-4">
           <LayoutDashboard className="w-6 h-6 text-indigo-600" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900">歡迎使用 AssetDash 👋</h2>
+        <h2 className="text-xl font-bold text-gray-900">歡迎使用資產羅盤 👋</h2>
         <p className="text-sm text-gray-600 leading-relaxed mt-2">
           把存款、投資、房子、貸款和每月收支放在同一頁，一眼看懂自己的財務狀況。想怎麼開始？
         </p>

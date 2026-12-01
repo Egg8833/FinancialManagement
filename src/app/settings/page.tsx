@@ -112,7 +112,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `assetdash-backup-${localDateStr()}.json`;
+    a.download = `compass-backup-${localDateStr()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setLastExportDate(localDateStr());

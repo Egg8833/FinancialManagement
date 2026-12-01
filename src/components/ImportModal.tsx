@@ -162,7 +162,7 @@ function downloadTemplate(type: ImportType) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `assetdash-template-${type}.csv`;
+  a.download = `compass-template-${type}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
