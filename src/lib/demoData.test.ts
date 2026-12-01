@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildPreviewSnapshots, GOAL_TEMPLATES, ASSET_CATEGORY_TEMPLATES,
   DEMO_PERSONAS, buildDemoDataset, isDemoAssets, isDemoId, detectDemoPersona,
-  annuityPayment, nextPaymentDateFrom,
+  annuityPayment, nextPaymentDateFrom, planLegacyDemoMigration, LEGACY_DEMO,
 } from './demoData';
 
 describe('buildPreviewSnapshots', () => {
@@ -92,5 +92,35 @@ describe('loan helpers', () => {
     expect(nextPaymentDateFrom(new Date(2026, 11, 1), 10)).toBe('2026-12-10');
     expect(nextPaymentDateFrom(new Date(2026, 11, 15), 10)).toBe('2027-01-10');
     expect(nextPaymentDateFrom(new Date(2026, 11, 10), 10)).toBe('2027-01-10');
+  });
+});
+
+describe('planLegacyDemoMigration', () => {
+  const today = new Date(2026, 11, 1);
+  const legacy = {
+    assets: LEGACY_DEMO.assets, liabilities: LEGACY_DEMO.liabilities, stocks: LEGACY_DEMO.stocks,
+    loans: LEGACY_DEMO.loans, staking: LEGACY_DEMO.staking, cashflow: LEGACY_DEMO.cashflow,
+  };
+
+  it('全部都是未修改的舊範例 → full', () => {
+    expect(planLegacyDemoMigration(legacy, today)).toEqual({ kind: 'full' });
+  });
+
+  it('資產改過、貸款與質押沒改 → 只修正日期', () => {
+    const assets = [{ ...legacy.assets[0], items: [{ id: 'x', name: '我的帳戶', amount: 1 }] }];
+    const plan = planLegacyDemoMigration({ ...legacy, assets }, today);
+    expect(plan.kind).toBe('partial');
+    if (plan.kind !== 'partial') return;
+    expect(plan.loans!.find(l => l.id === 'loan1')!.nextPaymentDate).toBe('2026-12-11');
+    expect(plan.loans!.find(l => l.id === 'loan2')!.nextPaymentDate).toBeUndefined();
+    expect(plan.staking!.find(s => s.id === 's1')!.repayDate! > '2027-01-01').toBe(true);
+  });
+
+  it('全部改過 → none', () => {
+    const plan = planLegacyDemoMigration({
+      ...legacy,
+      assets: [], loans: [], staking: [],
+    }, today);
+    expect(plan).toEqual({ kind: 'none' });
   });
 });

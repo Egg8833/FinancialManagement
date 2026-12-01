@@ -18,7 +18,7 @@ import { useAssetContext, AssetProvider } from './AssetContext';
 import { useRepositories } from './RepositoryContext';
 import { useAppStateContext } from './AppStateContext';
 import { buildSnapshot } from '../lib/snapshotUtils';
-import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, type DemoPersonaKey } from '../lib/demoData';
+import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, type DemoPersonaKey } from '../lib/demoData';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
 const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
@@ -172,7 +172,7 @@ function AppContextBridge({
     replaceAssets, replaceLiabilities, replaceSnapshots,
     clearAssetData,
   } = useAssetContext();
-  const { sessionStatus } = useRepositories();
+  const { sessionStatus, mode } = useRepositories();
   const appState = useAppStateContext();
   // 統一雲端載入旗標：資產網域（assetsDomainLoading）與其餘 19 個網域共用的
   // app_state 批次拉取（appState.ready）是兩條獨立的網路請求，任一尚未完成
@@ -332,6 +332,29 @@ function AppContextBridge({
     setGoals([]);
   }, [replaceAssets, replaceLiabilities, replaceSnapshots, cashflowCtx.clearCashFlowData,
       loanCtx.clearLoanData, clearStockData, setGoals]);
+
+  // 一次性：既有訪客若仍是未修改的舊版範例，換成新版範例或修正過期日期（只在訪客模式、只跑一次）
+  const legacyMigrationDone = useRef(false);
+  useEffect(() => {
+    if (legacyMigrationDone.current) return;
+    if (mode !== 'guest' || sessionStatus === 'loading' || assetsLoading) return;
+    legacyMigrationDone.current = true;
+    const FLAG = 'assetdash-legacy-demo-migrated-v1';
+    try {
+      if (localStorage.getItem(FLAG)) return;
+      localStorage.setItem(FLAG, '1');
+    } catch { return; }
+    const plan = planLegacyDemoMigration({
+      assets, liabilities, stocks: stockItems,
+      loans: loanCtx.loans, staking: loanCtx.stakingItems, cashflow: cashflowCtx.cashflowTemplate,
+    });
+    if (plan.kind === 'full') {
+      loadDemoDataset('family');
+    } else if (plan.kind === 'partial') {
+      if (plan.loans) loanCtx.setLoans(plan.loans);
+      if (plan.staking) loanCtx.setStakingItems(plan.staking);
+    }
+  }, [mode, sessionStatus, assetsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Schema version migration（runs once on mount）
   useEffect(() => {

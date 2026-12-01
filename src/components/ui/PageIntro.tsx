@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Lightbulb, X, HelpCircle } from 'lucide-react';
 import { useStickyState } from '../../hooks/useStickyState';
+import { pageIntroKey } from '../../lib/onboardingKeys';
 
 interface PageIntroProps {
   /** 每頁唯一的 key，用於記住使用者是否已關閉 */
@@ -18,7 +19,7 @@ interface PageIntroProps {
  * 各功能頁頂端的簡短介紹卡：第一次來時展開，關閉後縮成一個「這頁怎麼用？」小按鈕，隨時可再打開。
  */
 export function PageIntro({ id, title, points, tip }: PageIntroProps) {
-  const [dismissed, setDismissed] = useStickyState<boolean>(false, `assetdash-intro-${id}`);
+  const [dismissed, setDismissed] = useStickyState<boolean>(false, pageIntroKey(id));
 
   if (dismissed) {
     return (

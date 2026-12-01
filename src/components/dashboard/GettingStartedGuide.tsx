@@ -9,6 +9,7 @@ import { useRepositories } from '../../context/RepositoryContext';
 import { useStickyState } from '../../hooks/useStickyState';
 import { isDemoId } from '../../lib/demoData';
 import { ImportModal } from '../ImportModal';
+import { GETTING_STARTED_HIDDEN_KEY } from '../../lib/onboardingKeys';
 
 type Step = {
   key: string;
@@ -44,7 +45,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
     assets, cashflowTemplate, monthlyRecords, stockItems, netWorthGoal, goals, assetsLoading,
   } = useAppContext();
   const { mode } = useRepositories();
-  const [hidden, setHidden] = useStickyState<boolean>(false, 'assetdash-getting-started-hidden');
+  const [hidden, setHidden] = useStickyState<boolean>(false, GETTING_STARTED_HIDDEN_KEY);
   // 手機畫面預設收合，只顯示「下一步」，避免清單佔滿整個螢幕
   const [collapsed, setCollapsed] = useState(isSmallScreen);
   const [showImport, setShowImport] = useState(false);

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
-import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Bell, Cloud } from 'lucide-react';
+import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Bell, Cloud, GraduationCap, RotateCcw } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
 import { useToast } from '../../context/ToastContext';
@@ -10,6 +10,9 @@ import { buildBackup, applyBackup } from '../../lib/backup';
 import { localDateStr } from '../../lib/dateUtils';
 import Link from 'next/link';
 import { DeleteAccountCard } from '../../components/DeleteAccountCard';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { resetGuideStorage } from '../../lib/onboardingKeys';
+import { isDemoAssets } from '../../lib/demoData';
 
 export default function SettingsPage() {
   const {
@@ -32,6 +35,7 @@ export default function SettingsPage() {
     setLastExportDate,
     reportSchedule, setReportSchedule,
     lastReportSent,
+    setOnboardingDone,
   } = useAppContext();
   const { soldStocks, setSoldStocks } = useStockContext();
   const { toast } = useToast();
@@ -43,6 +47,18 @@ export default function SettingsPage() {
   const [localUsdRate, setLocalUsdRate] = useState(usdToTwd.toString());
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 待確認匯入的備份內容（以站內確認視窗取代瀏覽器原生 confirm）
+  const [pendingBackup, setPendingBackup] = useState<Parameters<typeof applyBackup>[0] | null>(null);
+
+  const handleResetGuides = () => {
+    resetGuideStorage();
+    setOnboardingDone(false);
+    toast(
+      isDemoAssets(assets) || assets.every(c => c.items.length === 0)
+        ? '已重新開啟新手引導，回到首頁即可看到歡迎視窗與入門清單'
+        : '已重新開啟入門清單與各頁說明，回到首頁即可看到',
+    );
+  };
 
   useEffect(() => {
     if (!saved) return;
@@ -114,23 +130,7 @@ export default function SettingsPage() {
           toast('無效的備份檔案');
           return;
         }
-        if (!confirm('匯入備份將覆蓋目前所有資料，是否繼續？')) return;
-
-        const { hasCloudFailure } = await applyBackup(data, {
-          replaceAssets, replaceLiabilities, replaceSnapshots,
-          setStakingItems, setLoans, setStockItems, setSoldStocks,
-          setMonthlyRecords, setCashflowTemplate, setAnnualEntries,
-          setBorrowingLimits, setCustomCategories, setNetWorthGoal,
-          setUsdToTwd: (v) => { setUsdToTwd(v); setLocalUsdRate(v.toString()); },
-          setUserName: (v) => { setUserName(v); setLocalName(v); },
-          setUserEmail: (v) => { setUserEmail(v); setLocalEmail(v); },
-        }, { allowIdentityOverride: !isGoogleLinked });
-
-        if (hasCloudFailure) {
-          toast('備份已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
-        } else {
-          toast('備份已成功匯入');
-        }
+        setPendingBackup(data);
       } catch {
         toast('解析備份失敗，請確認檔案格式');
       }
@@ -139,8 +139,40 @@ export default function SettingsPage() {
     e.target.value = '';
   };
 
+  const confirmImport = async () => {
+    const data = pendingBackup;
+    setPendingBackup(null);
+    if (!data) return;
+    try {
+      const { hasCloudFailure } = await applyBackup(data, {
+        replaceAssets, replaceLiabilities, replaceSnapshots,
+        setStakingItems, setLoans, setStockItems, setSoldStocks,
+        setMonthlyRecords, setCashflowTemplate, setAnnualEntries,
+        setBorrowingLimits, setCustomCategories, setNetWorthGoal,
+        setUsdToTwd: (v) => { setUsdToTwd(v); setLocalUsdRate(v.toString()); },
+        setUserName: (v) => { setUserName(v); setLocalName(v); },
+        setUserEmail: (v) => { setUserEmail(v); setLocalEmail(v); },
+      }, { allowIdentityOverride: !isGoogleLinked });
+
+      if (hasCloudFailure) {
+        toast('備份已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
+      } else {
+        toast('備份已成功匯入');
+      }
+    } catch {
+      toast('匯入備份失敗，請稍後再試', 'error');
+    }
+  };
+
   return (
     <>
+      {pendingBackup && (
+        <ConfirmDialog
+          message="匯入備份將覆蓋目前所有資料（資產、負債、股票、貸款、收支等），此操作無法還原。確定要繼續嗎？"
+          onConfirm={() => { void confirmImport(); }}
+          onCancel={() => setPendingBackup(null)}
+        />
+      )}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">個人資訊設定</h1>
         <p className="text-sm text-gray-500 mt-1">
@@ -293,6 +325,26 @@ export default function SettingsPage() {
               onChange={handleImport}
               className="hidden"
             />
+          </div>
+        </div>
+
+        {/* Onboarding Card */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <GraduationCap className="w-5 h-5 text-indigo-600" />
+              <h3 className="text-base font-bold text-gray-900">新手引導</h3>
+            </div>
+            <p className="text-sm text-gray-500 mt-1">不小心關掉了首頁的入門清單或各頁說明？可以在這裡重新開啟。</p>
+          </div>
+          <div className="p-6">
+            <button
+              onClick={handleResetGuides}
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-white text-gray-700 border border-gray-200 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              重新顯示新手引導
+            </button>
           </div>
         </div>
 
