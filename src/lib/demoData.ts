@@ -133,6 +133,7 @@ const exp = (id: string, name: string, amount: number, customCategory: string): 
 
 export type DemoPersonaKey = 'starter' | 'family' | 'investor';
 
+/** 注意：StockItem.avgCost 是「總買入成本」（原幣別），不是每股均價 */
 export interface DemoDataset {
   assets: AssetCategory[];
   liabilities: LiabilityItem[];
@@ -200,7 +201,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         { id: 'li1', name: '信用卡款', description: '本月未出帳', amount: 12000, updatedAt: '剛剛', icon: 'creditCard' },
       ],
       stocks: [
-        { id: 'demo-st-0050', symbol: '0050.TW', shares: 1200, avgCost: 48, platform: '國泰', sector: '其他', purchaseDate: monthsAgo(today, 18) },
+        { id: 'demo-st-0050', symbol: '0050.TW', shares: 1200, avgCost: 57600, platform: '國泰', sector: '其他', purchaseDate: monthsAgo(today, 18) },
       ],
       loans: [
         installment(today, { id: 'demo-loan-student', name: '就學貸款', bank: '台灣銀行', principal: 220000, rate: 1.775, originalPeriods: 96, remainingPeriods: 80, paymentDay: 5 }),
@@ -231,9 +232,9 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       assets: FAMILY_ASSETS,
       liabilities: FAMILY_LIABILITIES,
       stocks: [
-        { id: 'demo-st-2330', symbol: '2330.TW', shares: 200, avgCost: 620, platform: '元大', sector: '科技', purchaseDate: monthsAgo(today, 30) },
-        { id: 'demo-st-0050', symbol: '0050.TW', shares: 3000, avgCost: 42, platform: '元大', sector: '其他', purchaseDate: monthsAgo(today, 24) },
-        { id: 'demo-st-aapl', symbol: 'AAPL', shares: 15, avgCost: 170, platform: '複委託', sector: '科技', purchaseDate: monthsAgo(today, 20) },
+        { id: 'demo-st-2330', symbol: '2330.TW', shares: 200, avgCost: 124000, platform: '元大', sector: '科技', purchaseDate: monthsAgo(today, 30) },
+        { id: 'demo-st-0050', symbol: '0050.TW', shares: 3000, avgCost: 126000, platform: '元大', sector: '其他', purchaseDate: monthsAgo(today, 24) },
+        { id: 'demo-st-aapl', symbol: 'AAPL', shares: 15, avgCost: 2550, platform: '複委託', sector: '科技', purchaseDate: monthsAgo(today, 20) },
       ],
       loans: [
         installment(today, { id: 'demo-loan-house', name: '房屋貸款', bank: '土地銀行', principal: 6800000, rate: 2.185, originalPeriods: 360, remainingPeriods: 300, paymentDay: 10 }),
@@ -280,10 +281,10 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         { id: 'li1', name: '信用卡款', description: '本月未出帳', amount: 25000, updatedAt: '剛剛', icon: 'creditCard' },
       ],
       stocks: [
-        { id: 'demo-st-2330', symbol: '2330.TW', shares: 2000, avgCost: 580, platform: '元大', collateralShares: 1000, sector: '科技', purchaseDate: monthsAgo(today, 36) },
-        { id: 'demo-st-0050', symbol: '0050.TW', shares: 5000, avgCost: 45, platform: '元大', sector: '其他', purchaseDate: monthsAgo(today, 24) },
-        { id: 'demo-st-voo', symbol: 'VOO', shares: 30, avgCost: 430, platform: '複委託', sector: '其他', purchaseDate: monthsAgo(today, 18) },
-        { id: 'demo-st-nvda', symbol: 'NVDA', shares: 40, avgCost: 120, platform: '複委託', sector: '科技', purchaseDate: monthsAgo(today, 12) },
+        { id: 'demo-st-2330', symbol: '2330.TW', shares: 2000, avgCost: 1160000, platform: '元大', collateralShares: 1000, sector: '科技', purchaseDate: monthsAgo(today, 36) },
+        { id: 'demo-st-0050', symbol: '0050.TW', shares: 5000, avgCost: 225000, platform: '元大', sector: '其他', purchaseDate: monthsAgo(today, 24) },
+        { id: 'demo-st-voo', symbol: 'VOO', shares: 30, avgCost: 12900, platform: '複委託', sector: '其他', purchaseDate: monthsAgo(today, 18) },
+        { id: 'demo-st-nvda', symbol: 'NVDA', shares: 40, avgCost: 4800, platform: '複委託', sector: '科技', purchaseDate: monthsAgo(today, 12) },
       ],
       loans: [],
       staking: [

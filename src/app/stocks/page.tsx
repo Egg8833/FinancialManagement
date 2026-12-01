@@ -10,7 +10,7 @@ import dynamic from 'next/dynamic';
 import { useNameLookup } from '../../hooks/useNameLookup';
 import { MarketSelector } from '../../components/stocks/MarketSelector';
 import { StockRow } from '../../components/stocks/StockRow';
-import { type Market, toSymbol, getMarket } from '../../lib/stockUtils';
+import { type Market, toSymbol, getMarket, LOT_SIZE } from '../../lib/stockUtils';
 import {
   positionTWD, estimateSell, cashDividendsBySymbolTWD, allocateDividends, checkPriceAlert,
   marketOpenStatus, splitForSell, realizedProfit, applyBuy, isUSDPosition, formatQty,
@@ -95,6 +95,10 @@ export default function StocksPage() {
   const [newSymbolRaw, setNewSymbolRaw] = useState('');
   const [newPlatform, setNewPlatform] = useState('');
   const [newShares, setNewShares] = useState('');
+  // 台股預設以「張」輸入（零股可切換為「股」）；儲存時一律換算成股數
+  const [newShareUnit, setNewShareUnit] = useState<'張' | '股'>('張');
+  const newUnitIsLot = newMarket === '台股' && newShareUnit === '張';
+  const newSharesCount = Math.round((Number(newShares) || 0) * (newUnitIsLot ? LOT_SIZE : 1));
   const [newAvgCost, setNewAvgCost] = useState('');
   const [newPurchaseDate, setNewPurchaseDate] = useState('');
 
@@ -144,7 +148,7 @@ export default function StocksPage() {
       id: Date.now().toString(),
       symbol: newSymbolFull,
       platform: newPlatform.trim(),
-      shares: Number(newShares) || 0,
+      shares: newSharesCount,
       avgCost: Number(newAvgCost) || 0,
       purchaseDate: newPurchaseDate || undefined,
     };
@@ -459,12 +463,45 @@ export default function StocksPage() {
                   <input type="text" list={PLATFORM_DATALIST_ID} placeholder="如: 元大、永豐、複委託（可點選帶入）" value={newPlatform} onChange={e => setNewPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">股數/張數</label>
-                  <input type="number" placeholder="數量" value={newShares} onChange={e => setNewShares(e.target.value)} className="w-full border rounded p-2 text-sm" />
+                  <label className="block text-xs text-gray-500 mb-1">
+                    {newMarket === '台股' ? `持有數量（${newShareUnit}）` : '股數'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="0"
+                      step={newUnitIsLot ? 1 : 'any'}
+                      placeholder={newUnitIsLot ? '如: 2' : '如: 2000'}
+                      value={newShares}
+                      onChange={e => setNewShares(e.target.value)}
+                      className={`w-full border rounded p-2 text-sm ${newMarket === '台股' ? 'pr-10' : ''}`}
+                    />
+                    {newMarket === '台股' && (
+                      <button
+                        type="button"
+                        onClick={() => setNewShareUnit(u => (u === '張' ? '股' : '張'))}
+                        title={newShareUnit === '張' ? '切換為「股」（零股）' : '切換為「張」'}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+                      >
+                        {newShareUnit}
+                      </button>
+                    )}
+                  </div>
+                  {newMarket === '台股' && newSharesCount > 0 && (
+                    <p className="text-[10px] mt-1 text-gray-400 tabular-nums">
+                      = {newSharesCount.toLocaleString()} 股{newUnitIsLot ? '' : `（${(newSharesCount / LOT_SIZE).toLocaleString()} 張）`}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">成本 (總買入金額)</label>
+                  <label className="block text-xs text-gray-500 mb-1">總成本（全部買入金額）</label>
                   <input type="number" placeholder="如: 600000" value={newAvgCost} onChange={e => setNewAvgCost(e.target.value)} className="w-full border rounded p-2 text-sm" />
+                  {newSharesCount > 0 && Number(newAvgCost) > 0 && (
+                    <p className={`text-[10px] mt-1 tabular-nums ${Number(newAvgCost) / newSharesCount < 1 ? 'text-amber-600 font-medium' : 'text-gray-400'}`}>
+                      平均每股 {(Number(newAvgCost) / newSharesCount).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                      {Number(newAvgCost) / newSharesCount < 1 && '・看起來像填成每股價格了？這裡要填全部買入金額（股價 × 股數）'}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">購買日期</label>

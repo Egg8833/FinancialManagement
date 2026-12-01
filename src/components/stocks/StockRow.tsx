@@ -272,12 +272,20 @@ export const StockRow = memo(function StockRow({
             <input type="text" list={PLATFORM_DATALIST_ID} placeholder="如: 元大、永豐、複委託（可點選帶入）" value={editPlatform} onChange={e => setEditPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">股數</label>
+            <label className="block text-xs text-gray-500 mb-1">股數（以「股」計）</label>
             <input type="number" value={editShares} onChange={e => setEditShares(e.target.value)} className="w-full border rounded p-2 text-sm" />
+            {editMarket === '台股' && Number(editShares) > 0 && (
+              <p className="text-[10px] mt-1 text-gray-400 tabular-nums">= {(Number(editShares) / 1000).toLocaleString()} 張</p>
+            )}
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">成本</label>
+            <label className="block text-xs text-gray-500 mb-1">總成本（全部買入金額）</label>
             <input type="number" value={editAvgCost} onChange={e => setEditAvgCost(e.target.value)} className="w-full border rounded p-2 text-sm" />
+            {Number(editShares) > 0 && Number(editAvgCost) > 0 && (
+              <p className="text-[10px] mt-1 text-gray-400 tabular-nums">
+                平均每股 {(Number(editAvgCost) / Number(editShares)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-xs text-gray-500 mb-1">購買日期</label>

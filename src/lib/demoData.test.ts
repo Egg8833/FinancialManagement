@@ -69,6 +69,16 @@ describe('demo personas', () => {
     }
   });
 
+  it('股票 avgCost 為總成本（每股均價落在合理區間，避免誤填成每股價格）', () => {
+    for (const p of DEMO_PERSONAS) {
+      for (const st of p.build(today).stocks) {
+        const perShare = st.avgCost / st.shares;
+        expect(perShare).toBeGreaterThan(10);
+        expect(perShare).toBeLessThan(3000);
+      }
+    }
+  });
+
   it('質押借款的擔保品股數不超過持股', () => {
     const d = buildDemoDataset('investor', today);
     for (const s of d.stocks) expect(s.collateralShares ?? 0).toBeLessThanOrEqual(s.shares);
