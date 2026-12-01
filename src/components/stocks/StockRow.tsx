@@ -317,8 +317,9 @@ export const StockRow = memo(function StockRow({
 
   return (
     <div className={`border-b border-gray-100 last:border-0 ${alertHit ? 'bg-amber-50/40' : ''}`}>
-      <div className="px-4 sm:px-6 py-4 flex flex-col xl:flex-row xl:items-center justify-between hover:bg-slate-50 transition-colors group">
-        <div className="flex items-start gap-4 mb-3 xl:mb-0">
+      {/* 三區塊：名稱（固定寬）｜數字 4 欄（平均分配）｜按鈕（不縮）；xl 以下改為上下堆疊 */}
+      <div className="px-4 sm:px-6 py-4 flex flex-col xl:flex-row xl:items-center gap-3 xl:gap-6 hover:bg-slate-50 transition-colors group">
+        <div className="flex items-start gap-4 xl:w-56 xl:shrink-0 min-w-0">
           <StockAvatar symbol={item.symbol} market={market} displayName={displayName} />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -356,9 +357,9 @@ export const StockRow = memo(function StockRow({
           </div>
         </div>
 
-        {/* 手機：2 欄精簡格；桌面：橫排 */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-6 md:gap-10 items-start">
-          <div className="sm:w-32">
+        {/* 手機：2 欄精簡格；平板以上：4 欄 */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 flex-1 min-w-0 items-start">
+          <div>
             <p className="text-xs text-gray-400 mb-1">現價</p>
             {quote ? (
               <>
@@ -375,7 +376,7 @@ export const StockRow = memo(function StockRow({
             )}
           </div>
 
-          <div className="sm:w-36">
+          <div>
             <p className="text-xs text-gray-400 mb-1">成本 (TWD)</p>
             <p className="text-base font-semibold text-gray-900 tabular-nums">{Math.round(costTWD).toLocaleString()}</p>
             <p className="text-sm text-gray-400 mt-0.5 tabular-nums">
@@ -383,13 +384,13 @@ export const StockRow = memo(function StockRow({
             </p>
           </div>
 
-          <div className="sm:w-36">
+          <div>
             <p className="text-xs text-gray-400 mb-1">總市值 (TWD)</p>
             <p className="text-base font-semibold text-gray-900 tabular-nums">{Math.round(valueTWD).toLocaleString()}</p>
             <p className="text-sm text-gray-400 mt-0.5 tabular-nums">{portfolioWeight.toFixed(1)}%</p>
           </div>
 
-          <div className="sm:w-36">
+          <div>
             <p className="text-xs text-gray-400 mb-1">未實現損益</p>
             {quote ? (
               <>
@@ -408,8 +409,9 @@ export const StockRow = memo(function StockRow({
               </>
             )}
           </div>
+        </div>
 
-          <div className="col-span-2 flex gap-2 sm:flex-grow xl:flex-grow-0 justify-end">
+        <div className="flex gap-2 justify-end shrink-0">
             <button
               onClick={() => setIsExpanded(v => !v)}
               className="p-2 border border-gray-200 text-gray-500 rounded-lg hover:bg-gray-50 transition-colors"
@@ -435,7 +437,6 @@ export const StockRow = memo(function StockRow({
             >
               <Pencil className="w-3.5 h-3.5" /> 編輯
             </button>
-          </div>
         </div>
       </div>
 
