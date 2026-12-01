@@ -44,7 +44,7 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, formatCurr
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
         <h3 className="text-base font-bold text-gray-900 mb-1">淨值歷史趨勢</h3>
         <p className="text-sm text-gray-400 mt-1">
-          資料累積中：系統每天開啟時會自動記錄一筆快照，也可以按右上角「拍快照」手動記錄。至少需要 2 筆才能顯示趨勢圖。
+          資料累積中：系統每天開啟時會自動記錄一筆快照，也可以按右上角「記錄今天」手動記錄。至少需要 2 筆才能顯示趨勢圖。
         </p>
       </div>
     );
@@ -113,7 +113,7 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, formatCurr
       )}
       {isPreview && (
         <p className="text-xs text-gray-400 mt-3">
-          這是依目前數字模擬的示意曲線。系統每天會自動幫你記錄一筆快照（也可按右上角「拍快照」），累積 2 筆以上就會換成你的真實趨勢。
+          這是依目前數字模擬的示意曲線。系統每天會自動幫你記錄一筆快照（也可按右上角「記錄今天」），累積 2 筆以上就會換成你的真實趨勢。
         </p>
       )}
     </div>

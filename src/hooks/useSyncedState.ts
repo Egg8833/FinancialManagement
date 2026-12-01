@@ -22,13 +22,16 @@ export function useSyncedState<T>(
   key: string,
   defaultValue: T,
   localStorageKey: string,
+  /** 登入模式且雲端尚無此 key 時使用的預設值；未提供則沿用 defaultValue（訪客模式的範例資料不應帶進雲端帳號） */
+  cloudDefault?: T,
 ): [T, Dispatch<SetStateAction<T>>] {
   const { mode } = useRepositories();
   const [localValue, setLocalValue] = useStickyState<T>(defaultValue, localStorageKey);
   const { getValue, updateValue } = useAppStateContext();
 
-  const defaultRef = useRef(defaultValue);
-  defaultRef.current = defaultValue;
+  const effectiveCloudDefault = cloudDefault === undefined ? defaultValue : cloudDefault;
+  const defaultRef = useRef(effectiveCloudDefault);
+  defaultRef.current = effectiveCloudDefault;
 
   const setCloudValue = useCallback<Dispatch<SetStateAction<T>>>((next) => {
     void updateValue(
@@ -41,6 +44,6 @@ export function useSyncedState<T>(
   if (mode !== 'cloud') return [localValue, setLocalValue];
 
   const rawValue = getValue(key);
-  const value = (rawValue === undefined ? defaultValue : rawValue) as T;
+  const value = (rawValue === undefined ? effectiveCloudDefault : rawValue) as T;
   return [value, setCloudValue];
 }

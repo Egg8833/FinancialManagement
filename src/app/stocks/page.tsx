@@ -20,6 +20,8 @@ import type { SoldStockItem } from '../../types';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SoldStocksTable } from '../../components/stocks/SoldStocksTable';
+import { PageIntro } from '../../components/ui/PageIntro';
+import { Term } from '../../components/ui/Term';
 
 const StocksPerformanceTab = dynamic(
   () => import('../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
@@ -292,6 +294,18 @@ export default function StocksPage() {
           新增追蹤標的
         </button>
       </div>
+
+      <PageIntro
+        id="stocks"
+        title="這頁可以幫你做什麼？"
+        points={[
+          <>輸入股票代號（台股如 <code>2330.TW</code>、美股如 <code>AAPL</code>）、股數與平均成本，會自動抓即時股價算出損益。</>,
+          <>持股市值會自動加總到首頁「投資」類別，美股依設定的匯率換算成台幣。</>,
+          <>可記錄加碼、部分賣出、股利，並在「績效分析」分頁看 <Term k="含息報酬" />、產業分佈與 <Term k="集中度" />。</>,
+          <>有做 <Term k="質押" /> 的話，填入擔保股數，系統會幫你盯 <Term k="維持率" />。</>,
+        ]}
+        tip="按右上角「新增追蹤標的」加入第一檔股票，台股代號記得加上 .TW（例如 0050.TW）。"
+      />
 
       <div className="flex gap-1 p-1 bg-gray-100 rounded-xl w-fit mb-6">
         {(['holdings', 'performance', 'history'] as const).map(tab => (

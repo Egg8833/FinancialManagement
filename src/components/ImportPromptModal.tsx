@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CloudUpload } from 'lucide-react';
 import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities, legacyInitialAssets, legacyInitialLiabilities } from '../context/RepositoryContext';
+import { allDemoAssetSets } from '../lib/demoData';
 import { useAppContext } from '../context/AppContext';
 import { useAppStateContext } from '../context/AppStateContext';
 import { useToast } from '../context/ToastContext';
@@ -56,8 +57,14 @@ function readMeaningfulLocalData(): MeaningfulLocalData {
   const rawSnapshots = readLocal<AssetSnapshot>(LOCAL_KEYS.snapshots);
 
   const sameAs = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const isDefaultAssets = sameAs(rawAssets, initialAssets) || sameAs(rawAssets, legacyInitialAssets);
-  const isDefaultLiabilities = sameAs(rawLiabilities, initialLiabilities) || sameAs(rawLiabilities, legacyInitialLiabilities);
+  // 未修改的範例（目前預設、任一範例人設、舊版範例）都不算使用者的實際資料
+  const demoSets = [
+    { assets: initialAssets, liabilities: initialLiabilities },
+    { assets: legacyInitialAssets, liabilities: legacyInitialLiabilities },
+    ...allDemoAssetSets(),
+  ];
+  const isDefaultAssets = demoSets.some(d => sameAs(rawAssets, d.assets));
+  const isDefaultLiabilities = demoSets.some(d => sameAs(rawLiabilities, d.liabilities));
 
   const meaningfulAssets = (!isDefaultAssets && rawAssets.length > 0) ? rawAssets : [];
   const meaningfulLiabilities = (!isDefaultLiabilities && rawLiabilities.length > 0) ? rawLiabilities : [];

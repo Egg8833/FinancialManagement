@@ -8,6 +8,8 @@ import { useAppContext } from '../../context/AppContext';
 import { calculateHealthScore, type HealthScoreResult, type MetricResult } from '../../lib/healthScore';
 import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
 import type { LucideIcon } from 'lucide-react';
+import { PageIntro } from '../../components/ui/PageIntro';
+import { Term } from '../../components/ui/Term';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const HealthScoreTrendChart = dynamic(
@@ -263,6 +265,17 @@ export default function HealthPage() {
         <h1 className="text-2xl font-bold text-gray-900">財務健康評分</h1>
         <p className="text-sm text-gray-500 mt-1">根據你的財務資料自動計算，更新於 {today}</p>
       </div>
+
+      <PageIntro
+        id="health"
+        title="分數怎麼來的？"
+        points={[
+          <>依你的 <Term k="儲蓄率" />、<Term k="現金彈藥" />（緊急預備金）、負債比、投資比例與淨資產趨勢綜合計分，滿分 100。</>,
+          <>每個項目都會列出「怎麼做可以加分」，照著做就能一步步改善。</>,
+          <>分數每天隨快照記錄，可以在趨勢圖看到自己的進步。</>,
+        ]}
+        tip="資料越完整分數越準：記得先在首頁填資產負債、在收支頁填每月收支。"
+      />
 
       {/* 頂部評分卡 */}
       <div className={`relative rounded-3xl p-8 mb-8 bg-gradient-to-br ${GRADE_BG[result.grade]} text-white shadow-xl overflow-hidden`}>

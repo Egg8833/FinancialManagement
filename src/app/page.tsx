@@ -26,9 +26,11 @@ import { SnapshotTable } from '../components/dashboard/SnapshotTable';
 import Link from 'next/link';
 import { GettingStartedGuide } from '../components/dashboard/GettingStartedGuide';
 import { SectionHint } from '../components/dashboard/SectionHint';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { useRepositories, initialAssets, initialLiabilities } from '../context/RepositoryContext';
-import { buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES } from '../lib/demoData';
+import { ClearDemoDialog, PersonaPicker } from '../components/onboarding/DemoDialogs';
+import { useRepositories } from '../context/RepositoryContext';
+import {
+  buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
+} from '../lib/demoData';
 
 
 export default function DashboardPage() {
@@ -52,7 +54,6 @@ export default function DashboardPage() {
     setNetWorthGoal,
     snapshots,
     takeSnapshot,
-    clearAllData,
     stakingItems,
     addCategory,
     updateCategory,
@@ -67,15 +68,14 @@ export default function DashboardPage() {
     removeSnapshot,
     liabilities,
     replaceAssets,
-    replaceLiabilities,
+    loadDemoDataset,
+    clearDemoData,
   } = useAppContext();
   const { mode } = useRepositories();
   const [confirmClearDemo, setConfirmClearDemo] = useState(false);
 
-  const isDemoData = useMemo(
-    () => assets.some(cat => cat.items.some(item => item.id === 'l1')),
-    [assets],
-  );
+  const isDemoData = useMemo(() => isDemoAssets(assets), [assets]);
+  const demoPersona = useMemo(() => (isDemoData ? detectDemoPersona(assets) : null), [isDemoData, assets]);
   const [demoDismissed, setDemoDismissed] = useState(false);
 
   const formatCurrency = (amount: number) => _fmt(amount, showValues);
@@ -92,9 +92,8 @@ export default function DashboardPage() {
   const canLoadDemo = hasNoAssetItems && liabilities.length === 0;
   const missingTemplateCategories = ASSET_CATEGORY_TEMPLATES.filter(t => !assets.some(c => c.id === t.id));
 
-  const handleLoadDemo = () => {
-    void replaceAssets(initialAssets);
-    void replaceLiabilities(initialLiabilities);
+  const handleLoadDemo = (key: DemoPersonaKey) => {
+    loadDemoDataset(key);
     setDemoDismissed(false);
   };
   const handleApplyCategoryTemplates = () => {
@@ -122,7 +121,7 @@ export default function DashboardPage() {
     const borrowItems = stakingItems.filter((i: { stakingType?: string }) => (i.stakingType ?? 'borrow') === 'borrow');
     for (const item of borrowItems) {
       if (item.apy > 10) {
-        result.push({ level: 'warn', message: `「${item.name}」借貸年利率 ${item.apy}%，注意資金成本`, href: '/staking', cta: '查看借貸' });
+        result.push({ level: 'warn', message: `「${item.name}」借貸年利率 ${item.apy}%，注意資金成本`, href: '/debt', cta: '查看借貸' });
       }
     }
 
@@ -173,11 +172,11 @@ export default function DashboardPage() {
         </div>
         <button
           onClick={takeSnapshot}
-          title="把今天的資產數字記錄下來，用來畫出淨值趨勢（系統每天也會自動記錄一次）"
+          title="把今天的資產數字存成一筆紀錄，用來畫出淨值趨勢（系統每天也會自動記錄一次）"
           className="shrink-0 flex items-center gap-1.5 px-3 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200"
         >
           <Camera className="w-4 h-4" />
-          拍快照
+          記錄今天
         </button>
       </div>
 
@@ -185,11 +184,18 @@ export default function DashboardPage() {
         <div className="mb-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
           <Sparkles className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-amber-900">目前顯示的是「範例資料」，讓你先體驗完整功能</p>
-            <p className="text-xs text-amber-700 mt-1 leading-relaxed">
-              範例模擬一位上班族的財務狀況：存款、ETF、自用住宅、房貸、股票與貸款等。你可以直接修改這些項目，
-              或清除全部範例後從零開始輸入自己的資料。
+            <p className="text-sm font-semibold text-amber-900">
+              目前顯示的是「範例資料」{demoPersona ? `：${demoPersona.emoji} ${demoPersona.label}` : ''}
             </p>
+            <p className="text-xs text-amber-700 mt-1 leading-relaxed">
+              {demoPersona ? `${demoPersona.summary}。` : ''}
+              所有頁面（收支、股票、借貸、FIRE）都已填好同一套範例，可以先到處逛逛看看效果。
+              你可以直接修改這些項目，或清除範例後開始輸入自己的資料。
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <span className="text-xs text-amber-700">換個情境看看：</span>
+              <PersonaPicker size="sm" activeKey={demoPersona?.key ?? null} onPick={handleLoadDemo} />
+            </div>
             <div className="flex flex-wrap gap-2 mt-3">
               <button
                 onClick={() => setConfirmClearDemo(true)}
@@ -216,9 +222,8 @@ export default function DashboardPage() {
       )}
 
       {confirmClearDemo && (
-        <ConfirmDialog
-          message="將清除所有範例資料（資產、負債、收支、股票、貸款與目標），讓你從空白開始輸入。確定要清除嗎？"
-          onConfirm={() => { clearAllData(); setConfirmClearDemo(false); }}
+        <ClearDemoDialog
+          onConfirm={opts => { clearDemoData(opts); setConfirmClearDemo(false); }}
           onCancel={() => setConfirmClearDemo(false)}
         />
       )}
@@ -351,16 +356,16 @@ export default function DashboardPage() {
                     建立常用類別（流動資金／投資／固定資產／應收款）
                   </button>
                 )}
-                {canLoadDemo && (
-                  <button
-                    onClick={handleLoadDemo}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-lg text-xs font-semibold hover:bg-indigo-50 transition-colors"
-                  >
-                    <Wand2 className="w-3.5 h-3.5" />
-                    載入範例資料看看
-                  </button>
-                )}
               </div>
+              {canLoadDemo && (
+                <div className="mt-5 text-left">
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-600 mb-2">
+                    <Wand2 className="w-3.5 h-3.5 text-indigo-500" />
+                    還沒準備好？先載入範例看看效果
+                  </p>
+                  <PersonaPicker onPick={handleLoadDemo} />
+                </div>
+              )}
             </div>
           )}
 

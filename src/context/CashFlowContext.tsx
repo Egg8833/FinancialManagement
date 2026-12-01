@@ -3,16 +3,16 @@
 import { createContext, useContext, ReactNode, useMemo, useEffect } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import { monthKey } from '../lib/utils';
+import { buildDemoDataset } from '../lib/demoData';
 import type { MonthRecord, CashflowTemplate, AnnualEntry, CashFlowItem } from '../types';
 
 const DEFAULT_CATEGORIES = ['餐飲', '交通', '房租', '娛樂', '醫療', '購物', '其他'];
-const DEFAULT_INCOME: CashFlowItem[] = [
-  { id: 'in1', name: '薪資收入', amount: 80000, category: 'Salary', isRecurring: true },
-];
-const DEFAULT_EXPENSE: CashFlowItem[] = [
-  { id: 'ex1', name: '房租', amount: 20000, category: 'Housing', isRecurring: true },
-  { id: 'ex2', name: '伙食費', amount: 15000, category: 'Food', isRecurring: true },
-];
+// 訪客首次進站的範例收支；登入帳號預設為空
+const DEMO_CASHFLOW = buildDemoDataset().cashflow;
+const DEFAULT_INCOME: CashFlowItem[] = DEMO_CASHFLOW.income;
+const DEFAULT_EXPENSE: CashFlowItem[] = DEMO_CASHFLOW.expense;
+const DEFAULT_TEMPLATE: CashflowTemplate = { income: DEFAULT_INCOME, expense: DEFAULT_EXPENSE };
+const EMPTY_TEMPLATE: CashflowTemplate = { income: [], expense: [] };
 
 interface CashFlowContextType {
   monthlyRecords: Record<string, MonthRecord>;
@@ -42,8 +42,8 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
     'monthlyRecords', {}, 'app-monthly-records-v1'
   );
   const [cashflowTemplate, setCashflowTemplate] = useSyncedState<CashflowTemplate>(
-    'cashflowTemplate', { income: DEFAULT_INCOME, expense: DEFAULT_EXPENSE },
-    'app-cashflow-template-v1'
+    'cashflowTemplate', DEFAULT_TEMPLATE,
+    'app-cashflow-template-v1', EMPTY_TEMPLATE,
   );
   const [annualEntries, setAnnualEntries] = useSyncedState<AnnualEntry[]>('annualEntries', [], 'app-annual-v1');
   const [categoryBudgets, setCategoryBudgets] = useSyncedState<Record<string, number>>(
