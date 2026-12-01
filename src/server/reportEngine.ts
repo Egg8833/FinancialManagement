@@ -6,6 +6,7 @@ import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, comp
 import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
 import { monthKey } from '../lib/utils';
+import { checkPriceAlert, toTWDRate } from '../lib/stockCalc';
 import type { ReportPayload } from '../lib/mail';
 import type {
   AssetCategory, LiabilityItem, StockItem, StakingItem, LoanItem,
@@ -136,10 +137,14 @@ export async function computeUserReport(db: Db, userId: string): Promise<UserRep
       const changePercent = quote?.changePercent || 0;
       const marketValueRaw = currentPrice * stock.shares;
       const marketValueTWD = currency === 'USD' ? marketValueRaw * fin.usdToTwd : marketValueRaw;
-      const costBasis = currency === 'USD' ? stock.avgCost * fin.usdToTwd : stock.avgCost;
+      // 無報價時仍依市場判斷幣別換匯（避免美股成本被當成台幣）
+      const costBasis = stock.avgCost * toTWDRate(stock.symbol, quote, fin.usdToTwd);
       const unrealizedPnL = marketValueTWD - costBasis;
       const unrealizedPnLPct = costBasis > 0 ? (unrealizedPnL / costBasis) * 100 : 0;
+      const hit = checkPriceAlert(stock, quote);
+      const priceAlert = hit ? { hit, target: (hit === 'above' ? stock.alertAbove : stock.alertBelow)! } : undefined;
       return {
+        priceAlert,
         symbol: stock.symbol, shortName: quote?.shortName, platform: stock.platform,
         shares: stock.shares, avgCost: stock.avgCost, currentPrice, currency, changePercent,
         marketValueTWD: Math.round(marketValueTWD), costBasis: Math.round(costBasis),

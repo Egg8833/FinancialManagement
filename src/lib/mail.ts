@@ -85,6 +85,8 @@ export type ReportStockItem = {
   costBasis: number;
   unrealizedPnL: number;
   unrealizedPnLPct: number;
+  /** 到價提醒觸發狀態（above=達目標價、below=跌破停損） */
+  priceAlert?: { hit: 'above' | 'below'; target: number };
 };
 
 export type ReportPledgeRatio = {
@@ -289,6 +291,7 @@ export function generateAssetReportHtml(data: ReportPayload): string {
               <div style="font-weight:700;color:#1f2937;">${esc(displaySymbol)}</div>
               ${stock.shortName ? `<div style="font-size:11px;color:#9ca3af;">${esc(stock.shortName)}</div>` : ''}
               <div style="font-size:11px;color:#9ca3af;">${sharesDisplay}${stock.platform ? ` · ${esc(stock.platform)}` : ''}</div>
+              ${stock.priceAlert ? `<div style="font-size:11px;font-weight:700;color:#b45309;">🔔 ${stock.priceAlert.hit === 'above' ? '已達目標價' : '已跌破停損價'} ${esc(String(stock.priceAlert.target))}</div>` : ''}
             </td>
             <td style="padding:8px 10px;text-align:right;font-weight:600;color:#374151;">${priceDisplay}</td>
             <td style="padding:8px 10px;text-align:right;font-weight:600;color:${changeColor};">${fmtPct(stock.changePercent)}</td>

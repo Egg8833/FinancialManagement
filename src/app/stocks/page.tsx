@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { TrendingUp, Activity, Plus, RotateCcw } from 'lucide-react';
+import { TrendingUp, Activity, Plus, RotateCcw, BellRing, ArrowUpDown } from 'lucide-react';
 import { useAppContext, type StockItem } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -10,7 +10,12 @@ import dynamic from 'next/dynamic';
 import { useNameLookup } from '../../hooks/useNameLookup';
 import { MarketSelector } from '../../components/stocks/MarketSelector';
 import { StockRow } from '../../components/stocks/StockRow';
-import { type Market, toSymbol } from '../../lib/stockUtils';
+import { type Market, toSymbol, getMarket } from '../../lib/stockUtils';
+import {
+  positionTWD, estimateSell, cashDividendsBySymbolTWD, allocateDividends, checkPriceAlert,
+  marketOpenStatus, splitForSell, realizedProfit, applyBuy, isUSDPosition, formatQty,
+  type SellInput, type BuyInput,
+} from '../../lib/stockCalc';
 import type { SoldStockItem } from '../../types';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
@@ -36,6 +41,10 @@ const PortfolioTrendChart = dynamic(
   () => import('../../components/stocks/PortfolioTrendChart').then(m => ({ default: m.PortfolioTrendChart })),
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
 );
+const BrokerageSummary = dynamic(
+  () => import('../../components/stocks/BrokerageSummary').then(m => ({ default: m.BrokerageSummary })),
+  { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
+);
 const StockSectorChart = dynamic(
   () => import('../../components/StockSectorChart').then(m => ({ default: m.StockSectorChart })),
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
@@ -57,7 +66,7 @@ const PLATFORM_COLORS = [
 ];
 
 export default function StocksPage() {
-  const { stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, usdToTwd, enablePledgeTracking } = useAppContext();
+  const { stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, usdToTwd, enablePledgeTracking, dividendRecords } = useAppContext();
   const { soldStocks, setSoldStocks } = useStockContext();
   const { toast } = useToast();
   const [deleteTarget, setDeleteTarget] = useState<{ label: string; action: () => void } | null>(null);
@@ -66,6 +75,11 @@ export default function StocksPage() {
   const [activeTab, setActiveTab] = useState<'holdings' | 'performance' | 'history'>('holdings');
 
   const quotesLoading = stockItems.length > 0 && lastUpdated === '';
+
+  const [sortKey, setSortKey] = useState<'default' | 'value' | 'profit' | 'return' | 'change'>('default');
+  const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
+  const [marketFilter, setMarketFilter] = useState<'all' | '台股' | '海外'>('all');
+  const [platformFilter, setPlatformFilter] = useState<string>('all');
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -86,34 +100,39 @@ export default function StocksPage() {
   let totalCostTWD = 0;
   let totalValueTWD = 0;
   let todayChangeTWD = 0;
+  let sellCostsTWD = 0; // 若全部賣出的手續費 + 證交稅
 
   for (const item of stockItems) {
     const quote = stockQuotes[item.symbol];
-    const shares = item.shares;
-    const cost = item.avgCost;
-    let value = cost;
-    let change = 0;
-
+    const { costTWD, valueTWD, rate } = positionTWD(item, quote, usdToTwd);
+    totalCostTWD += costTWD;
+    totalValueTWD += valueTWD;
     if (quote) {
-      value = quote.price * shares;
       const prevClose = quote.price / (1 + quote.changePercent / 100);
-      change = (quote.price - prevClose) * shares;
-      if (quote.currency === 'USD') {
-        value *= usdToTwd;
-        totalCostTWD += cost * usdToTwd;
-        change *= usdToTwd;
-      } else {
-        totalCostTWD += cost;
-      }
-    } else {
-      totalCostTWD += cost;
+      todayChangeTWD += (quote.price - prevClose) * item.shares * rate;
+      const est = estimateSell(item, quote.price);
+      sellCostsTWD += (est.fee + est.tax) * rate;
     }
-    totalValueTWD += value;
-    todayChangeTWD += change;
   }
 
   const totalProfitTWD = totalValueTWD - totalCostTWD;
   const profitPercent = totalCostTWD > 0 ? (totalProfitTWD / totalCostTWD) * 100 : 0;
+
+  // 已收現金股利：只計目前仍持有的代號，依股數分攤到各證券戶
+  const dividendsBySymbol = cashDividendsBySymbolTWD(dividendRecords, usdToTwd);
+  const dividendByItem = allocateDividends(stockItems, dividendsBySymbol);
+  const totalDividendsTWD = Array.from(dividendByItem.values()).reduce((s, v) => s + v, 0);
+  const totalReturnTWD = totalProfitTWD + totalDividendsTWD;
+  const totalReturnPct = totalCostTWD > 0 ? (totalReturnTWD / totalCostTWD) * 100 : 0;
+
+  // 到價提醒
+  const alertHits = stockItems
+    .map(item => ({ item, hit: checkPriceAlert(item, stockQuotes[item.symbol]) }))
+    .filter((a): a is { item: StockItem; hit: 'above' | 'below' } => a.hit !== null);
+
+  const marketStatus = marketOpenStatus();
+  const heldTW = stockItems.some(i => getMarket(i.symbol) === '台股');
+  const heldUS = stockItems.some(i => getMarket(i.symbol) !== '台股');
 
   const handleAdd = () => {
     if (!newSymbolRaw.trim() || !newShares || !newAvgCost) return;
@@ -151,10 +170,43 @@ export default function StocksPage() {
     });
   };
 
+  // 賣出（可部分）：成本依股數比例分攤，賣出部分寫入歷史持有並記錄稅費
+  const handleSell = (id: string, sell: SellInput) => {
+    const item = stockItems.find(i => i.id === id);
+    if (!item || sell.shares <= 0) return;
+    const { soldCost, remaining } = splitForSell(item, sell.shares);
+    const soldShares = Math.min(sell.shares, item.shares);
+    const quote = stockQuotes[item.symbol];
+    const sold: SoldStockItem = {
+      ...item,
+      id: remaining ? `${item.id}-s${Date.now()}` : item.id,
+      shares: soldShares,
+      avgCost: soldCost,
+      collateralShares: 0,
+      removedDate: new Date(`${sell.date}T12:00:00`).toISOString(),
+      exitPrice: sell.price,
+      exitCurrency: quote?.currency ?? (isUSDPosition(item.symbol) ? 'USD' : 'TWD'),
+      kind: 'sell',
+      sellFee: sell.fee,
+      sellTax: sell.tax,
+    };
+    setSoldStocks(prev => [sold, ...prev]);
+    setStockItems(prev => remaining
+      ? prev.map(i => i.id === id ? remaining : i)
+      : prev.filter(i => i.id !== id));
+    const pnl = realizedProfit(soldCost, { ...sell, shares: soldShares });
+    toast(`已賣出 ${item.symbol} ${formatQty(soldShares, getMarket(item.symbol))}，已實現 ${pnl >= 0 ? '+' : ''}${Math.round(pnl).toLocaleString()}`, 'success');
+  };
+
+  const handleBuy = (id: string, buy: BuyInput) => {
+    setStockItems(prev => prev.map(i => i.id === id ? applyBuy(i, buy, () => crypto.randomUUID()) : i));
+    toast('已加碼並更新均價', 'success');
+  };
+
   // 從歷史紀錄還原回持倉
   const handleRestore = (sold: SoldStockItem) => {
-    const { removedDate, exitPrice, exitCurrency, ...rest } = sold;
-    void removedDate; void exitPrice; void exitCurrency;
+    const { removedDate, exitPrice, exitCurrency, kind, sellFee, sellTax, ...rest } = sold;
+    void removedDate; void exitPrice; void exitCurrency; void kind; void sellFee; void sellTax;
     // 沿用原 id（已從持倉移除，不會碰撞），避免 Date.now() 連續還原撞號
     setStockItems(prev => [...prev, rest]);
     setSoldStocks(prev => prev.filter(s => s.id !== sold.id));
@@ -173,8 +225,29 @@ export default function StocksPage() {
     setStockItems(prev => prev.map(item => item.id === id ? { ...item, ...updatedItem } : item));
   };
 
+  const allPlatforms = Array.from(new Set(stockItems.map(i => i.platform?.trim() || '未分類')));
+
+  const sortValue = (item: StockItem): number => {
+    const quote = stockQuotes[item.symbol];
+    const { costTWD, valueTWD } = positionTWD(item, quote, usdToTwd);
+    switch (sortKey) {
+      case 'value': return valueTWD;
+      case 'profit': return valueTWD - costTWD;
+      case 'return': return costTWD > 0 ? (valueTWD - costTWD) / costTWD : 0;
+      case 'change': return quote?.changePercent ?? 0;
+      default: return 0;
+    }
+  };
+
+  const visibleItems = stockItems
+    .filter(i => marketFilter === 'all' || (marketFilter === '台股') === (getMarket(i.symbol) === '台股'))
+    .filter(i => platformFilter === 'all' || (i.platform?.trim() || '未分類') === platformFilter);
+  if (sortKey !== 'default') {
+    visibleItems.sort((a, b) => sortDir === 'desc' ? sortValue(b) - sortValue(a) : sortValue(a) - sortValue(b));
+  }
+
   const platformGroups = new Map<string, typeof stockItems>();
-  for (const item of stockItems) {
+  for (const item of visibleItems) {
     const key = item.platform?.trim() || '未分類';
     if (!platformGroups.has(key)) platformGroups.set(key, []);
     platformGroups.get(key)!.push(item);
@@ -197,6 +270,16 @@ export default function StocksPage() {
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
                 </button>
+              </span>
+            )}
+            {heldTW && (
+              <span className={`text-[10px] px-1.5 py-0.5 rounded ${marketStatus.tw ? 'bg-rose-50 text-rose-600' : 'bg-gray-100 text-gray-400'}`}>
+                台股{marketStatus.tw ? '盤中' : '已收盤'}
+              </span>
+            )}
+            {heldUS && (
+              <span className={`text-[10px] px-1.5 py-0.5 rounded ${marketStatus.us ? 'bg-rose-50 text-rose-600' : 'bg-gray-100 text-gray-400'}`}>
+                美股{marketStatus.us ? '盤中' : '已收盤'}
               </span>
             )}
           </div>
@@ -225,6 +308,26 @@ export default function StocksPage() {
       </div>
 
       {activeTab === 'holdings' && (<>
+        {alertHits.length > 0 && (
+          <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-6">
+            <BellRing className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+            <div className="text-sm">
+              <p className="font-bold text-amber-800">到價提醒</p>
+              <ul className="text-xs text-amber-700 mt-1 space-y-0.5">
+                {alertHits.map(({ item, hit }) => {
+                  const q = stockQuotes[item.symbol];
+                  return (
+                    <li key={item.id}>
+                      {item.symbol}{item.platform ? `（${item.platform}）` : ''} 現價 {q?.price.toLocaleString()}，
+                      {hit === 'above' ? `已達目標價 ${item.alertAbove}` : `已跌破停損價 ${item.alertBelow}`}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-2xl p-6 shadow-lg text-white">
             <div className="flex items-center gap-2 mb-2 opacity-80">
@@ -253,12 +356,61 @@ export default function StocksPage() {
             <p className={`text-sm font-medium mt-1 ${totalProfitTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
               {totalProfitTWD >= 0 ? '+' : ''}{profitPercent.toFixed(2)}%
             </p>
+            <div className="mt-3 pt-3 border-t border-gray-100 space-y-1 text-xs text-gray-500 tabular-nums">
+              {totalDividendsTWD > 0 && (
+                <p className="flex justify-between">
+                  <span>含息總報酬（股利 {Math.round(totalDividendsTWD).toLocaleString('en-US')}）</span>
+                  <span className={`font-semibold ${totalReturnTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                    {totalReturnTWD >= 0 ? '+' : ''}{Math.round(totalReturnTWD).toLocaleString('en-US')}（{totalReturnPct >= 0 ? '+' : ''}{totalReturnPct.toFixed(2)}%）
+                  </span>
+                </p>
+              )}
+              <p className="flex justify-between" title="手續費 0.1425%（未折扣）＋證交稅（個股 0.3%、ETF 0.1%）；美股以 0 計">
+                <span>若全部賣出（扣稅費 {Math.round(sellCostsTWD).toLocaleString('en-US')}）</span>
+                <span className={`font-semibold ${totalProfitTWD - sellCostsTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  {totalProfitTWD - sellCostsTWD >= 0 ? '+' : ''}{Math.round(totalProfitTWD - sellCostsTWD).toLocaleString('en-US')}
+                </span>
+              </p>
+            </div>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
-            <h3 className="font-bold text-gray-900">投資標的清單</h3>
+          <div className="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-wrap justify-between items-center gap-3">
+            <h3 className="font-bold text-gray-900">
+              投資標的清單
+              {visibleItems.length !== stockItems.length && (
+                <span className="ml-2 text-xs font-normal text-gray-400">顯示 {visibleItems.length} / {stockItems.length}</span>
+              )}
+            </h3>
+            {stockItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <select value={marketFilter} onChange={e => setMarketFilter(e.target.value as typeof marketFilter)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                  <option value="all">全部市場</option>
+                  <option value="台股">台股</option>
+                  <option value="海外">海外（美股等）</option>
+                </select>
+                {allPlatforms.length > 1 && (
+                  <select value={platformFilter} onChange={e => setPlatformFilter(e.target.value)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                    <option value="all">全部證券戶</option>
+                    {allPlatforms.map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                )}
+                <span className="flex items-center gap-1 text-gray-400"><ArrowUpDown className="w-3.5 h-3.5" /></span>
+                <select value={sortKey} onChange={e => setSortKey(e.target.value as typeof sortKey)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                  <option value="default">預設順序</option>
+                  <option value="value">市值</option>
+                  <option value="profit">損益金額</option>
+                  <option value="return">報酬率</option>
+                  <option value="change">今日漲跌</option>
+                </select>
+                {sortKey !== 'default' && (
+                  <button onClick={() => setSortDir(d => d === 'desc' ? 'asc' : 'desc')} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600 hover:text-indigo-600">
+                    {sortDir === 'desc' ? '高 → 低' : '低 → 高'}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {isAdding && (
@@ -312,6 +464,9 @@ export default function StocksPage() {
             {stockItems.length === 0 && !isAdding && (
               <div className="p-8 text-center text-gray-500 text-sm">目前沒有追蹤任何標的</div>
             )}
+            {stockItems.length > 0 && visibleItems.length === 0 && !quotesLoading && (
+              <div className="p-8 text-center text-gray-500 text-sm">沒有符合篩選條件的標的</div>
+            )}
             {quotesLoading && (
               <div className="divide-y divide-gray-50">
                 {stockItems.map(item => (
@@ -332,11 +487,9 @@ export default function StocksPage() {
             {!quotesLoading && Array.from(platformGroups.entries()).map(([platform, items], groupIdx) => {
               let gValueTWD = 0, gCostTWD = 0;
               for (const item of items) {
-                const q = stockQuotes[item.symbol];
-                const value = q ? q.price * item.shares * (q.currency === 'USD' ? usdToTwd : 1) : item.avgCost;
-                const cost = q?.currency === 'USD' ? item.avgCost * usdToTwd : item.avgCost;
-                gValueTWD += value;
-                gCostTWD += cost;
+                const { costTWD, valueTWD } = positionTWD(item, stockQuotes[item.symbol], usdToTwd);
+                gValueTWD += valueTWD;
+                gCostTWD += costTWD;
               }
               const gProfit = gValueTWD - gCostTWD;
               const gProfitPct = gCostTWD > 0 ? (gProfit / gCostTWD) * 100 : 0;
@@ -366,8 +519,12 @@ export default function StocksPage() {
                       usdToTwd={usdToTwd}
                       totalPortfolioTWD={totalValueTWD}
                       enablePledgeTracking={enablePledgeTracking}
+                      dividendTWD={dividendByItem.get(item.id) ?? 0}
+                      alertHit={checkPriceAlert(item, stockQuotes[item.symbol])}
                       onUpdate={data => handleUpdate(item.id, data)}
                       onDelete={() => handleDelete(item.id, item.symbol)}
+                      onSell={sell => handleSell(item.id, sell)}
+                      onBuy={buy => handleBuy(item.id, buy)}
                     />
                   ))}
                 </div>
@@ -375,6 +532,12 @@ export default function StocksPage() {
             })}
           </div>
         </div>
+
+        {!quotesLoading && (
+          <ErrorBoundary>
+            <BrokerageSummary stockItems={stockItems} stockQuotes={stockQuotes} usdToTwd={usdToTwd} dividendByItem={dividendByItem} />
+          </ErrorBoundary>
+        )}
 
         <ErrorBoundary>
           <PortfolioTrendChart stockItems={stockItems} usdToTwd={usdToTwd} />

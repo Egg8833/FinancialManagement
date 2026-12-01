@@ -4,6 +4,7 @@ import type { SoldStockItem } from '../../types';
 import { useNameLookup } from '../../hooks/useNameLookup';
 import { StockAvatar } from './StockAvatar';
 import { getMarket } from '../../lib/stockUtils';
+import { formatQty } from '../../lib/stockCalc';
 
 function fmtDate(iso: string) {
   const d = new Date(iso);
@@ -30,8 +31,10 @@ function SoldRow({ sold, onRestore, onPurge }: {
   onPurge: (s: SoldStockItem) => void;
 }) {
   const name = useNameLookup(sold.symbol);
-  // avgCost 為總買入金額；exitPrice 為移除當下每股市價
-  const realized = sold.exitPrice != null ? sold.exitPrice * sold.shares - sold.avgCost : null;
+  // avgCost 為（分攤後）總買入金額；exitPrice 為實際賣出價或移除當下市價
+  const isSell = sold.kind === 'sell';
+  const fees = (sold.sellFee ?? 0) + (sold.sellTax ?? 0);
+  const realized = sold.exitPrice != null ? sold.exitPrice * sold.shares - fees - sold.avgCost : null;
   const realizedPct = realized != null && sold.avgCost > 0 ? (realized / sold.avgCost) * 100 : null;
 
   return (
@@ -42,17 +45,20 @@ function SoldRow({ sold, onRestore, onPurge }: {
           {sold.symbol}{name ? <span className="text-gray-400 font-normal"> · {name}</span> : ''}
         </p>
         <p className="text-xs text-gray-400">
-          {sold.platform || '未分類'} · {sold.shares.toLocaleString()} 股
+          {sold.platform || '未分類'} · {formatQty(sold.shares, getMarket(sold.symbol))}
           {sold.purchaseDate ? ` · 買於 ${fmtDate(sold.purchaseDate)}` : ''}
+          {isSell && sold.exitPrice != null ? ` · 賣價 ${sold.exitPrice.toLocaleString()}` : ''}
         </p>
       </div>
       <div className="text-right">
-        <p className="text-xs text-gray-400">移除於</p>
+        <p className="text-xs text-gray-400">{isSell ? '賣出於' : '移除於'}</p>
         <p className="text-sm font-medium text-gray-700">{fmtDate(sold.removedDate)}</p>
         <p className="text-[11px] text-gray-400">持有 {holdingDuration(sold.purchaseDate, sold.removedDate)}</p>
       </div>
       <div className="text-right w-28">
-        <p className="text-xs text-gray-400">估算已實現</p>
+        <p className="text-xs text-gray-400" title={isSell ? `賣價 ${sold.exitPrice} · 稅費 ${Math.round(fees).toLocaleString()}` : '以移除當下市價估算，未扣稅費'}>
+          {isSell ? '已實現損益' : '估算已實現'}
+        </p>
         {realized != null ? (
           <p className={`text-sm font-bold ${realized >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
             {realized >= 0 ? '+' : ''}{Math.round(realized).toLocaleString()}
