@@ -33,6 +33,20 @@ npm run dev
 ```
 打開 [http://localhost:3000](http://localhost:3000) 即可查看結果。
 
+### 3. 測試與檢查
+```bash
+npm test          # Vitest 單元測試
+npm run lint      # ESLint
+npx tsc --noEmit  # 型別檢查(strict)
+```
+本機以 `next start` 測試正式版時，需設定 `AUTH_TRUST_HOST=true`，否則登入相關 API 會回 500（Vercel 會自動處理）。
+
+### 4. AI 助手 skills（選用）
+專案 skills 由 `npx skills` 管理，唯一來源是 `.agents/skills`；`.claude/skills` 不進版控，clone 後執行一次即可建立連結：
+```bash
+npm run skills:link
+```
+
 ## 🔐 公開上線前檢查
 
 程式端已處理：頻率限制、請求大小與筆數上限、CSP/HSTS、不保存 Google OAuth token、刪除帳號、隱私權政策（`/privacy`）、服務條款（`/terms`）、免責聲明。以下需手動完成：

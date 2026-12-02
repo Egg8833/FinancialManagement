@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from 'react';
 import { AlertOctagon, ShieldCheck as ShieldOk, Layers, RotateCcw, Settings2 } from 'lucide-react';
-import { useAppContext } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import {
   simulatePortfolio,
   collateralForTargetRatio,
@@ -16,7 +16,7 @@ import { pledgeStatusStyle as tone } from './pledgeStatusStyle';
 
 /** 多帳戶一起下跌同一個百分比時，各平台與合併維持率的變化。 */
 export function PortfolioDropSimulator({ accounts }: { accounts: PledgeAccount[] }) {
-  const { showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
   const [dropPct, setDropPct] = useState(20);
   const [adjustments, setAdjustments] = useState<Record<string, PledgeAdjustment>>({});
 

@@ -195,17 +195,26 @@ export function AssetProvider({
   const totalAssets = useMemo(() => computeTotalAssets(combinedAssets), [combinedAssets]);
   const totalLiabilities = useMemo(() => computeTotalLiabilities(combinedLiabilities), [combinedLiabilities]);
 
-  return (
-    <AssetContext.Provider value={{
-      assets, liabilities, snapshots, assetsLoading,
+  const value = useMemo(() => ({
+    assets, liabilities, snapshots, assetsLoading,
+    combinedAssets, combinedLiabilities, totalAssets, totalLiabilities,
+    addCategory, updateCategory, removeCategory,
+    addAssetItem, updateAssetItem, removeAssetItem, reorderAssetItems,
+    addLiability, updateLiability, removeLiability,
+    saveSnapshot, removeSnapshot,
+    replaceAssets, replaceLiabilities, replaceSnapshots,
+    clearAssetData,
+  }), [assets, liabilities, snapshots, assetsLoading,
       combinedAssets, combinedLiabilities, totalAssets, totalLiabilities,
       addCategory, updateCategory, removeCategory,
       addAssetItem, updateAssetItem, removeAssetItem, reorderAssetItems,
       addLiability, updateLiability, removeLiability,
       saveSnapshot, removeSnapshot,
       replaceAssets, replaceLiabilities, replaceSnapshots,
-      clearAssetData,
-    }}>
+      clearAssetData]);
+
+  return (
+    <AssetContext.Provider value={value}>
       {children}
     </AssetContext.Provider>
   );

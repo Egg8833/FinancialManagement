@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from 'react';
-import { useAppContext } from '../../context/AppContext';
+import { useLoanContext } from '../../context/LoanContext';
+import { useStockContext } from '../../context/StockContext';
 
 export const PLATFORM_DATALIST_ID = 'stock-platform-options';
 
@@ -12,7 +13,8 @@ const COMMON_BROKERS = ['元大', '凱基', '富邦', '國泰', '永豐', '群�
  * 讓使用者點選即可帶入，避免「元大」「元大證券」這類打法不一致導致擔保品對不上。
  */
 export function PlatformDatalist() {
-  const { stockItems, stakingItems } = useAppContext();
+  const { stockItems } = useStockContext();
+  const { stakingItems } = useLoanContext();
   const options = useMemo(() => {
     const pledge = stakingItems
       .filter(i => (i.stakingType ?? 'borrow') === 'borrow')

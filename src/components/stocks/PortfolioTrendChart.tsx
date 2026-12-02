@@ -4,7 +4,7 @@ import { BarChart2 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { type StockItem } from '../../context/AppContext';
+import type { StockItem } from '../../types';
 import { localDateStr } from '../../lib/dateUtils';
 
 type TimeRange = '1W' | '1M' | '3M' | '6M' | '1Y';
@@ -193,8 +193,8 @@ export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: Stoc
                 width={55}
               />
               <Tooltip
-                formatter={(v: number) => [`NT$${Math.round(v).toLocaleString()}`, '投資組合市值']}
-                labelFormatter={(label: string) => label}
+                formatter={(v) => [`NT${Math.round(Number(v)).toLocaleString()}`, '投資組合市值']}
+                labelFormatter={(label) => String(label)}
                 contentStyle={{
                   borderRadius: '8px',
                   border: '1px solid #e5e7eb',

@@ -3,7 +3,10 @@
 import { useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Download, Upload, AlertTriangle } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useCashFlowContext } from '../context/CashFlowContext';
+import { useLoanContext } from '../context/LoanContext';
+import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
 import { ImportModal } from './ImportModal';
@@ -11,7 +14,11 @@ import { buildBackup, applyBackup } from '../lib/backup';
 import { localDateStr } from '../lib/dateUtils';
 
 export function DataManager() {
-  const ctx = useAppContext();
+  const { netWorthGoal, setLastExportDate, setNetWorthGoal, setUsdToTwd, setUserEmail, setUserName, usdToTwd, userEmail, userName } = useSettingsContext();
+  const { setStockItems, stockItems } = useStockContext();
+  const { borrowingLimits, loans, setBorrowingLimits, setLoans, setStakingItems, stakingItems } = useLoanContext();
+  const { annualEntries, cashflowTemplate, customCategories, monthlyRecords, setAnnualEntries, setCashflowTemplate, setCustomCategories, setMonthlyRecords } = useCashFlowContext();
+  const { assets, liabilities, replaceAssets, replaceLiabilities, replaceSnapshots, snapshots } = useAssetContext();
   const { soldStocks, setSoldStocks } = useStockContext();
   const { status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated';
@@ -22,22 +29,22 @@ export function DataManager() {
 
   const handleExport = () => {
     const data = buildBackup({
-      assets: ctx.assets,
-      liabilities: ctx.liabilities,
-      snapshots: ctx.snapshots,
-      stakingItems: ctx.stakingItems,
-      loans: ctx.loans,
-      stockItems: ctx.stockItems,
+      assets: assets,
+      liabilities: liabilities,
+      snapshots: snapshots,
+      stakingItems: stakingItems,
+      loans: loans,
+      stockItems: stockItems,
       soldStocks,
-      monthlyRecords: ctx.monthlyRecords,
-      cashflowTemplate: ctx.cashflowTemplate,
-      annualEntries: ctx.annualEntries,
-      borrowingLimits: ctx.borrowingLimits,
-      customCategories: ctx.customCategories,
-      netWorthGoal: ctx.netWorthGoal,
-      usdToTwd: ctx.usdToTwd,
-      userName: ctx.userName,
-      userEmail: ctx.userEmail,
+      monthlyRecords: monthlyRecords,
+      cashflowTemplate: cashflowTemplate,
+      annualEntries: annualEntries,
+      borrowingLimits: borrowingLimits,
+      customCategories: customCategories,
+      netWorthGoal: netWorthGoal,
+      usdToTwd: usdToTwd,
+      userName: userName,
+      userEmail: userEmail,
     });
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -46,7 +53,7 @@ export function DataManager() {
     a.download = `compass-backup-${localDateStr()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    ctx.setLastExportDate(new Date().toISOString());
+    setLastExportDate(new Date().toISOString());
     toast('資料已匯出');
   };
 
@@ -59,22 +66,22 @@ export function DataManager() {
       try {
         const data = JSON.parse(ev.target?.result as string);
         const { hasCloudFailure } = await applyBackup(data, {
-          replaceAssets: ctx.replaceAssets,
-          replaceLiabilities: ctx.replaceLiabilities,
-          replaceSnapshots: ctx.replaceSnapshots,
-          setStakingItems: ctx.setStakingItems,
-          setLoans: ctx.setLoans,
-          setStockItems: ctx.setStockItems,
+          replaceAssets: replaceAssets,
+          replaceLiabilities: replaceLiabilities,
+          replaceSnapshots: replaceSnapshots,
+          setStakingItems: setStakingItems,
+          setLoans: setLoans,
+          setStockItems: setStockItems,
           setSoldStocks,
-          setMonthlyRecords: ctx.setMonthlyRecords,
-          setCashflowTemplate: ctx.setCashflowTemplate,
-          setAnnualEntries: ctx.setAnnualEntries,
-          setBorrowingLimits: ctx.setBorrowingLimits,
-          setCustomCategories: ctx.setCustomCategories,
-          setNetWorthGoal: ctx.setNetWorthGoal,
-          setUsdToTwd: ctx.setUsdToTwd,
-          setUserName: ctx.setUserName,
-          setUserEmail: ctx.setUserEmail,
+          setMonthlyRecords: setMonthlyRecords,
+          setCashflowTemplate: setCashflowTemplate,
+          setAnnualEntries: setAnnualEntries,
+          setBorrowingLimits: setBorrowingLimits,
+          setCustomCategories: setCustomCategories,
+          setNetWorthGoal: setNetWorthGoal,
+          setUsdToTwd: setUsdToTwd,
+          setUserName: setUserName,
+          setUserEmail: setUserEmail,
         }, { allowIdentityOverride: !isGoogleLinked });
 
         if (hasCloudFailure) {

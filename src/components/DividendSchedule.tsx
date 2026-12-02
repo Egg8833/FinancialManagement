@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { CalendarClock, ChevronDown, ChevronUp, Coins, Layers } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useStockContext } from '../context/StockContext';
 import type { DividendRecord } from '../types';
 
 type SymbolGroup = {
@@ -14,7 +14,7 @@ type SymbolGroup = {
 };
 
 export function DividendSchedule() {
-  const { dividendRecords } = useAppContext();
+  const { dividendRecords } = useStockContext();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const groups = useMemo<SymbolGroup[]>(() => {

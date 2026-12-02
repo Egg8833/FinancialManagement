@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useAppContext } from '../../context/AppContext';
+import { usePortfolioSummary } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { calculateFire, runMonteCarlo, type FireResult } from '../../lib/fireCalc';
 import { SliderInput, NumberInput, formatTWD } from './shared';
 import { FireProgressCard } from './FireProgressCard';
@@ -25,7 +26,7 @@ const MonteCarloSection = dynamic(() => import('./MonteCarloSection').then(m => 
 });
 
 export default function FirePage() {
-  const { assetsLoading } = useAppContext();
+  const { assetsLoading } = usePortfolioSummary();
 
   // 雲端資料載入完成前不掛載計算機:計算機以 fireSettings 初始化本地 state,
   // 若在載入前掛載,會以預設值初始化並被持久化 effect 寫回雲端,覆蓋使用者已儲存的設定。
@@ -46,10 +47,8 @@ export default function FirePage() {
 }
 
 function FireCalculator() {
-  const {
-    netWorth, monthlyNetCashFlow, totalMonthlyExpense,
-    showValues, fireSettings, setFireSettings,
-  } = useAppContext();
+  const { showValues, fireSettings, setFireSettings } = useSettingsContext();
+  const { netWorth, monthlyNetCashFlow, totalMonthlyExpense } = usePortfolioSummary();
 
   const [activeTab, setActiveTab] = useState<'single' | 'compare'>('single');
   // 以已載入的設定初始化(FirePage 保證此時資料已載入完成)
@@ -102,7 +101,7 @@ function FireCalculator() {
       safeWithdrawalRate: swr / 100,
       taxRate: taxRate / 100,
     });
-  }, [currentAge, targetRetirementAge, currentNetWorth, monthlyInvestment, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, taxRate, extraMonthly]);
+  }, [result, currentAge, targetRetirementAge, currentNetWorth, monthlyInvestment, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, taxRate, extraMonthly]);
 
   const [volatility, setVolatility] = useState(12);
 

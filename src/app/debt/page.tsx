@@ -2,10 +2,11 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { AlertTriangle, AlertOctagon } from 'lucide-react';
-import {
-  useAppContext,
-  type StakingItem, type LoanItem,
-} from '../../context/AppContext';
+import { usePortfolioSummary } from '../../context/AppContext';
+import { useLoanContext } from '../../context/LoanContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import { useStockContext } from '../../context/StockContext';
+import type { StakingItem, LoanItem } from '../../types';
 import { PledgeAlertBanner } from '../../components/PledgeAlertBanner';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
@@ -31,16 +32,10 @@ import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
 
 export default function BorrowingPage() {
-  const {
-    loans, setLoans, recordLoanPayment,
-    stakingItems, setStakingItems,
-    borrowingLimits, setBorrowingLimits,
-    stockItems, stockQuotes,
-    usdToTwd,
-    showValues,
-    enablePledgeTracking,
-    assetsLoading,
-  } = useAppContext();
+  const { usdToTwd, showValues, enablePledgeTracking } = useSettingsContext();
+  const { stockItems, stockQuotes } = useStockContext();
+  const { loans, setLoans, recordLoanPayment, stakingItems, setStakingItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
+  const { assetsLoading } = usePortfolioSummary();
   const { toast } = useToast();
 
   const [deleteTarget, setDeleteTarget] = useState<{ label: string; action: () => void } | null>(null);

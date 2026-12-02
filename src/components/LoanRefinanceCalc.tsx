@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { Calculator, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useLoanContext } from '../context/LoanContext';
 
 function calcTotalInterest(principal: number, rate: number, periods: number, payment: number): number {
   // Simulate amortization to get actual remaining interest
@@ -25,7 +25,7 @@ function calcNewPayment(principal: number, annualRate: number, periods: number):
 }
 
 export function LoanRefinanceCalc() {
-  const { loans } = useAppContext();
+  const { loans } = useLoanContext();
   const activeLoans = loans.filter(l => l.principal > 0 && l.loanType === 'installment' && l.remainingPeriods > 0);
 
   const [selectedId, setSelectedId] = useState<string>(activeLoans[0]?.id ?? '');

@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { Heart, PiggyBank, ShieldCheck, CreditCard, TrendingUp, Wallet, BarChart2, Target, ArrowRight } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useAppContext } from '../../context/AppContext';
+import { usePortfolioSummary } from '../../context/AppContext';
+import { useAssetContext } from '../../context/AssetContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { calculateHealthScore, type HealthScoreResult, type MetricResult } from '../../lib/healthScore';
 import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
 import type { LucideIcon } from 'lucide-react';
@@ -136,11 +138,9 @@ type ActionItem = {
 };
 
 export default function HealthPage() {
-  const {
-    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    totalAssets, totalLiabilities, assets, combinedAssets, snapshots, showValues,
-    assetsLoading,
-  } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
+  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, assetsLoading } = usePortfolioSummary();
 
   const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;

@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       events: 'dividends',
     });
 
-    const dividends: DividendEntry[] = (history as any[])
+    const dividends: DividendEntry[] = (history as Array<{ date: Date | string; dividends?: number }>)
       .filter(h => typeof h.dividends === 'number' && h.dividends > 0)
       .map(h => ({
         date: (h.date instanceof Date ? h.date : new Date(h.date)).toISOString().split('T')[0],

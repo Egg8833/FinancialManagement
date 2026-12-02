@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { Plus, Check } from 'lucide-react';
-import { type LoanItem, type LoanType } from '../../context/AppContext';
+import type { LoanItem, LoanType } from '../../types';
 import { SectionHeader } from './SectionHeader';
 import { InstallmentLoanCard } from './InstallmentLoanCard';
 import { RevolvingLoanCard } from './RevolvingLoanCard';

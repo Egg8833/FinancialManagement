@@ -6,7 +6,8 @@ import {
   ReferenceLine, ResponsiveContainer, Legend,
 } from 'recharts';
 import type { ReactNode } from 'react';
-import { useAppContext } from '../../context/AppContext';
+import { usePortfolioSummary } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { calculateFire } from '../../lib/fireCalc';
 import type { LifeEvent } from '../../types';
 import { SliderInput, NumberInput, formatTWD } from './shared';
@@ -88,7 +89,8 @@ function yearDiff(a: number | null, b: number | null): ReactNode {
 }
 
 export function CompareView() {
-  const { netWorth, monthlyNetCashFlow, totalMonthlyExpense, showValues, lifeEvents } = useAppContext();
+  const { showValues, lifeEvents } = useSettingsContext();
+  const { netWorth, monthlyNetCashFlow, totalMonthlyExpense } = usePortfolioSummary();
 
   const defaultParams: ScenarioParams = {
     currentAge: 30,
@@ -202,8 +204,8 @@ export function CompareView() {
               width={60}
             />
             <Tooltip
-              formatter={(value: unknown, name: string) => [
-                formatAmount(value as number),
+              formatter={(value, name) => [
+                formatAmount(Number(value)),
                 name === 'neutralA' ? '情境 A' : '情境 B',
               ]}
               labelFormatter={label => `${label} 年`}

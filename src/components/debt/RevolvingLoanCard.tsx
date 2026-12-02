@@ -1,12 +1,13 @@
 "use client";
 import { useState, memo } from 'react';
 import { CreditCard, Pencil, Trash2, Check, X } from 'lucide-react';
-import { useAppContext, type LoanItem } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import type { LoanItem } from '../../types';
 
 export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelete, onUpdate }: {
   loan: LoanItem; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
 }) {
-  const { showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
   const [ep, setEp] = useState(loan.principal.toString());
   const [er, setEr] = useState(loan.interestRate.toString());

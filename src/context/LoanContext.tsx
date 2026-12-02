@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, ReactNode, useMemo } from 'react';
+import { createContext, useContext, ReactNode, useMemo, useCallback } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import type { LoanItem, StakingItem } from '../types';
 import { addMonthsToDateStr } from '../lib/dateUtils';
@@ -50,7 +50,7 @@ export function LoanProvider({ children }: { children: ReactNode }) {
   const stakingEarnIncome        = useMemo(() => earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [earnItems]);
   const totalLoanMonthlyPayments = useMemo(() => loans.reduce((s, l) => s + l.monthlyPayment, 0), [loans]);
 
-  const recordLoanPayment = (id: string) => {
+  const recordLoanPayment = useCallback((id: string) => {
     setLoans(prev => prev.map(loan => {
       if (loan.id !== id || loan.loanType !== 'installment' || loan.remainingPeriods <= 0) return loan;
       let nextDate: string | undefined;
@@ -66,9 +66,9 @@ export function LoanProvider({ children }: { children: ReactNode }) {
         nextPaymentDate: nextDate,
       };
     }));
-  };
+  }, [setLoans]);
 
-  const undoLoanPayment = (id: string) => {
+  const undoLoanPayment = useCallback((id: string) => {
     setLoans(prev => prev.map(loan => {
       if (loan.id !== id || loan.loanType !== 'installment') return loan;
       let prevDate: string | undefined;
@@ -84,24 +84,28 @@ export function LoanProvider({ children }: { children: ReactNode }) {
         nextPaymentDate: prevDate,
       };
     }));
-  };
+  }, [setLoans]);
 
-  const clearLoanData = () => {
+  const clearLoanData = useCallback(() => {
     setLoans([]);
     setStakingItems([]);
     setBorrowingLimits({});
-  };
+  }, [setLoans, setStakingItems, setBorrowingLimits]);
+
+  const value = useMemo(() => ({
+    loans, setLoans,
+    stakingItems, setStakingItems,
+    borrowingLimits, setBorrowingLimits,
+    recordLoanPayment, undoLoanPayment,
+    totalLoanMonthlyPayments,
+    stakingBorrowInterest, stakingEarnTotal, stakingEarnIncome,
+    clearLoanData,
+  }), [loans, setLoans, stakingItems, setStakingItems, borrowingLimits, setBorrowingLimits,
+      recordLoanPayment, undoLoanPayment, totalLoanMonthlyPayments,
+      stakingBorrowInterest, stakingEarnTotal, stakingEarnIncome, clearLoanData]);
 
   return (
-    <LoanContext.Provider value={{
-      loans, setLoans,
-      stakingItems, setStakingItems,
-      borrowingLimits, setBorrowingLimits,
-      recordLoanPayment, undoLoanPayment,
-      totalLoanMonthlyPayments,
-      stakingBorrowInterest, stakingEarnTotal, stakingEarnIncome,
-      clearLoanData,
-    }}>
+    <LoanContext.Provider value={value}>
       {children}
     </LoanContext.Provider>
   );

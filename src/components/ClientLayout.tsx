@@ -7,7 +7,8 @@ import { Navbar } from './Navbar';
 import { DataManager } from './DataManager';
 import { EmailReportSender } from './EmailReportSender';
 import { BackupBanner } from './BackupBanner';
-import { AppProvider, useAppContext } from '../context/AppContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import { AppProvider } from '../context/AppContext';
 import { StockProvider } from '../context/StockContext';
 import { ToastProvider } from '../context/ToastContext';
 import { RepositoryProvider } from '../context/RepositoryContext';
@@ -70,7 +71,7 @@ function RouteProgressBar() {
 }
 
 function ClientLayoutContent({ children }: { children: ReactNode }) {
-  const { showValues, setShowValues } = useAppContext();
+  const { showValues, setShowValues } = useSettingsContext();
   const pathname = usePathname();
   const isLegalPage = LEGAL_PATHS.has(pathname);
   const [mounted, setMounted] = useState(false);

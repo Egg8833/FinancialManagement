@@ -2,14 +2,15 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCw, Check } from 'lucide-react';
-import { useAppContext, type LoanItem } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import type { LoanItem } from '../../types';
 
 export function PaymentDueDialog({ loans, onRecord, onClose }: {
   loans: LoanItem[];
   onRecord: (id: string) => void;
   onClose: () => void;
 }) {
-  const { showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
 
   const handleConfirm = (id: string) => {

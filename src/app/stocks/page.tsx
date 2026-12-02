@@ -1,29 +1,31 @@
 "use client";
 
-import { useState } from 'react';
-import { TrendingUp, Activity, Plus, RotateCcw, BellRing, ArrowUpDown } from 'lucide-react';
-import { useAppContext, type StockItem } from '../../context/AppContext';
+import { useState, useCallback, useRef } from 'react';
+import { Plus, RotateCcw, ArrowUpDown } from 'lucide-react';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
+import type { StockItem, SoldStockItem } from '../../types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import dynamic from 'next/dynamic';
-import { useNameLookup } from '../../hooks/useNameLookup';
-import { MarketSelector } from '../../components/stocks/MarketSelector';
 import { StockRow } from '../../components/stocks/StockRow';
-import { type Market, toSymbol, getMarket, LOT_SIZE } from '../../lib/stockUtils';
+import { AddStockForm } from '../../components/stocks/AddStockForm';
+import { PriceAlertBanner } from '../../components/stocks/PriceAlertBanner';
+import { StocksSummaryCards } from '../../components/stocks/StocksSummaryCards';
+import { getMarket } from '../../lib/stockUtils';
 import {
   positionTWD, estimateSell, cashDividendsBySymbolTWD, allocateDividends, checkPriceAlert,
   marketOpenStatus, splitForSell, realizedProfit, applyBuy, isUSDPosition, formatQty,
   type SellInput, type BuyInput,
 } from '../../lib/stockCalc';
-import type { SoldStockItem } from '../../types';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SoldStocksTable } from '../../components/stocks/SoldStocksTable';
-import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../../components/stocks/PlatformDatalist';
+import { PlatformDatalist } from '../../components/stocks/PlatformDatalist';
 import { QUOTE_SOURCE_NOTICE } from '../../lib/siteInfo';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
+
 
 const StocksPerformanceTab = dynamic(
   () => import('../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
@@ -54,12 +56,6 @@ const StockSectorChart = dynamic(
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
 );
 
-const SYMBOL_PLACEHOLDER: Record<Market, string> = {
-  '台股': '如: 0050, 2330',
-  '美股': '如: AAPL, TSLA',
-  '其他': '如: BTC-USD',
-};
-
 const PLATFORM_COLORS = [
   { bar: 'bg-indigo-400', text: 'text-indigo-700', bg: 'bg-indigo-50', border: 'border-indigo-100' },
   { bar: 'bg-emerald-400', text: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-100' },
@@ -70,8 +66,11 @@ const PLATFORM_COLORS = [
 ];
 
 export default function StocksPage() {
-  const { stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, usdToTwd, enablePledgeTracking, dividendRecords } = useAppContext();
-  const { soldStocks, setSoldStocks } = useStockContext();
+  const { usdToTwd, enablePledgeTracking } = useSettingsContext();
+  const {
+    stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords,
+    soldStocks, setSoldStocks,
+  } = useStockContext();
   const { toast } = useToast();
   const [deleteTarget, setDeleteTarget] = useState<{ label: string; action: () => void } | null>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -91,19 +90,6 @@ export default function StocksPage() {
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
-  const [newMarket, setNewMarket] = useState<Market>('台股');
-  const [newSymbolRaw, setNewSymbolRaw] = useState('');
-  const [newPlatform, setNewPlatform] = useState('');
-  const [newShares, setNewShares] = useState('');
-  // 台股預設以「張」輸入（零股可切換為「股」）；儲存時一律換算成股數
-  const [newShareUnit, setNewShareUnit] = useState<'張' | '股'>('張');
-  const newUnitIsLot = newMarket === '台股' && newShareUnit === '張';
-  const newSharesCount = Math.round((Number(newShares) || 0) * (newUnitIsLot ? LOT_SIZE : 1));
-  const [newAvgCost, setNewAvgCost] = useState('');
-  const [newPurchaseDate, setNewPurchaseDate] = useState('');
-
-  const newSymbolFull = toSymbol(newSymbolRaw, newMarket);
-  const newNamePreview = useNameLookup(newSymbolRaw ? newSymbolFull : '');
 
   let totalCostTWD = 0;
   let totalValueTWD = 0;
@@ -142,28 +128,22 @@ export default function StocksPage() {
   const heldTW = stockItems.some(i => getMarket(i.symbol) === '台股');
   const heldUS = stockItems.some(i => getMarket(i.symbol) !== '台股');
 
-  const handleAdd = () => {
-    if (!newSymbolRaw.trim() || !newShares || !newAvgCost) return;
-    const newItem: StockItem = {
-      id: Date.now().toString(),
-      symbol: newSymbolFull,
-      platform: newPlatform.trim(),
-      shares: newSharesCount,
-      avgCost: Number(newAvgCost) || 0,
-      purchaseDate: newPurchaseDate || undefined,
-    };
-    setStockItems(prev => [...prev, newItem]);
-    setNewSymbolRaw(''); setNewPlatform(''); setNewShares(''); setNewAvgCost(''); setNewPurchaseDate('');
-    setIsAdding(false);
-  };
+  // 最新持股/報價:讓下方 handler 保持穩定參考(StockRow 為 memo 元件)
+  const latest = useRef({ stockItems, stockQuotes });
+  latest.current = { stockItems, stockQuotes };
 
-  const handleDelete = (id: string, symbol: string) => {
+  const handleAdd = useCallback((item: StockItem) => {
+    setStockItems(prev => [...prev, item]);
+    setIsAdding(false);
+  }, [setStockItems]);
+
+  const handleDelete = useCallback((id: string, symbol: string) => {
     setDeleteTarget({
       label: symbol,
       action: () => {
-        const item = stockItems.find(i => i.id === id);
+        const item = latest.current.stockItems.find(i => i.id === id);
         if (item) {
-          const quote = stockQuotes[item.symbol];
+          const quote = latest.current.stockQuotes[item.symbol];
           const sold: SoldStockItem = {
             ...item,
             removedDate: new Date().toISOString(),
@@ -176,15 +156,15 @@ export default function StocksPage() {
         toast(`已將「${symbol}」移至歷史持有`, 'info');
       }
     });
-  };
+  }, [setSoldStocks, setStockItems, toast]);
 
   // 賣出（可部分）：成本依股數比例分攤，賣出部分寫入歷史持有並記錄稅費
-  const handleSell = (id: string, sell: SellInput) => {
-    const item = stockItems.find(i => i.id === id);
+  const handleSell = useCallback((id: string, sell: SellInput) => {
+    const item = latest.current.stockItems.find(i => i.id === id);
     if (!item || sell.shares <= 0) return;
     const { soldCost, remaining } = splitForSell(item, sell.shares);
     const soldShares = Math.min(sell.shares, item.shares);
-    const quote = stockQuotes[item.symbol];
+    const quote = latest.current.stockQuotes[item.symbol];
     const sold: SoldStockItem = {
       ...item,
       id: remaining ? `${item.id}-s${Date.now()}` : item.id,
@@ -204,12 +184,13 @@ export default function StocksPage() {
       : prev.filter(i => i.id !== id));
     const pnl = realizedProfit(soldCost, { ...sell, shares: soldShares });
     toast(`已賣出 ${item.symbol} ${formatQty(soldShares, getMarket(item.symbol))}，已實現 ${pnl >= 0 ? '+' : ''}${Math.round(pnl).toLocaleString()}`, 'success');
-  };
+  }, [setSoldStocks, setStockItems, toast]);
 
-  const handleBuy = (id: string, buy: BuyInput) => {
+  const handleBuy = useCallback((id: string, buy: BuyInput) => {
     setStockItems(prev => prev.map(i => i.id === id ? applyBuy(i, buy, () => crypto.randomUUID()) : i));
     toast('已加碼並更新均價', 'success');
-  };
+  }, [setStockItems, toast]);
+
 
   // 從歷史紀錄還原回持倉
   const handleRestore = (sold: SoldStockItem) => {
@@ -229,9 +210,9 @@ export default function StocksPage() {
     });
   };
 
-  const handleUpdate = (id: string, updatedItem: Partial<StockItem>) => {
+  const handleUpdate = useCallback((id: string, updatedItem: Partial<StockItem>) => {
     setStockItems(prev => prev.map(item => item.id === id ? { ...item, ...updatedItem } : item));
-  };
+  }, [setStockItems]);
 
   const allPlatforms = Array.from(new Set(stockItems.map(i => i.platform?.trim() || '未分類')));
 
@@ -330,72 +311,14 @@ export default function StocksPage() {
       </div>
 
       {activeTab === 'holdings' && (<>
-        {alertHits.length > 0 && (
-          <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-6">
-            <BellRing className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-            <div className="text-sm">
-              <p className="font-bold text-amber-800">到價提醒</p>
-              <ul className="text-xs text-amber-700 mt-1 space-y-0.5">
-                {alertHits.map(({ item, hit }) => {
-                  const q = stockQuotes[item.symbol];
-                  return (
-                    <li key={item.id}>
-                      {item.symbol}{item.platform ? `（${item.platform}）` : ''} 現價 {q?.price.toLocaleString()}，
-                      {hit === 'above' ? `已達目標價 ${item.alertAbove}` : `已跌破停損價 ${item.alertBelow}`}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
-        )}
+        <PriceAlertBanner alertHits={alertHits} stockQuotes={stockQuotes} />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-2xl p-6 shadow-lg text-white">
-            <div className="flex items-center gap-2 mb-2 opacity-80">
-              <Activity className="w-5 h-5" />
-              <span className="font-medium">股票總市值 (TWD)</span>
-            </div>
-            <h2 className="text-4xl font-bold">{Math.round(totalValueTWD).toLocaleString('en-US')}</h2>
-          </div>
-          <div className="bg-white rounded-2xl p-6 shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100">
-            <div className="flex items-center gap-2 text-gray-500 mb-2">
-              <TrendingUp className={`w-5 h-5 ${todayChangeTWD >= 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
-              <span className="font-medium">今日整體損益</span>
-            </div>
-            <h2 className={`text-3xl font-bold ${todayChangeTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-              {todayChangeTWD >= 0 ? '+' : ''}{Math.round(todayChangeTWD).toLocaleString('en-US')}
-            </h2>
-          </div>
-          <div className="bg-white rounded-2xl p-6 shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100">
-            <div className="flex items-center gap-2 text-gray-500 mb-2">
-              <TrendingUp className={`w-5 h-5 ${totalProfitTWD >= 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
-              <span className="font-medium">累計總損益 (TWD)</span>
-            </div>
-            <h2 className={`text-3xl font-bold ${totalProfitTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-              {totalProfitTWD >= 0 ? '+' : ''}{Math.round(totalProfitTWD).toLocaleString('en-US')}
-            </h2>
-            <p className={`text-sm font-medium mt-1 ${totalProfitTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-              {totalProfitTWD >= 0 ? '+' : ''}{profitPercent.toFixed(2)}%
-            </p>
-            <div className="mt-3 pt-3 border-t border-gray-100 space-y-1 text-xs text-gray-500 tabular-nums">
-              {totalDividendsTWD > 0 && (
-                <p className="flex justify-between">
-                  <span>含息總報酬（股利 {Math.round(totalDividendsTWD).toLocaleString('en-US')}）</span>
-                  <span className={`font-semibold ${totalReturnTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    {totalReturnTWD >= 0 ? '+' : ''}{Math.round(totalReturnTWD).toLocaleString('en-US')}（{totalReturnPct >= 0 ? '+' : ''}{totalReturnPct.toFixed(2)}%）
-                  </span>
-                </p>
-              )}
-              <p className="flex justify-between" title="手續費 0.1425%（未折扣）＋證交稅（個股 0.3%、ETF 0.1%）；美股以 0 計">
-                <span>若全部賣出（扣稅費 {Math.round(sellCostsTWD).toLocaleString('en-US')}）</span>
-                <span className={`font-semibold ${totalProfitTWD - sellCostsTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                  {totalProfitTWD - sellCostsTWD >= 0 ? '+' : ''}{Math.round(totalProfitTWD - sellCostsTWD).toLocaleString('en-US')}
-                </span>
-              </p>
-            </div>
-          </div>
-        </div>
+        <StocksSummaryCards
+          totalValueTWD={totalValueTWD} todayChangeTWD={todayChangeTWD}
+          totalProfitTWD={totalProfitTWD} profitPercent={profitPercent}
+          totalDividendsTWD={totalDividendsTWD} totalReturnTWD={totalReturnTWD}
+          totalReturnPct={totalReturnPct} sellCostsTWD={sellCostsTWD}
+        />
 
         <div className="bg-white rounded-2xl shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden">
           <div className="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-wrap justify-between items-center gap-3">
@@ -435,85 +358,8 @@ export default function StocksPage() {
             )}
           </div>
 
-          {isAdding && (
-            <div className="p-6 bg-indigo-50/50 border-b border-gray-100">
-              <h4 className="text-sm font-bold text-indigo-800 mb-3">新增標的</h4>
-              <div className="mb-4">
-                <label className="block text-xs text-gray-500 mb-1.5">市場</label>
-                <MarketSelector value={newMarket} onChange={setNewMarket} />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">代號</label>
-                  <input
-                    type="text"
-                    placeholder={SYMBOL_PLACEHOLDER[newMarket]}
-                    value={newSymbolRaw}
-                    onChange={e => setNewSymbolRaw(e.target.value)}
-                    className="w-full border rounded p-2 text-sm"
-                  />
-                  {newSymbolRaw && (
-                    <p className="text-[10px] mt-1 text-indigo-500 font-medium">
-                      {newSymbolFull}{newNamePreview ? ` · ${newNamePreview}` : ''}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">平台</label>
-                  <input type="text" list={PLATFORM_DATALIST_ID} placeholder="如: 元大、永豐、複委託（可點選帶入）" value={newPlatform} onChange={e => setNewPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">
-                    {newMarket === '台股' ? `持有數量（${newShareUnit}）` : '股數'}
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min="0"
-                      step={newUnitIsLot ? 1 : 'any'}
-                      placeholder={newUnitIsLot ? '如: 2' : '如: 2000'}
-                      value={newShares}
-                      onChange={e => setNewShares(e.target.value)}
-                      className={`w-full border rounded p-2 text-sm ${newMarket === '台股' ? 'pr-10' : ''}`}
-                    />
-                    {newMarket === '台股' && (
-                      <button
-                        type="button"
-                        onClick={() => setNewShareUnit(u => (u === '張' ? '股' : '張'))}
-                        title={newShareUnit === '張' ? '切換為「股」（零股）' : '切換為「張」'}
-                        className="absolute right-1 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
-                      >
-                        {newShareUnit}
-                      </button>
-                    )}
-                  </div>
-                  {newMarket === '台股' && newSharesCount > 0 && (
-                    <p className="text-[10px] mt-1 text-gray-400 tabular-nums">
-                      = {newSharesCount.toLocaleString()} 股{newUnitIsLot ? '' : `（${(newSharesCount / LOT_SIZE).toLocaleString()} 張）`}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">總成本（全部買入金額）</label>
-                  <input type="number" placeholder="如: 600000" value={newAvgCost} onChange={e => setNewAvgCost(e.target.value)} className="w-full border rounded p-2 text-sm" />
-                  {newSharesCount > 0 && Number(newAvgCost) > 0 && (
-                    <p className={`text-[10px] mt-1 tabular-nums ${Number(newAvgCost) / newSharesCount < 1 ? 'text-amber-600 font-medium' : 'text-gray-400'}`}>
-                      平均每股 {(Number(newAvgCost) / newSharesCount).toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                      {Number(newAvgCost) / newSharesCount < 1 && '・看起來像填成每股價格了？這裡要填全部買入金額（股價 × 股數）'}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">購買日期</label>
-                  <input type="date" value={newPurchaseDate} onChange={e => setNewPurchaseDate(e.target.value)} className="w-full border rounded p-2 text-sm" />
-                </div>
-              </div>
-              <div className="mt-4 flex gap-2">
-                <button onClick={handleAdd} className="px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700">確認新增</button>
-                <button onClick={() => { setIsAdding(false); setNewSymbolRaw(''); }} className="px-4 py-2 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300">取消</button>
-              </div>
-            </div>
-          )}
+          {isAdding && <AddStockForm onAdd={handleAdd} onCancel={() => setIsAdding(false)} />}
+
 
           <div>
             {stockItems.length === 0 && !isAdding && (
@@ -576,10 +422,10 @@ export default function StocksPage() {
                       enablePledgeTracking={enablePledgeTracking}
                       dividendTWD={dividendByItem.get(item.id) ?? 0}
                       alertHit={checkPriceAlert(item, stockQuotes[item.symbol])}
-                      onUpdate={data => handleUpdate(item.id, data)}
-                      onDelete={() => handleDelete(item.id, item.symbol)}
-                      onSell={sell => handleSell(item.id, sell)}
-                      onBuy={buy => handleBuy(item.id, buy)}
+                      onUpdate={handleUpdate}
+                      onDelete={handleDelete}
+                      onSell={handleSell}
+                      onBuy={handleBuy}
                     />
                   ))}
                 </div>

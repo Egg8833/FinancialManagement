@@ -2,34 +2,15 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { X, Upload, Download, AlertTriangle, CheckCircle } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useCashFlowContext } from '../context/CashFlowContext';
+import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
-import type { StockItem, StockSector, CashFlowItem } from '../context/AppContext';
-import type { AssetCategory, AssetItem } from '../types';
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type ImportType = 'stocks' | 'assets' | 'income' | 'expense';
-
-type ParsedStock = Omit<StockItem, 'id'>;
-
-type ParsedAsset = {
-  categoryId: string;
-  categoryTitle: string;
-  item: Omit<AssetItem, 'id'>;
-};
-
-type ParsedCashflow = Omit<CashFlowItem, 'id'>;
-
-type ValidRow<T> = { valid: true; data: T };
-type InvalidRow = { valid: false; data: Record<string, string>; reason: string };
-type ParsedRow<T> = ValidRow<T> | InvalidRow;
-
-type ParseResult<T> = {
-  rows: ParsedRow<T>[];
-  validCount: number;
-  invalidCount: number;
-};
+import {
+  parseStocks, parseAssets, parseCashflow, CSV_TEMPLATES,
+  type ImportType, type ParsedStock, type ParsedAsset, type ParsedCashflow,
+  type ValidRow, type ParsedRow, type ParseResult,
+} from '../lib/importParse';
 
 // ─── File reader ──────────────────────────────────────────────────────────────
 
@@ -54,108 +35,7 @@ async function readFileAsRows(file: File): Promise<string[][]> {
   });
 }
 
-// ─── Parse functions ──────────────────────────────────────────────────────────
-
-const VALID_SECTORS: StockSector[] = [
-  '科技', '金融', '醫療', '消費', '工業', '能源', '原物料', '房地產', '公用事業', '通訊', '其他',
-];
-
-function parseStocks(rows: string[][]): ParseResult<ParsedStock> {
-  const dataRows = rows.slice(1).filter(r => r.some(c => String(c).trim()));
-  const parsed: ParsedRow<ParsedStock>[] = dataRows.map(row => {
-    const [symbol, , sharesRaw, avgCostRaw, platform, collateralRaw, sectorRaw, notes, purchaseDate] =
-      row.map(c => String(c).trim());
-    const raw = { symbol, shares: sharesRaw, avgCost: avgCostRaw };
-    if (!symbol) return { valid: false, data: raw, reason: '代號為必填' };
-    const shares = Number(sharesRaw);
-    if (!sharesRaw || isNaN(shares) || shares < 0)
-      return { valid: false, data: raw, reason: '股數格式錯誤' };
-    const avgCost = avgCostRaw ? Number(avgCostRaw) : 0;
-    if (isNaN(avgCost)) return { valid: false, data: raw, reason: '平均成本格式錯誤' };
-    const collateralShares = collateralRaw ? Number(collateralRaw) : undefined;
-    const sector = VALID_SECTORS.includes(sectorRaw as StockSector)
-      ? (sectorRaw as StockSector) : undefined;
-    return {
-      valid: true,
-      data: {
-        symbol, shares, avgCost,
-        platform: platform || undefined,
-        // 擔保股數不可超過持股數
-        collateralShares: collateralShares !== undefined && !isNaN(collateralShares) && collateralShares >= 0 ? Math.min(collateralShares, shares) : undefined,
-        sector,
-        notes: notes || undefined,
-        purchaseDate: purchaseDate || undefined,
-      },
-    };
-  });
-  return {
-    rows: parsed,
-    validCount: parsed.filter(r => r.valid).length,
-    invalidCount: parsed.filter(r => !r.valid).length,
-  };
-}
-
-function parseAssets(rows: string[][], categories: AssetCategory[]): ParseResult<ParsedAsset> {
-  const dataRows = rows.slice(1).filter(r => r.some(c => String(c).trim()));
-  const parsed: ParsedRow<ParsedAsset>[] = dataRows.map(row => {
-    const [categoryTitle, name, amountRaw] = row.map(c => String(c).trim());
-    const raw = { categoryTitle, name, amount: amountRaw };
-    if (!categoryTitle) return { valid: false, data: raw, reason: '類別為必填' };
-    if (!name)          return { valid: false, data: raw, reason: '名稱為必填' };
-    const amount = Number(amountRaw);
-    if (!amountRaw || isNaN(amount) || amount < 0)
-      return { valid: false, data: raw, reason: '金額格式錯誤' };
-    const category = categories.find(c => c.title === categoryTitle);
-    if (!category)
-      return { valid: false, data: raw, reason: `類別「${categoryTitle}」不存在` };
-    return {
-      valid: true,
-      data: { categoryId: category.id, categoryTitle: category.title, item: { name, amount } },
-    };
-  });
-  return {
-    rows: parsed,
-    validCount: parsed.filter(r => r.valid).length,
-    invalidCount: parsed.filter(r => !r.valid).length,
-  };
-}
-
-function parseCashflow(rows: string[][], type: 'income' | 'expense'): ParseResult<ParsedCashflow> {
-  const dataRows = rows.slice(1).filter(r => r.some(c => String(c).trim()));
-  const parsed: ParsedRow<ParsedCashflow>[] = dataRows.map(row => {
-    const [rowType, name, amountRaw, category, recurringRaw] =
-      row.map(c => String(c).trim());
-    const raw = { type: rowType, name, amount: amountRaw };
-    if (rowType !== type) return { valid: false, data: raw, reason: `類型須為「${type}」` };
-    if (!name)            return { valid: false, data: raw, reason: '名稱為必填' };
-    const amount = Number(amountRaw);
-    if (!amountRaw || isNaN(amount) || amount < 0)
-      return { valid: false, data: raw, reason: '金額格式錯誤' };
-    const isRecurring = recurringRaw.toLowerCase() !== 'false';
-    return {
-      valid: true,
-      data: {
-        name, amount,
-        category: category || '',
-        isRecurring,
-      },
-    };
-  });
-  return {
-    rows: parsed,
-    validCount: parsed.filter(r => r.valid).length,
-    invalidCount: parsed.filter(r => !r.valid).length,
-  };
-}
-
 // ─── Template download ─────────────────────────────────────────────────────────
-
-const CSV_TEMPLATES: Record<ImportType, string> = {
-  stocks:  '代號,名稱,股數,平均成本,平台,質押股數,產業,備注,購買日期\n2330.TW,台積電,2000,600,元大,500,科技,,2023-01-15\nAAPL,Apple,100,150,,,科技,,\n',
-  assets:  '類別,名稱,金額\n流動資金,銀行活存,300000\n投資,台股基金,100000\n固定資產,自用住宅,1200000\n',
-  income:  '類型,名稱,金額,類別,週期性,月預算\nincome,薪資收入,80000,Salary,true,\nincome,兼職收入,20000,Freelance,true,\n',
-  expense: '類型,名稱,金額,類別,週期性,月預算\nexpense,房租,20000,Housing,true,25000\nexpense,伙食費,15000,Food,true,\n',
-};
 
 function downloadTemplate(type: ImportType) {
   const blob = new Blob(['﻿' + CSV_TEMPLATES[type]], { type: 'text/csv;charset=utf-8;' });
@@ -219,7 +99,7 @@ function Step2Upload({
   onParsed: (result: ParseResult<ParsedStock> | ParseResult<ParsedAsset> | ParseResult<ParsedCashflow>) => void;
   onError: (msg: string) => void;
 }) {
-  const { assets } = useAppContext();
+  const { assets } = useAssetContext();
   const [dragging, setDragging] = useState(false);
   const [parsing, setParsing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -405,7 +285,9 @@ function Step3Preview({
 // ─── Main modal ────────────────────────────────────────────────────────────────
 
 export function ImportModal({ onClose }: { onClose: () => void }) {
-  const { assets, replaceAssets, setStockItems, setCashflowTemplate } = useAppContext();
+  const { setStockItems } = useStockContext();
+  const { setCashflowTemplate } = useCashFlowContext();
+  const { assets, replaceAssets } = useAssetContext();
   const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [importType, setImportType] = useState<ImportType | null>(null);

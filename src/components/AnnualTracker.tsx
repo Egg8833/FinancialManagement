@@ -2,7 +2,9 @@
 
 import { useState, useMemo } from 'react';
 import { Plus, X, Trash2, ChevronLeft, ChevronRight, RotateCcw, Pencil } from 'lucide-react';
-import { useAppContext, type AnnualEntry, type AnnualEntryCategory } from '../context/AppContext';
+import { useCashFlowContext } from '../context/CashFlowContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import type { AnnualEntry, AnnualEntryCategory } from '../types';
 import { useStickyState } from '../hooks/useStickyState';
 
 type MonthlyOverrides = Record<string, { fixedIncome?: number; fixedExpense?: number }>;
@@ -100,7 +102,7 @@ function CellModal({ year, month, label, entries, onAdd, onDelete, onClose }: Ce
 
         {entries.length > 0 && (
           <p className="text-right text-xs text-gray-500 font-medium mt-3">
-            小計　{entries.reduce((s, e) => s + e.amount, 0).toLocaleString('en-US')}
+            小計{'　'}{entries.reduce((s, e) => s + e.amount, 0).toLocaleString('en-US')}
           </p>
         )}
       </div>
@@ -196,11 +198,8 @@ function ClickableCell({
 // ─── 主元件 ────────────────────────────────────────────────────────────────────
 
 export function AnnualTracker() {
-  const {
-    annualEntries, setAnnualEntries,
-    cashflowTemplate,
-    showValues,
-  } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { annualEntries, setAnnualEntries, cashflowTemplate } = useCashFlowContext();
 
   const [monthlyOverrides, setMonthlyOverrides] = useStickyState<MonthlyOverrides>({}, 'app-monthly-overrides-v1');
 
@@ -244,8 +243,8 @@ export function AnnualTracker() {
   };
   const deleteEntry = (id: string) => setAnnualEntries(prev => prev.filter(e => e.id !== id));
 
-  // 月資料
-  const rows = useMemo(() => MONTH_LABELS.map((label, idx) => {
+  // 月資料(12 列純計算,不需 memo;避免依賴漏列造成過期資料)
+  const rows = MONTH_LABELS.map((label, idx) => {
     const m           = idx + 1;
     const fixedInc    = getFixedIncome(m);
     const fixedExp    = getFixedExpense(m);
@@ -256,7 +255,7 @@ export function AnnualTracker() {
     const totalInc    = fixedInc + dividend + bonus + otherInc;
     const totalExp    = fixedExp + oneTimeExp;
     return { label, m, fixedInc, fixedExp, dividend, bonus, otherInc, oneTimeExp, totalInc, totalExp, net: totalInc - totalExp };
-  }), [yearEntries, monthlyOverrides, defaultFixedIncome, defaultFixedExpense]);
+  });
 
   // 全年合計
   const totals = useMemo(() => ({

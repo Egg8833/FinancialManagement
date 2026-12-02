@@ -1,7 +1,7 @@
 "use client";
 import { useState, memo } from 'react';
 import { Trash2 } from 'lucide-react';
-import { type AnnualEntry, type AnnualEntryCategory } from '../../context/AppContext';
+import type { AnnualEntry, AnnualEntryCategory } from '../../types';
 import { ConfirmDialog } from '../ConfirmDialog';
 
 const INCOME_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [

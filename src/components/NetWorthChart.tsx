@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import type { AssetSnapshot } from '../context/AppContext';
+import type { AssetSnapshot } from '../types';
 import { ChartSkeleton } from './ui/Skeleton';
 
 type Range = '1M' | '3M' | '6M' | '1Y';
@@ -92,7 +92,7 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, formatCurr
               width={48}
             />
             <Tooltip
-              formatter={(value: number) => [formatCurrency(value), '淨值']}
+              formatter={(value) => [formatCurrency(Number(value)), '淨值']}
               labelStyle={{ color: '#6b7280', fontSize: 12 }}
               contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
             />

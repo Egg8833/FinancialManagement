@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, ReactNode } from 'react';
+import { createContext, useContext, ReactNode, useMemo } from 'react';
 import { useStickyState } from '../hooks/useStickyState';
 import { useSyncedState } from '../hooks/useSyncedState';
 import type { FireSettings, LifeEvent } from '../types';
@@ -71,22 +71,28 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     'pledgeAlertLastSent', { warning: '', danger: '' }, 'app-pledge-alert-v1'
   );
 
+  const value = useMemo(() => ({
+    showValues, setShowValues,
+    userName, setUserName,
+    userEmail, setUserEmail,
+    usdToTwd, setUsdToTwd,
+    reportSchedule, setReportSchedule,
+    lastReportSent, setLastReportSent,
+    netWorthGoal, setNetWorthGoal,
+    fireSettings, setFireSettings,
+    lifeEvents, setLifeEvents,
+    onboardingDone, setOnboardingDone,
+    enablePledgeTracking,
+    pledgeAlertLastSent, setPledgeAlertLastSent,
+    lastExportDate, setLastExportDate,
+  }), [showValues, setShowValues, userName, setUserName, userEmail, setUserEmail,
+      usdToTwd, setUsdToTwd, reportSchedule, setReportSchedule, lastReportSent, setLastReportSent,
+      netWorthGoal, setNetWorthGoal, fireSettings, setFireSettings, lifeEvents, setLifeEvents,
+      onboardingDone, setOnboardingDone, enablePledgeTracking,
+      pledgeAlertLastSent, setPledgeAlertLastSent, lastExportDate, setLastExportDate]);
+
   return (
-    <SettingsContext.Provider value={{
-      showValues, setShowValues,
-      userName, setUserName,
-      userEmail, setUserEmail,
-      usdToTwd, setUsdToTwd,
-      reportSchedule, setReportSchedule,
-      lastReportSent, setLastReportSent,
-      netWorthGoal, setNetWorthGoal,
-      fireSettings, setFireSettings,
-      lifeEvents, setLifeEvents,
-      onboardingDone, setOnboardingDone,
-      enablePledgeTracking,
-      pledgeAlertLastSent, setPledgeAlertLastSent,
-      lastExportDate, setLastExportDate,
-    }}>
+    <SettingsContext.Provider value={value}>
       {children}
     </SettingsContext.Provider>
   );

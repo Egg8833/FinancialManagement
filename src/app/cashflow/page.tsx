@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import {
-  useAppContext,
-  type CashFlowItem, type AnnualEntryCategory,
-} from '../../context/AppContext';
+import { useCashFlowContext } from '../../context/CashFlowContext';
+import { useLoanContext } from '../../context/LoanContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import type { CashFlowItem, AnnualEntryCategory } from '../../types';
 import { formatCurrency as _fmt, monthKey } from '../../lib/utils';
 import { AnnualTracker } from '../../components/AnnualTracker';
 import { useToast } from '../../context/ToastContext';
@@ -33,15 +33,9 @@ const INCOME_ENTRY_KEYS = new Set<AnnualEntryCategory>(['other_income', 'bonus',
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function CashFlowPage() {
-  const {
-    monthlyRecords, setMonthlyRecords,
-    cashflowTemplate,
-    annualEntries, setAnnualEntries,
-    showValues,
-    customCategories, setCustomCategories,
-    stakingItems,
-    loans,
-  } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { stakingItems, loans } = useLoanContext();
+  const { monthlyRecords, setMonthlyRecords, cashflowTemplate, annualEntries, setAnnualEntries, customCategories, setCustomCategories } = useCashFlowContext();
 
   const [viewDate, setViewDate] = useState(() => {
     const now = new Date();
