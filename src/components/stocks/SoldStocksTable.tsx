@@ -5,6 +5,8 @@ import { useNameLookup } from '../../hooks/useNameLookup';
 import { StockAvatar } from './StockAvatar';
 import { getMarket } from '../../lib/stockUtils';
 import { formatQty } from '../../lib/stockCalc';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { MASK } from '../../lib/moneyFormat';
 
 function fmtDate(iso: string) {
   const d = new Date(iso);
@@ -31,6 +33,7 @@ function SoldRow({ sold, onRestore, onPurge }: {
   onPurge: (s: SoldStockItem) => void;
 }) {
   const name = useNameLookup(sold.symbol);
+  const f = useMoneyFormat();
   // avgCost 為（分攤後）總買入金額；exitPrice 為實際賣出價或移除當下市價
   const isSell = sold.kind === 'sell';
   const fees = (sold.sellFee ?? 0) + (sold.sellTax ?? 0);
@@ -45,7 +48,7 @@ function SoldRow({ sold, onRestore, onPurge }: {
           {sold.symbol}{name ? <span className="text-gray-400 font-normal"> · {name}</span> : ''}
         </p>
         <p className="text-xs text-gray-400">
-          {sold.platform || '未分類'} · {formatQty(sold.shares, getMarket(sold.symbol))}
+          {sold.platform || '未分類'} · {f.show ? formatQty(sold.shares, getMarket(sold.symbol)) : MASK}
           {sold.purchaseDate ? ` · 買於 ${fmtDate(sold.purchaseDate)}` : ''}
           {isSell && sold.exitPrice != null ? ` · 賣價 ${sold.exitPrice.toLocaleString()}` : ''}
         </p>
@@ -56,12 +59,12 @@ function SoldRow({ sold, onRestore, onPurge }: {
         <p className="text-[11px] text-gray-400">持有 {holdingDuration(sold.purchaseDate, sold.removedDate)}</p>
       </div>
       <div className="text-right w-28">
-        <p className="text-xs text-gray-400" title={isSell ? `賣價 ${sold.exitPrice} · 稅費 ${Math.round(fees).toLocaleString()}` : '以移除當下市價估算，未扣稅費'}>
+        <p className="text-xs text-gray-400" title={isSell ? `賣價 ${sold.exitPrice} · 稅費 ${f.num(fees)}` : '以移除當下市價估算，未扣稅費'}>
           {isSell ? '已實現損益' : '估算已實現'}
         </p>
         {realized != null ? (
           <p className={`text-sm font-bold ${realized >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-            {realized >= 0 ? '+' : ''}{Math.round(realized).toLocaleString()}
+            {f.signed(realized)}
             {realizedPct != null && (
               <span className="block text-[11px] font-medium">
                 {realized >= 0 ? '+' : ''}{realizedPct.toFixed(1)}%

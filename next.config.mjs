@@ -28,6 +28,8 @@ const csp = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // 可用 NEXT_DIST_DIR 指定輸出目錄,讓 `next build` 驗證時不覆寫正在跑的 `next dev`(兩者預設共用 .next)
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
   async headers() {

@@ -5,6 +5,11 @@ import { ChevronLeft, ChevronRight, CalendarDays, Sparkles } from 'lucide-react'
 import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
 import type { DividendRecord } from '../types';
+import { localDateStr } from '../lib/dateUtils';
+import { isUSDPosition } from '../lib/stockCalc';
+import { mergeDividendHistory, projectDividends } from '../lib/upcomingDividends';
+import { useUpcomingDividends } from '../hooks/useUpcomingDividends';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 const MONTH_NAMES = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 
@@ -12,67 +17,67 @@ type MonthEntry = {
   month: number;
   name: string;
   total: number;      // actual confirmed TWD
-  predicted: number;  // predicted TWD based on prior-year pattern
+  predicted: number;  // predicted TWD
   records: DividendRecord[];
-  predictedItems: { symbol: string; amount: number }[];
+  predictedItems: { symbol: string; amount: number; exDate: string; announced: boolean }[];
 };
+
+/** 日曆最遠推估到幾個月後 */
+const MAX_HORIZON_MONTHS = 36;
 
 export function DividendCalendar() {
   const { usdToTwd } = useSettingsContext();
-  const { dividendRecords } = useStockContext();
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  const f = useMoneyFormat();
+  const { dividendRecords, stockItems, stockQuotes } = useStockContext();
+  const today = localDateStr();
+  const currentYear = Number(today.slice(0, 4));
+  const currentMonth = Number(today.slice(5, 7));
   const [viewYear, setViewYear] = useState(currentYear);
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
 
-  // Build per-month data with pattern-based prediction for future months
-  const monthlyData = useMemo<MonthEntry[]>(() => {
-    const isFutureMonth = (month: number) =>
-      viewYear > currentYear || (viewYear === currentYear && month > currentMonth);
+  const upcoming = useUpcomingDividends(stockItems.map(s => s.symbol));
 
+  // 目前持股(同代號各證券戶加總)未來每一次配息的推估:與績效頁「下次配息」同一套邏輯,
+  // 以市場除息資料推算(不論何時買進),金額 = 每股配息 × 目前股數
+  const projections = useMemo(() => {
+    const horizon = Math.min(MAX_HORIZON_MONTHS, (viewYear - currentYear) * 12 + (12 - currentMonth) + 1);
+    if (horizon <= 0) return [];
+    const shares = new Map<string, number>();
+    for (const s of stockItems) shares.set(s.symbol, (shares.get(s.symbol) ?? 0) + s.shares);
+    return [...shares].flatMap(([symbol, n]) => {
+      const currency: 'TWD' | 'USD' = isUSDPosition(symbol, stockQuotes[symbol]) ? 'USD' : 'TWD';
+      const history = mergeDividendHistory(symbol, upcoming.history[symbol], dividendRecords);
+      return projectDividends(symbol, n, currency, history, upcoming.announced[symbol], today, horizon);
+    });
+  }, [stockItems, stockQuotes, dividendRecords, upcoming, viewYear, currentYear, currentMonth, today]);
+
+  const monthlyData = useMemo<MonthEntry[]>(() => {
     return MONTH_NAMES.map((name, i) => {
       const month = i + 1;
-      // Confirmed records this viewYear/month
-      const records = dividendRecords.filter(r => {
-        const d = new Date(r.date);
-        return d.getFullYear() === viewYear && d.getMonth() + 1 === month;
-      });
+      const ym = `${viewYear}-${String(month).padStart(2, '0')}`;
+      // 已確認(已除息)的紀錄
+      const records = dividendRecords.filter(r => r.date.startsWith(ym));
       const total = Math.round(records.reduce((sum, r) => {
+        if (r.type === 'stock') return sum; // 配股不計金額
         const amt = r.dividendPerShare * r.shares;
         return sum + (r.currency === 'USD' ? amt * usdToTwd : amt);
       }, 0));
 
-      // Prediction: only for future months of the current/future year
-      let predicted = 0;
-      const predictedItems: { symbol: string; amount: number }[] = [];
-      if (isFutureMonth(month) && total === 0) {
-        // Get all unique symbols
-        const symbols = [...new Set(dividendRecords.map(r => r.symbol))];
-        for (const symbol of symbols) {
-          // Look for same month in prior 2 years
-          const priorYearRecords = dividendRecords.filter(r => {
-            const d = new Date(r.date);
-            return r.symbol === symbol &&
-              d.getMonth() + 1 === month &&
-              d.getFullYear() >= viewYear - 2 &&
-              d.getFullYear() < viewYear;
-          });
-          if (priorYearRecords.length > 0) {
-            // Use average of prior year entries as estimate
-            const latestRecord = priorYearRecords
-              .sort((a, b) => b.date.localeCompare(a.date))[0];
-            const amt = latestRecord.dividendPerShare * latestRecord.shares;
-            const amtTWD = latestRecord.currency === 'USD' ? amt * usdToTwd : amt;
-            predicted += amtTWD;
-            predictedItems.push({ symbol, amount: Math.round(amtTWD) });
-          }
-        }
-      }
+      // 推估:該月尚無該代號已確認紀錄者
+      const confirmedSymbols = new Set(records.map(r => r.symbol));
+      const predictedItems = projections
+        .filter(p => p.exDate.startsWith(ym) && p.amount !== null && !confirmedSymbols.has(p.symbol))
+        .map(p => ({
+          symbol: p.symbol,
+          exDate: p.exDate,
+          announced: p.status === 'announced',
+          amount: Math.round(p.amount! * (p.currency === 'USD' ? usdToTwd : 1)),
+        }));
+      const predicted = predictedItems.reduce((s, p) => s + p.amount, 0);
 
-      return { month, name, total, predicted: Math.round(predicted), records, predictedItems };
+      return { month, name, total, predicted, records, predictedItems };
     });
-  }, [dividendRecords, viewYear, currentYear, currentMonth, usdToTwd]);
+  }, [dividendRecords, projections, viewYear, usdToTwd]);
 
   const annualConfirmed = monthlyData.reduce((s, m) => s + m.total, 0);
   const annualPredicted = monthlyData.reduce((s, m) => s + m.predicted, 0);
@@ -85,6 +90,7 @@ export function DividendCalendar() {
     if (!selectedData) return [];
     const bySymbol: Record<string, { symbol: string; total: number; count: number }> = {};
     for (const r of selectedData.records) {
+      if (r.type === 'stock') continue;
       if (!bySymbol[r.symbol]) bySymbol[r.symbol] = { symbol: r.symbol, total: 0, count: 0 };
       const amt = r.dividendPerShare * r.shares;
       bySymbol[r.symbol].total += r.currency === 'USD' ? amt * usdToTwd : amt;
@@ -93,7 +99,7 @@ export function DividendCalendar() {
     return Object.values(bySymbol).sort((a, b) => b.total - a.total);
   }, [selectedData, usdToTwd]);
 
-  if (dividendRecords.length === 0) return null;
+  if (dividendRecords.length === 0 && stockItems.length === 0) return null;
 
   const monthsWithIncome = monthlyData.filter(m => m.total > 0).length;
   const monthsWithPrediction = monthlyData.filter(m => m.predicted > 0).length;
@@ -125,17 +131,17 @@ export function DividendCalendar() {
         <div className="flex items-center flex-wrap gap-x-6 gap-y-3 mb-5 p-4 bg-emerald-50 rounded-xl">
           <div>
             <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider mb-0.5">年度預估股利</p>
-            <p className="text-2xl font-black text-emerald-700">NT${annualTotal.toLocaleString()}</p>
+            <p className="text-2xl font-black text-emerald-700">NT${f.num(annualTotal)}</p>
             {annualPredicted > 0 && (
               <p className="text-[10px] text-emerald-500 mt-0.5">
-                含預測 NT${annualPredicted.toLocaleString()}
+                含預測 NT${f.num(annualPredicted)}
               </p>
             )}
           </div>
           <div className="h-10 w-px bg-emerald-200" />
           <div>
             <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider mb-0.5">已確認</p>
-            <p className="text-lg font-bold text-emerald-700">NT${annualConfirmed.toLocaleString()}</p>
+            <p className="text-lg font-bold text-emerald-700">NT${f.num(annualConfirmed)}</p>
           </div>
           <div className="h-10 w-px bg-emerald-200" />
           <div>
@@ -192,7 +198,7 @@ export function DividendCalendar() {
                 : 'text-gray-300'
               }`}>
                 {combined > 0
-                  ? combined >= 10000
+                  ? !f.show ? '****' : combined >= 10000
                     ? `${(combined / 10000).toFixed(1)}萬`
                     : `${(combined / 1000).toFixed(0)}K`
                   : '—'}
@@ -214,7 +220,7 @@ export function DividendCalendar() {
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 rounded border border-dashed border-emerald-300 bg-emerald-50" />
           <Sparkles className="w-2.5 h-2.5 text-teal-400" />
-          <span>預測（依歷史規律推算，非官方公告）</span>
+          <span>預測（依去年同期除息推算；標「已公告」者取自證交所／櫃買中心）</span>
         </div>
       </div>
 
@@ -233,14 +239,14 @@ export function DividendCalendar() {
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-gray-400">{count} 筆</span>
                     <span className="text-sm font-bold text-emerald-700 w-28 text-right">
-                      NT${Math.round(total).toLocaleString()}
+                      NT${f.num(total)}
                     </span>
                   </div>
                 </div>
               ))}
               <div className="border-t border-gray-200 pt-2 flex items-center justify-between">
                 <span className="text-xs font-bold text-gray-600">已確認合計</span>
-                <span className="text-sm font-black text-emerald-700">NT${selectedData.total.toLocaleString()}</span>
+                <span className="text-sm font-black text-emerald-700">NT${f.num(selectedData.total)}</span>
               </div>
             </div>
           )}
@@ -248,19 +254,23 @@ export function DividendCalendar() {
           {selectedData.predictedItems.length > 0 && (
             <div className="border-t border-dashed border-teal-200 pt-3 space-y-2">
               <p className="text-[10px] text-teal-500 font-bold flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> 預測（依前一年同期推算）
+                <Sparkles className="w-3 h-3" /> 預測（以目前持股 × 每股配息估算）
               </p>
-              {selectedData.predictedItems.map(({ symbol, amount }) => (
+              {selectedData.predictedItems.map(({ symbol, amount, exDate, announced }) => (
                 <div key={symbol} className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">{symbol}</span>
+                  <span className="text-gray-500">
+                    {symbol}
+                    <span className="ml-2 text-[11px] text-gray-400 tabular-nums">{Number(exDate.slice(5, 7))}/{Number(exDate.slice(8, 10))} 除息</span>
+                    {announced && <span className="ml-1.5 px-1 py-px rounded text-[9px] font-bold bg-indigo-100 text-indigo-600">已公告</span>}
+                  </span>
                   <span className="font-bold text-teal-600 w-28 text-right">
-                    ≈ NT${amount.toLocaleString()}
+                    ≈ NT${f.num(amount)}
                   </span>
                 </div>
               ))}
               <div className="flex items-center justify-between pt-1">
                 <span className="text-xs font-bold text-teal-600">預測合計</span>
-                <span className="text-sm font-black text-teal-600">≈ NT${selectedData.predicted.toLocaleString()}</span>
+                <span className="text-sm font-black text-teal-600">≈ NT${f.num(selectedData.predicted)}</span>
               </div>
             </div>
           )}

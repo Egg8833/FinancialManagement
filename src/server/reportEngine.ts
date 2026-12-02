@@ -7,7 +7,7 @@ import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, comp
 import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
 import { monthKey } from '../lib/utils';
-import { checkPriceAlert, toTWDRate } from '../lib/stockCalc';
+import { checkPriceAlert, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import type { ReportPayload } from '../lib/mail';
 import { parseFinancialState } from './appStateParse';
 import { isValidSymbol } from '../lib/symbolValidation';
@@ -132,12 +132,8 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
   const stakingBorrowInterest = borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
   const totalLoanMonthlyPayments = fin.loans.reduce((s, l) => s + l.monthlyPayment, 0);
 
-  const totalStockValueTWD = fin.stockItems.reduce((total, item) => {
-    const quote = stockQuotes[item.symbol];
-    if (!quote) return total;
-    const value = quote.price * item.shares;
-    return total + (quote.currency === 'USD' ? value * fin.usdToTwd : value);
-  }, 0);
+  // 與首頁同一套:查不到報價的部位以成本計
+  const totalStockValueTWD = calcTotalStockValueTWD(fin.stockItems, stockQuotes, fin.usdToTwd);
 
   const combinedAssets = buildCombinedAssets(fin.assets, totalStockValueTWD, stakingEarnTotal);
   const combinedLiabilities = buildCombinedLiabilities(fin.liabilities, borrowItems, fin.loans);

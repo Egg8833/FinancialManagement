@@ -84,7 +84,7 @@ export function SnapshotTable({
                       {showValues ? `NT$${snap.netWorth.toLocaleString()}` : '●●●●●'}
                     </td>
                     <td className={`px-4 py-2 text-right font-mono hidden sm:table-cell ${
-                      delta === null || delta === 0 ? 'text-gray-400' : delta > 0 ? 'text-emerald-600' : 'text-rose-600'
+                      delta === null || delta === 0 ? 'text-gray-400' : delta > 0 ? 'text-rose-600' : 'text-emerald-600'
                     }`}>
                       {delta === null ? '—' : delta === 0 ? '±0' : `${delta > 0 ? '▲' : '▼'}${showValues ? ` ${Math.abs(Math.round(delta)).toLocaleString()}` : ''}`}
                     </td>

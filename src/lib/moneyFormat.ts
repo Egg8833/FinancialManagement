@@ -1,0 +1,36 @@
+/**
+ * 全站金額 / 股數格式化。隱藏金額(showValues = false)時一律顯示遮罩,
+ * 新增畫面請用這裡的函式(或 useMoneyFormat),不要自己 toLocaleString,才不會漏掉隱藏。
+ * 百分比、每股價格不屬於個人資產數字,不遮罩。
+ */
+export const MASK = '****';
+
+export type MoneyFormat = {
+  show: boolean;
+  /** 整數金額(四捨五入、千分位),不帶幣別 */
+  num: (n: number) => string;
+  /** 帶幣別:NT$1,234 / $1,234 */
+  money: (n: number, currency?: 'TWD' | 'USD' | string) => string;
+  /** 帶正負號:+1,234 / −1,234 */
+  signed: (n: number) => string;
+  /** 以「萬」為單位(窄欄用) */
+  wan: (n: number, digits?: number) => string;
+  /** 股數(可能有小數,美股零股) */
+  qty: (n: number) => string;
+};
+
+const int = (n: number) => Math.round(n).toLocaleString('en-US');
+
+export function makeMoneyFormat(show: boolean): MoneyFormat {
+  const guard = <A extends unknown[]>(f: (...a: A) => string) => (...a: A) => (show ? f(...a) : MASK);
+  return {
+    show,
+    num: guard((n: number) => int(n)),
+    money: guard((n: number, currency: string = 'TWD') =>
+      `${n < 0 ? '−' : ''}${currency === 'USD' ? '$' : 'NT$'}${int(Math.abs(n))}`),
+    signed: guard((n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${int(Math.abs(n))}`),
+    wan: guard((n: number, digits = 1) =>
+      `${(n / 10_000).toLocaleString('en-US', { maximumFractionDigits: digits })}萬`),
+    qty: guard((n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 })),
+  };
+}

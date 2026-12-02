@@ -1,12 +1,8 @@
 import { NextResponse } from 'next/server';
-import YahooFinance from 'yahoo-finance2';
 import { createTtlCache } from '../../../lib/ttlCache';
 import { isValidSymbol, DATE_RE } from '../../../lib/symbolValidation';
 import { guardMarketRequest } from '../../../server/marketGuard';
-
-const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
-
-type DividendEntry = { date: string; dividendPerShare: number };
+import { fetchDividendHistory, type DividendEntry } from '../../../server/dividendHistory';
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const cache = createTtlCache<DividendEntry[]>({ maxEntries: 300, ttlMs: CACHE_TTL_MS });
@@ -37,18 +33,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const history = await yf.historical(symbol, {
-      period1: from,
-      events: 'dividends',
-    });
-
-    const dividends: DividendEntry[] = (history as Array<{ date: Date | string; dividends?: number }>)
-      .filter(h => typeof h.dividends === 'number' && h.dividends > 0)
-      .map(h => ({
-        date: (h.date instanceof Date ? h.date : new Date(h.date)).toISOString().split('T')[0],
-        dividendPerShare: h.dividends as number,
-      }));
-
+    const dividends = await fetchDividendHistory(symbol, from);
     cache.set(cacheKey, dividends);
     return NextResponse.json(dividends);
   } catch (error: unknown) {

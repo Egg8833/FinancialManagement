@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
-import YahooFinance from 'yahoo-finance2';
+import { yf } from '../../../server/yahoo';
 import { createTtlCache } from '../../../lib/ttlCache';
 import { isValidSymbol, DATE_RE } from '../../../lib/symbolValidation';
 import { guardMarketRequest } from '../../../server/marketGuard';
 import { toHistoryPoints } from '../../../lib/historyUtils';
 
-const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 const CACHE_TTL_MS = 5 * 60_000;
 const historyCache = createTtlCache<unknown>({ maxEntries: 300, ttlMs: CACHE_TTL_MS });

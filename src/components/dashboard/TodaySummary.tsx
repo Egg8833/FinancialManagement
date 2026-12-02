@@ -33,9 +33,10 @@ function Tile({ href, icon, label, children, tone = 'neutral' }: {
   href: string; icon: React.ReactNode; label: string; children: React.ReactNode;
   tone?: 'up' | 'down' | 'warn' | 'neutral';
 }) {
+  // 台股慣例:漲紅跌綠
   const ring = {
-    up: 'hover:border-emerald-300',
-    down: 'hover:border-rose-300',
+    up: 'hover:border-rose-300',
+    down: 'hover:border-emerald-300',
     warn: 'hover:border-amber-300',
     neutral: 'hover:border-indigo-300',
   }[tone];
@@ -99,11 +100,12 @@ export function TodaySummary() {
           tone={!nw ? 'neutral' : nw.delta >= 0 ? 'up' : 'down'}
           label={nw ? `淨資產（比 ${shortDate(nw.baseDate)}）` : '淨資產變化'}
           icon={nw && nw.delta < 0
-            ? <TrendingDown className="w-5 h-5 text-rose-500" />
-            : <TrendingUp className="w-5 h-5 text-emerald-500" />}
+            ? <TrendingDown className="w-5 h-5 text-emerald-500" />
+            : <TrendingUp className="w-5 h-5 text-rose-500" />}
         >
           {nw ? (
-            <p className={`text-lg font-bold tabular-nums ${nw.delta > 0 ? 'text-emerald-600' : nw.delta < 0 ? 'text-rose-600' : 'text-gray-900'}`}>
+            // 台股慣例:漲紅跌綠
+            <p className={`text-lg font-bold tabular-nums ${nw.delta > 0 ? 'text-rose-600' : nw.delta < 0 ? 'text-emerald-600' : 'text-gray-900'}`}>
               {signed(nw.delta, showValues)}
             </p>
           ) : (
@@ -113,7 +115,7 @@ export function TodaySummary() {
 
         <Tile
           href="/stocks"
-          tone={!day ? 'neutral' : day.amount >= 0 ? 'down' : 'up'}
+          tone={!day ? 'neutral' : day.amount >= 0 ? 'up' : 'down'}
           label="持股今日損益"
           icon={<LineChart className="w-5 h-5 text-indigo-500" />}
         >

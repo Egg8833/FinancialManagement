@@ -3,6 +3,7 @@ import type { StockItem, StockQuote } from '../types';
 import {
   isUSDPosition, positionTWD, estimateFee, estimateSellTax, estimateSell, splitForSell,
   realizedProfit, applyBuy, weightedHoldingDays, annualize, cashDividendsBySymbolTWD,
+  sharesHeldOn, buildAutoDividendRecords, earliestBuyDate,
   allocateDividends, checkPriceAlert, formatQty, marketOpenStatus, toCSV,
 } from './stockCalc';
 
@@ -147,5 +148,59 @@ describe('顯示 / 時間 / CSV', () => {
   });
   it('CSV 跳脫逗號與引號', () => {
     expect(toCSV([['a,b', 'c"d', 1]])).toBe('"a,b","c""d",1');
+  });
+});
+
+describe('股利:除息日持股換算', () => {
+  const t = (date: string, shares: number) => ({ id: date, date, shares, price: 1, fee: 0 });
+
+  it('除息日前買進才有權領息(當天買不算)', () => {
+    const p = { symbol: '0056.TW', shares: 1000, purchaseDate: '2024-03-01' };
+    expect(sharesHeldOn(p, '2024-03-02')).toBe(1000);
+    expect(sharesHeldOn(p, '2024-03-01')).toBe(0);
+  });
+
+  it('依買入紀錄累計除息日當時的股數', () => {
+    const p = { symbol: '0056.TW', shares: 3000, purchaseDate: '2024-01-01', trades: [t('2024-01-01', 1000), t('2024-06-01', 2000)] };
+    expect(sharesHeldOn(p, '2024-04-18')).toBe(1000);
+    expect(sharesHeldOn(p, '2024-07-16')).toBe(3000);
+  });
+
+  it('已賣出部位:除息日當天或之後賣出仍領息', () => {
+    const p = { symbol: '0056.TW', shares: 1000, purchaseDate: '2024-01-01', removedDate: '2024-07-16T04:00:00.000Z' };
+    expect(sharesHeldOn(p, '2024-07-16')).toBe(1000);
+    expect(sharesHeldOn(p, '2024-10-16')).toBe(0);
+  });
+
+  it('無日期資訊時不計', () => {
+    expect(sharesHeldOn({ symbol: 'X', shares: 100 }, '2024-01-01')).toBe(0);
+  });
+
+  it('部分賣出後依比例分攤,合計等於實際持股', () => {
+    const trades = [t('2024-01-01', 1000), t('2024-06-01', 1000)];
+    const remain = { symbol: 'A', shares: 1000, trades };
+    const sold = { symbol: 'A', shares: 1000, trades, removedDate: '2024-12-01T04:00:00.000Z' };
+    const held = (d: string) => sharesHeldOn(remain, d) + sharesHeldOn(sold, d);
+    expect(held('2024-03-01')).toBe(1000);
+    expect(held('2024-07-01')).toBe(2000);
+    expect(held('2025-01-10')).toBe(1000);
+  });
+
+  it('同代號多個證券戶合併成一筆,不重複也不漏算', () => {
+    const recs = buildAutoDividendRecords('0056.TW', [
+      { date: '2024-01-17', dividendPerShare: 0.7 },
+      { date: '2024-04-18', dividendPerShare: 0.79 },
+    ], [
+      { symbol: '0056.TW', shares: 1000, purchaseDate: '2023-12-01' },
+      { symbol: '0056.TW', shares: 500, purchaseDate: '2024-02-01' },
+      { symbol: '2330.TW', shares: 9999, purchaseDate: '2020-01-01' },
+    ], 'TWD');
+    expect(recs.map(r => [r.date, r.shares])).toEqual([['2024-01-17', 1000], ['2024-04-18', 1500]]);
+    expect(recs[0]).toMatchObject({ id: 'auto-0056.TW-2024-01-17', source: 'auto', type: 'cash', currency: 'TWD' });
+  });
+
+  it('最早買入日取 purchaseDate 與紀錄中最早者', () => {
+    expect(earliestBuyDate({ symbol: 'A', shares: 1, purchaseDate: '2024-05-01', trades: [t('2024-02-01', 1)] })).toBe('2024-02-01');
+    expect(earliestBuyDate({ symbol: 'A', shares: 1 })).toBeNull();
   });
 });

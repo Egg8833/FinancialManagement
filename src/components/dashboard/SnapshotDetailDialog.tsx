@@ -10,19 +10,14 @@ import type { AssetSnapshot } from '../../types';
 import { diffCategories, diffLines, previousSnapshot, type DiffRow } from '../../lib/snapshotDetail';
 
 /**
- * 顏色語意(與全站一致):
- *  good-up  — 資產、淨資產:增加為綠
- *  stock    — 股票:台股慣例漲紅跌綠
- *  bad-up   — 負債、支出:增加為紅
+ * 顏色語意(與全站一致):一律採台股慣例「漲紅跌綠」,只看數值方向。
+ * Tone 仍保留,標示各區塊性質(資產 / 股票 / 負債、支出)。
  */
 type Tone = 'good-up' | 'stock' | 'bad-up';
 
-function deltaClass(delta: number, tone: Tone) {
+function deltaClass(delta: number, _tone: Tone) {
   if (delta === 0) return 'text-gray-400';
-  const up = delta > 0;
-  if (tone === 'stock') return up ? 'text-rose-600' : 'text-emerald-600';
-  if (tone === 'bad-up') return up ? 'text-rose-600' : 'text-emerald-600';
-  return up ? 'text-emerald-600' : 'text-rose-600';
+  return delta > 0 ? 'text-rose-600' : 'text-emerald-600';
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];

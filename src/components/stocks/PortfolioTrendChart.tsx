@@ -6,6 +6,8 @@ import {
 } from 'recharts';
 import type { StockItem } from '../../types';
 import { localDateStr } from '../../lib/dateUtils';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { isUSDPosition } from '../../lib/stockCalc';
 
 type TimeRange = '1W' | '1M' | '3M' | '6M' | '1Y';
 
@@ -21,6 +23,7 @@ type DailyBar = { date: string; close: number };
 type ChartPoint = { date: string; value: number };
 
 export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: StockItem[]; usdToTwd: number }) {
+  const f = useMoneyFormat();
   const [range, setRange] = useState<TimeRange>('1M');
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
   const [loading, setLoading] = useState(false);
@@ -87,7 +90,7 @@ export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: Stoc
               }
             }
             if (price === undefined) continue;
-            const isUSD = !item.symbol.endsWith('.TW') && !item.symbol.endsWith('.TWO');
+            const isUSD = isUSDPosition(item.symbol);
             total += price * item.shares * (isUSD ? usdToTwd : 1);
           }
           return { date, value: Math.round(total) };
@@ -121,7 +124,7 @@ export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: Stoc
     return `${dt.getFullYear()}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
   };
 
-  const formatYTick = (v: number) => `${(v / 10000).toFixed(0)}萬`;
+  const formatYTick = (v: number) => f.wan(v, 0);
 
   return (
     <div className="bg-white rounded-2xl shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100 mt-6 overflow-hidden">
@@ -133,7 +136,7 @@ export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: Stoc
           </div>
           {changeInfo && (
             <p className={`text-sm font-medium mt-0.5 ${isPositive ? 'text-rose-500' : 'text-emerald-500'}`}>
-              {isPositive ? '+' : ''}{Math.round(changeInfo.value).toLocaleString()} TWD
+              {f.signed(changeInfo.value)} TWD
               <span className="ml-1 opacity-75">({isPositive ? '+' : ''}{changeInfo.pct.toFixed(2)}%)</span>
             </p>
           )}
@@ -193,7 +196,7 @@ export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: Stoc
                 width={55}
               />
               <Tooltip
-                formatter={(v) => [`NT${Math.round(Number(v)).toLocaleString()}`, '投資組合市值']}
+                formatter={(v) => [`NT$${f.num(Number(v))}`, '投資組合市值']}
                 labelFormatter={(label) => String(label)}
                 contentStyle={{
                   borderRadius: '8px',
