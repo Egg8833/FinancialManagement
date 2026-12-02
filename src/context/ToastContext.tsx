@@ -1,18 +1,32 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import { CheckCircle, XCircle, Info, X } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info';
+
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+interface ToastOptions {
+  action?: ToastAction;
+  /** 顯示毫秒數,預設 3000;帶 action 時預設 6000 */
+  duration?: number;
+}
 
 interface Toast {
   id: number;
   message: string;
   type: ToastType;
+  action?: ToastAction;
 }
 
 interface ToastContextType {
-  toast: (message: string, type?: ToastType) => void;
+  toast: (message: string, type?: ToastType, options?: ToastOptions) => void;
+  /** 「已刪除・復原」:按下復原會執行 onUndo */
+  undoToast: (message: string, onUndo: () => void) => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
@@ -44,17 +58,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  const toast = useCallback((message: string, type: ToastType = 'success') => {
+  const toast = useCallback((message: string, type: ToastType = 'success', options?: ToastOptions) => {
     const id = ++_id;
-    setToasts(prev => [...prev, { id, message, type }]);
-    setTimeout(() => dismiss(id), 3000);
+    setToasts(prev => [...prev, { id, message, type, action: options?.action }]);
+    setTimeout(() => dismiss(id), options?.duration ?? (options?.action ? 6000 : 3000));
   }, [dismiss]);
 
+  const undoToast = useCallback((message: string, onUndo: () => void) => {
+    toast(message, 'info', { action: { label: '復原', onClick: onUndo } });
+  }, [toast]);
+
+  const value = useMemo(() => ({ toast, undoToast }), [toast, undoToast]);
+
   return (
-    <ToastContext.Provider value={{ toast }}>
+    <ToastContext.Provider value={value}>
       {children}
       {/* Toast 容器 */}
-      <div className="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none">
+      <div className="fixed bottom-20 md:bottom-5 right-4 md:right-5 left-4 md:left-auto z-[100] items-end flex flex-col gap-2 pointer-events-none">
         {toasts.map(t => (
           <div
             key={t.id}
@@ -62,6 +82,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {ICONS[t.type]}
             <span className="flex-1">{t.message}</span>
+            {t.action && (
+              <button
+                onClick={() => { t.action!.onClick(); dismiss(t.id); }}
+                className="shrink-0 px-2 py-0.5 -my-0.5 rounded-md text-indigo-600 font-semibold hover:bg-indigo-50 transition-colors"
+              >
+                {t.action.label}
+              </button>
+            )}
             <button
               onClick={() => dismiss(t.id)}
               className="text-gray-300 hover:text-gray-500 transition-colors"

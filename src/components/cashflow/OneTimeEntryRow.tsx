@@ -1,8 +1,7 @@
 "use client";
-import { useState, memo } from 'react';
+import { memo } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { AnnualEntry, AnnualEntryCategory } from '../../types';
-import { ConfirmDialog } from '../ConfirmDialog';
 
 const INCOME_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [
   { key: 'other_income', label: '其他收入' },
@@ -24,7 +23,6 @@ interface Props {
 }
 
 export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete, showValues }: Props) {
-  const [confirm, setConfirm] = useState(false);
   const catLabel = [
     ...INCOME_ENTRY_CATS,
     ...EXPENSE_ENTRY_CATS,
@@ -44,20 +42,13 @@ export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete, 
         </span>
         <div className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <button
-            onClick={() => setConfirm(true)}
+            onClick={onDelete}
             className="p-1.5 rounded text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
-      {confirm && (
-        <ConfirmDialog
-          message={`確定要刪除「${entry.name}」嗎？`}
-          onConfirm={onDelete}
-          onCancel={() => setConfirm(false)}
-        />
-      )}
     </div>
   );
 });

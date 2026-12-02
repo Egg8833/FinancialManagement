@@ -5,7 +5,7 @@ import { Plus, RotateCcw, ArrowUpDown } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import type { StockItem, SoldStockItem } from '../../types';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { removeById, restoreInto } from '../../lib/undo';
 import { useToast } from '../../context/ToastContext';
 import dynamic from 'next/dynamic';
 import { StockRow } from '../../components/stocks/StockRow';
@@ -71,8 +71,7 @@ export default function StocksPage() {
     stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords,
     soldStocks, setSoldStocks,
   } = useStockContext();
-  const { toast } = useToast();
-  const [deleteTarget, setDeleteTarget] = useState<{ label: string; action: () => void } | null>(null);
+  const { toast, undoToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'holdings' | 'performance' | 'history'>('holdings');
@@ -137,26 +136,24 @@ export default function StocksPage() {
     setIsAdding(false);
   }, [setStockItems]);
 
+  // 刪除 = 移到「歷史持有」;可在 toast 按「復原」放回原位置
   const handleDelete = useCallback((id: string, symbol: string) => {
-    setDeleteTarget({
-      label: symbol,
-      action: () => {
-        const item = latest.current.stockItems.find(i => i.id === id);
-        if (item) {
-          const quote = latest.current.stockQuotes[item.symbol];
-          const sold: SoldStockItem = {
-            ...item,
-            removedDate: new Date().toISOString(),
-            exitPrice: quote?.price,
-            exitCurrency: quote?.currency,
-          };
-          setSoldStocks(prev => [sold, ...prev]);
-        }
-        setStockItems(prev => prev.filter(i => i.id !== id));
-        toast(`已將「${symbol}」移至歷史持有`, 'info');
-      }
+    const { removed: item, index } = removeById(latest.current.stockItems, id);
+    if (!item) return;
+    const quote = latest.current.stockQuotes[item.symbol];
+    const sold: SoldStockItem = {
+      ...item,
+      removedDate: new Date().toISOString(),
+      exitPrice: quote?.price,
+      exitCurrency: quote?.currency,
+    };
+    setSoldStocks(prev => [sold, ...prev]);
+    setStockItems(prev => prev.filter(i => i.id !== id));
+    undoToast(`已將「${symbol}」移至歷史持有`, () => {
+      setSoldStocks(prev => prev.filter(s => !(s.id === item.id && s.removedDate === sold.removedDate)));
+      setStockItems(prev => restoreInto(prev, item, index));
     });
-  }, [setSoldStocks, setStockItems, toast]);
+  }, [setSoldStocks, setStockItems, undoToast]);
 
   // 賣出（可部分）：成本依股數比例分攤，賣出部分寫入歷史持有並記錄稅費
   const handleSell = useCallback((id: string, sell: SellInput) => {
@@ -202,11 +199,12 @@ export default function StocksPage() {
     toast(`已還原「${sold.symbol}」至持倉`, 'success');
   };
 
-  // 永久刪除歷史紀錄
+  // 永久刪除歷史紀錄(可復原)
   const handlePurge = (sold: SoldStockItem) => {
-    setDeleteTarget({
-      label: `${sold.symbol}（歷史紀錄）`,
-      action: () => { setSoldStocks(prev => prev.filter(s => s.id !== sold.id)); toast(`已永久刪除「${sold.symbol}」歷史紀錄`, 'info'); }
+    const index = soldStocks.indexOf(sold);
+    setSoldStocks(prev => prev.filter(s => s !== sold));
+    undoToast(`已刪除「${sold.symbol}」歷史紀錄`, () => {
+      setSoldStocks(prev => (prev.includes(sold) ? prev : [...prev.slice(0, index), sold, ...prev.slice(index)]));
     });
   };
 
@@ -459,14 +457,6 @@ export default function StocksPage() {
         <ErrorBoundary>
           <SoldStocksTable soldStocks={soldStocks} onRestore={handleRestore} onPurge={handlePurge} />
         </ErrorBoundary>
-      )}
-
-      {deleteTarget && (
-        <ConfirmDialog
-          message={`確定要刪除「${deleteTarget.label}」嗎？`}
-          onConfirm={() => { deleteTarget.action(); setDeleteTarget(null); }}
-          onCancel={() => setDeleteTarget(null)}
-        />
       )}
     </>
   );

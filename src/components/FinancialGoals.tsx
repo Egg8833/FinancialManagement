@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import type { AssetCategory } from '../types';
 import { resolveCurrentAmount, getLinkedItemIds } from '../lib/goalUtils';
 import { formatCurrency } from '../lib/utils';
+import { removeById, restoreInto } from '../lib/undo';
 import { GOAL_TEMPLATES, type GoalTemplate } from '../lib/demoData';
 
 const GOAL_ICONS: Record<FinancialGoal['icon'], React.FC<LucideProps>> = {
@@ -283,7 +284,7 @@ export function FinancialGoals() {
   const { assets } = useAssetContext();
   const { totalMonthlyExpense } = usePortfolioSummary();
   const { goals, setGoals } = useGoals();
-  const { toast } = useToast();
+  const { toast, undoToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState('');
@@ -332,8 +333,10 @@ export function FinancialGoals() {
   };
 
   const handleDelete = (id: string) => {
+    const { removed, index } = removeById(goals, id);
+    if (!removed) return;
     setGoals(prev => prev.filter(g => g.id !== id));
-    toast('已刪除目標', 'info');
+    undoToast(`已刪除目標「${removed.name}」`, () => setGoals(prev => restoreInto(prev, removed, index)));
   };
 
   const totalGoalAmount = goals.reduce((s, g) => s + g.targetAmount, 0);
