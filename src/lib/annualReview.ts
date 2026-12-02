@@ -1,8 +1,9 @@
 import type {
-  AnnualEntry, AnnualEntryCategory, AssetSnapshot, CashflowTemplate, DividendRecord,
+  AnnualEntry, AssetSnapshot, CashflowTemplate, DividendRecord,
   MonthRecord, SoldStockItem, StockItem, StockQuote,
 } from '../types';
 import { isUSDPosition, toTWDRate } from './stockCalc';
+import { ONE_TIME_INCOME_CATEGORIES } from './cashflowCalc';
 
 // ─── 淨資產 ──────────────────────────────────────────────────────────────────
 
@@ -68,7 +69,7 @@ export function netWorthForYear(
 
 // ─── 收支 ────────────────────────────────────────────────────────────────────
 
-const INCOME_ENTRY_KEYS = new Set<AnnualEntryCategory>(['other_income', 'bonus', 'dividend']);
+const INCOME_ENTRY_KEYS = ONE_TIME_INCOME_CATEGORIES;
 
 export type CashflowYear = {
   months: number;

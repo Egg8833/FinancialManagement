@@ -1,6 +1,6 @@
 import { z, type ZodType } from 'zod';
 import type {
-  StockItem, StakingItem, LoanItem, CashFlowItem, CashflowTemplate, MonthRecord, DividendRecord,
+  StockItem, StakingItem, LoanItem, CashFlowItem, CashflowTemplate, MonthRecord, DividendRecord, AnnualEntry,
 } from '../types';
 
 /**
@@ -31,6 +31,10 @@ const loanItem = z.looseObject({
   name: str, bank: str, principal: num, interestRate: num, monthlyPayment: num, remainingPeriods: num,
 });
 const cashFlowItem = z.looseObject({ amount: num });
+const annualEntry = z.looseObject({
+  year: num, month: num, amount: num, name: str.catch(''),
+  category: z.enum(['dividend', 'bonus', 'other_income', 'one_time_expense', 'travel', 'medical', 'equipment']),
+});
 const dividendRecord = z.looseObject({
   symbol: str.min(1), date: str, dividendPerShare: num, shares: num,
   currency: z.enum(['TWD', 'USD']), type: z.enum(['cash', 'stock']).optional(),
@@ -78,6 +82,7 @@ export interface FinancialState extends z.infer<typeof scalarsSchema> {
   cashflowTemplate: CashflowTemplate;
   monthlyRecords: Record<string, MonthRecord>;
   dividendRecords: DividendRecord[];
+  annualEntries: AnnualEntry[];
 }
 
 /** 永不丟錯:所有欄位都有合理預設值 */
@@ -89,6 +94,7 @@ export function parseFinancialState(state: Record<string, unknown>): FinancialSt
     cashflowTemplate: parseCashFlowLists(state.cashflowTemplate) ?? { income: [], expense: [] },
     monthlyRecords: parseMonthlyRecords(state.monthlyRecords),
     dividendRecords: lenientArray<DividendRecord>(state.dividendRecords, dividendRecord),
+    annualEntries: lenientArray<AnnualEntry>(state.annualEntries, annualEntry),
     ...scalarsSchema.parse(state),
   };
 }

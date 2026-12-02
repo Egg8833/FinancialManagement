@@ -25,7 +25,8 @@ import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import { getMarket, normalizeCollateralShares } from '../lib/stockUtils';
 import { toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, type DemoPersonaKey } from '../lib/demoData';
-import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
+import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals } from '../lib/cashflowCalc';
+import { withDividendIncome } from '../lib/dividendIncome';
 import { localDateStr } from '../lib/dateUtils';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
@@ -96,11 +97,11 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments,
   } = useLoanContext();
   const {
-    monthlyRecords, currentMonthKey, cashflowTemplate,
+    monthlyRecords, currentMonthKey, cashflowTemplate, annualEntries,
     setCashflowTemplate, setMonthlyRecords, clearCashFlowData,
   } = useCashFlowContext();
   const {
-    stockItems, setStockItems, setDividendRecords, stockQuotes, lastUpdated, clearStockData,
+    stockItems, setStockItems, dividendRecords, setDividendRecords, stockQuotes, lastUpdated, clearStockData,
   } = useStockContext();
   const {
     assets, liabilities, snapshots, assetsLoading: assetsDomainLoading,
@@ -130,14 +131,20 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   }, [stockItems, stockQuotes, usdToTwd]);
 
   // 跨 domain 計算,呼叫 src/lib/cashflowCalc.ts 的共用純函式
+  // 當月一次性收支(含股票頁自動算出的股利收入),與收支頁的本月數字一致
+  const oneTime = useMemo(
+    () => oneTimeTotals(withDividendIncome(annualEntries, dividendRecords, usdToTwd), currentMonthKey),
+    [annualEntries, dividendRecords, usdToTwd, currentMonthKey]
+  );
+
   const totalMonthlyIncome = useMemo(
-    () => computeMonthlyIncome(monthlyRecords[currentMonthKey], cashflowTemplate, stakingEarnIncome),
-    [monthlyRecords, currentMonthKey, cashflowTemplate, stakingEarnIncome]
+    () => computeMonthlyIncome(monthlyRecords[currentMonthKey], cashflowTemplate, stakingEarnIncome) + oneTime.income,
+    [monthlyRecords, currentMonthKey, cashflowTemplate, stakingEarnIncome, oneTime]
   );
 
   const totalMonthlyExpense = useMemo(
-    () => computeMonthlyExpense(monthlyRecords[currentMonthKey], cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments),
-    [monthlyRecords, currentMonthKey, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments]
+    () => computeMonthlyExpense(monthlyRecords[currentMonthKey], cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments) + oneTime.expense,
+    [monthlyRecords, currentMonthKey, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments, oneTime]
   );
 
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;

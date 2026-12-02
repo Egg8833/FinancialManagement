@@ -4,7 +4,8 @@ import { assets, liabilities, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
 import { getQuotes } from '../lib/quoteService';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
-import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
+import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals } from '../lib/cashflowCalc';
+import { withDividendIncome } from '../lib/dividendIncome';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
 import { monthKey } from '../lib/utils';
 import { checkPriceAlert, isUSDPosition, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
@@ -16,7 +17,7 @@ import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
-  CashflowTemplate, MonthRecord, StockQuote, DividendRecord,
+  CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry,
 } from '../types';
 
 const assetsStore = createEntityStore(assets);
@@ -36,6 +37,7 @@ interface UserFinancialData {
   lastReportSent: string;
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
   dividendRecords: DividendRecord[];
+  annualEntries: AnnualEntry[];
   dividendReminder: boolean;
   dividendReminderSent: string[];
   priceAlertEmail: boolean;
@@ -159,8 +161,10 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
   const netWorth = totalAssets - totalLiabilities;
 
   const monthRecord = fin.monthlyRecords[monthKeyStr];
-  const totalMonthlyIncome = computeMonthlyIncome(monthRecord, fin.cashflowTemplate, stakingEarnIncome);
-  const totalMonthlyExpense = computeMonthlyExpense(monthRecord, fin.cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments);
+  // 當月一次性收支(含自動股利收入),與前端首頁、收支頁一致
+  const oneTime = oneTimeTotals(withDividendIncome(fin.annualEntries, fin.dividendRecords, fin.usdToTwd), monthKeyStr);
+  const totalMonthlyIncome = computeMonthlyIncome(monthRecord, fin.cashflowTemplate, stakingEarnIncome) + oneTime.income;
+  const totalMonthlyExpense = computeMonthlyExpense(monthRecord, fin.cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments) + oneTime.expense;
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
 
   return {
