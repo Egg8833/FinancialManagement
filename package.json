@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node scripts/vitest.mjs run",
-    "test:watch": "node scripts/vitest.mjs"
+    "test:watch": "node scripts/vitest.mjs",
+    "skills:link": "node scripts/link-skills.mjs"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",

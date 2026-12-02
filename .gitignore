@@ -28,3 +28,6 @@ tsconfig.tsbuildinfo
 
 # Claude Code 本機設定(個人權限/路徑,不應提交)
 .claude/settings.local.json
+
+# Claude Code 專案 skills:以 .agents/skills 為唯一來源,本機以 junction 連結(npm run skills:link)
+.claude/skills/
