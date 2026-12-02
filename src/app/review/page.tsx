@@ -23,6 +23,7 @@ import {
 } from '../../lib/annualReview';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { downloadShareImage, type ShareImageInput } from '../../components/review/shareImage';
+import { StatCard, Section } from '../../components/review/ReviewParts';
 
 const ReviewNetWorthChart = dynamic(
   () => import('../../components/review/ReviewNetWorthChart').then(m => ({ default: m.ReviewNetWorthChart })),
@@ -43,29 +44,6 @@ async function fetchClose(symbol: string, from: string, to: string, pick: 'first
   } catch {
     return null;
   }
-}
-
-function StatCard({ icon, label, value, sub, tone = 'neutral' }: {
-  icon: React.ReactNode; label: string; value: string; sub?: React.ReactNode;
-  tone?: 'good' | 'bad' | 'neutral';
-}) {
-  const color = tone === 'good' ? 'text-emerald-600' : tone === 'bad' ? 'text-rose-600' : 'text-gray-900';
-  return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm break-inside-avoid">
-      <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">{icon}{label}</div>
-      <p className={`mt-2 text-2xl font-bold tabular-nums ${color}`}>{value}</p>
-      {sub && <div className="mt-1 text-xs text-gray-500">{sub}</div>}
-    </div>
-  );
-}
-
-function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm break-inside-avoid">
-      <h2 className="flex items-center gap-2 font-bold text-gray-900 mb-3">{icon}{title}</h2>
-      {children}
-    </section>
-  );
 }
 
 export default function AnnualReviewPage() {

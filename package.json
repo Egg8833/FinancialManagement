@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
-    "skills:link": "node scripts/link-skills.mjs"
+    "skills:link": "node scripts/link-skills.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
@@ -37,10 +38,12 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "babel-plugin-react-compiler": "^1.0.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",

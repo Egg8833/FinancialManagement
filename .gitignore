@@ -35,3 +35,7 @@ tsconfig.tsbuildinfo
 
 # Next.js 16 會依 dev/build 自動產生並改寫,不需提交
 next-env.d.ts
+
+# Playwright 輸出
+test-results/
+playwright-report/
