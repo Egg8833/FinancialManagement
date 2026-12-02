@@ -19,7 +19,7 @@ import { resetGuideStorage } from '../../lib/onboardingKeys';
 import { isDemoAssets } from '../../lib/demoData';
 
 export default function SettingsPage() {
-  const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, netWorthGoal, setNetWorthGoal, setLastExportDate, reportSchedule, setReportSchedule, lastReportSent, setOnboardingDone } = useSettingsContext();
+  const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, netWorthGoal, setNetWorthGoal, setLastExportDate, reportSchedule, setReportSchedule, lastReportSent, setOnboardingDone, dividendReminder, setDividendReminder } = useSettingsContext();
   const { stockItems, setStockItems } = useStockContext();
   const { stakingItems, setStakingItems, loans, setLoans, borrowingLimits, setBorrowingLimits } = useLoanContext();
   const { monthlyRecords, setMonthlyRecords, cashflowTemplate, setCashflowTemplate, annualEntries, setAnnualEntries, customCategories, setCustomCategories } = useCashFlowContext();
@@ -398,10 +398,26 @@ export default function SettingsPage() {
                 上次寄送時間：{new Date(lastReportSent).toLocaleString('zh-TW')}
               </div>
             )}
-            {reportSchedule !== 'none' && !userEmail && (
+            <div className="pt-4 border-t border-gray-100">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={dividendReminder}
+                  onChange={e => setDividendReminder(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-indigo-600"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-gray-700">除息前 Email 提醒</span>
+                  <span className="block text-xs text-gray-400 mt-0.5">
+                    持股將在 3 天內除息時寄信通知（每次除息只寄一次），內容含預計可領金額。需登入雲端同步。
+                  </span>
+                </span>
+              </label>
+            </div>
+            {(reportSchedule !== 'none' || dividendReminder) && !userEmail && (
               <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded-xl text-sm text-amber-700">
                 <span>⚠️</span>
-                <span>請先在上方設定個人信箱，否則自動報表無法寄出。</span>
+                <span>請先在上方設定個人信箱，否則自動報表與除息提醒無法寄出。</span>
               </div>
             )}
           </div>

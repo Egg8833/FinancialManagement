@@ -1,3 +1,6 @@
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { MASK } from '../../lib/moneyFormat';
+
 export function SliderInput({ label, value, onChange, min, max, step, format }: {
   label: string; value: number; onChange: (v: number) => void;
   min: number; max: number; step: number; format: (v: number) => string;
@@ -41,6 +44,12 @@ export function NumberInput({ label, value, onChange, prefix }: {
       </div>
     </div>
   );
+}
+
+/** 依隱藏金額開關的 formatTWD(圖表座標、提示框等沒有 formatAmount 可用的地方) */
+export function useFormatTWD(): (v: number) => string {
+  const f = useMoneyFormat();
+  return (v: number) => (f.show ? formatTWD(v) : MASK);
 }
 
 export function formatTWD(v: number): string {

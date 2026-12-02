@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf } from './pledgeCalc';
 import { INVESTMENT_DISCLAIMER, QUOTE_SOURCE_NOTICE } from './siteInfo';
 import { dateStrInTimeZone } from './dateUtils';
+import type { DividendOutlook, DividendOutlookItem } from './dividendOutlook';
 
 let _transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
@@ -162,6 +163,8 @@ export type ReportPayload = {
   stakingItems: ReportStakingItem[];
   stockItems: ReportStockItem[];
   pledgeRatioData?: ReportPledgeRatio[];
+  /** 股利概況(排程有查到除息資料時才有) */
+  dividends?: DividendOutlook;
   usdToTwd: number;
   generatedAt: string;
 };
@@ -353,6 +356,45 @@ export function generateAssetReportHtml(data: ReportPayload): string {
   </div>
   ` : ''}
 
+  <!-- ── 股利 ── -->
+  ${data.dividends && (data.dividends.received.length > 0 || data.dividends.upcoming.length > 0) ? `
+  <div style="padding:20px 28px 0;">
+    <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">💰 股利</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;">
+      <tr>
+        <td style="padding:10px 14px;background:#f0fdf4;border-radius:8px;vertical-align:top;width:50%;">
+          <div style="font-size:11px;color:#6b7280;">本月已除息（${data.dividends.received.length} 筆）</div>
+          <div style="font-size:16px;font-weight:700;color:#059669;">${fmt(Math.round(data.dividends.receivedTotal))}</div>
+        </td>
+        <td style="width:8px;"></td>
+        <td style="padding:10px 14px;background:#eef2ff;border-radius:8px;vertical-align:top;width:50%;">
+          <div style="font-size:11px;color:#6b7280;">未來 30 天預計（${data.dividends.upcoming.length} 筆）</div>
+          <div style="font-size:16px;font-weight:700;color:#4f46e5;">≈ ${fmt(Math.round(data.dividends.upcomingTotal))}</div>
+        </td>
+      </tr>
+    </table>
+    ${data.dividends.upcoming.length > 0 ? `
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <tr style="background:#f9fafb;">
+        <th style="padding:8px 10px;text-align:left;color:#6b7280;font-weight:600;">除息日</th>
+        <th style="padding:8px 10px;text-align:left;color:#6b7280;font-weight:600;">標的</th>
+        <th style="padding:8px 10px;text-align:right;color:#6b7280;font-weight:600;">每股</th>
+        <th style="padding:8px 10px;text-align:right;color:#6b7280;font-weight:600;">預計金額</th>
+      </tr>
+      ${data.dividends.upcoming.map(d => `
+        <tr>
+          <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">${esc(d.exDate)}${d.announced ? '' : ' <span style="color:#9ca3af;">(預估)</span>'}</td>
+          <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">${esc(d.name ?? d.symbol)} <span style="color:#9ca3af;">${esc(d.symbol)}</span></td>
+          <td style="padding:6px 10px;text-align:right;border-bottom:1px solid #f3f4f6;">${d.dividendPerShare ?? '未公告'}</td>
+          <td style="padding:6px 10px;text-align:right;border-bottom:1px solid #f3f4f6;font-weight:600;">${d.amountTWD !== null ? fmt(Math.round(d.amountTWD)) : '—'}</td>
+        </tr>
+      `).join('')}
+    </table>
+    <p style="font-size:11px;color:#9ca3af;margin:6px 0 0;">日期為除息日，台股通常約一個月後入帳；預估依去年同期除息推算。</p>
+    ` : ''}
+  </div>
+  ` : ''}
+
   <!-- ── 質押維持率 ── -->
   ${data.pledgeRatioData && data.pledgeRatioData.length > 0 ? `
   <div style="padding:20px 28px 0;">
@@ -472,6 +514,56 @@ export function buildPledgeAlertHtml(data: {
   <div style="padding:16px 28px;border-top:1px solid #e5e7eb;">
     <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由資產羅盤自動產生 · ${dateStr}</p>
     <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">本提醒僅供參考，可能因報價延遲或系統問題而延遲或未送達，請以券商正式通知為準。${esc(QUOTE_SOURCE_NOTICE)}</p>
+  </div>
+</div>
+</body>
+</html>`;
+}
+
+/** 除息前提醒信 */
+export function dividendReminderSubject(items: DividendOutlookItem[]): string {
+  const first = items[0];
+  const name = first.name ?? first.symbol;
+  return items.length === 1
+    ? `[除息提醒] ${name} ${first.exDate} 除息`
+    : `[除息提醒] ${name} 等 ${items.length} 檔即將除息`;
+}
+
+export function buildDividendReminderHtml(items: DividendOutlookItem[]): string {
+  const fmt = (n: number) => `NT$ ${Math.round(n).toLocaleString('en-US')}`;
+  const dateStr = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const total = items.reduce((s, d) => s + (d.amountTWD ?? 0), 0);
+  const rows = items.map(d => `
+    <tr>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${esc(d.exDate)}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${esc(d.name ?? d.symbol)} <span style="color:#9ca3af;">${esc(d.symbol)}</span>${d.announced ? '' : ' <span style="color:#9ca3af;">(預估)</span>'}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;">${d.dividendPerShare ?? '未公告'}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;color:#059669;">${d.amountTWD !== null ? fmt(d.amountTWD) : '—'}</td>
+    </tr>`).join('');
+  return `<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;">
+<div style="max-width:600px;margin:20px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+  <div style="background:#ecfdf5;border-bottom:3px solid #a7f3d0;padding:24px 28px;">
+    <div style="font-size:20px;font-weight:700;color:#047857;">💰 即將除息提醒</div>
+    <p style="margin:6px 0 0;font-size:13px;color:#6b7280;">${dateStr}</p>
+  </div>
+  <div style="padding:24px 28px;">
+    <p style="font-size:14px;color:#374151;margin:0 0 16px;">以下持股將在近日除息，預計可領約 <strong style="color:#047857;">${fmt(total)}</strong>（以目前持股估算）。除息日前一個交易日收盤仍持有才有權領息。</p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr style="background:#f9fafb;">
+        <th style="padding:8px 6px;text-align:left;color:#6b7280;font-weight:600;">除息日</th>
+        <th style="padding:8px 6px;text-align:left;color:#6b7280;font-weight:600;">標的</th>
+        <th style="padding:8px 6px;text-align:right;color:#6b7280;font-weight:600;">每股</th>
+        <th style="padding:8px 6px;text-align:right;color:#6b7280;font-weight:600;">預計金額</th>
+      </tr>
+      ${rows}
+    </table>
+  </div>
+  <div style="padding:16px 28px;border-top:1px solid #e5e7eb;">
+    <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由資產羅盤自動產生 · 可在「設定」關閉除息提醒</p>
+    <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">除息資料取自證交所／櫃買中心／Yahoo Finance，「預估」為依去年同期推算，實際以公司公告為準。</p>
   </div>
 </div>
 </body>

@@ -6,6 +6,7 @@ import { computeUserReport } from '../../../../server/reportEngine';
 import { sendEmail } from '../../../../lib/mail';
 import { handleSendReport } from '../../../../server/sendReport';
 import { RATE_LIMITS, hitRateLimit } from '../../../../server/rateLimit';
+import { getUpcomingDividendData } from '../../../../server/upcomingDividendSource';
 
 export const POST = () => handleSendReport({
   getSessionUser: async () => {
@@ -14,6 +15,7 @@ export const POST = () => handleSendReport({
   },
   getDb,
   computeUserReport,
+  getUpcomingDividendData,
   sendEmail,
   smtpConfigured: () => !!(process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER),
   consumeSendQuota: async (userId) => {

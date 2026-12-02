@@ -32,3 +32,6 @@ tsconfig.tsbuildinfo
 
 # Claude Code 專案 skills:以 .agents/skills 為唯一來源,本機以 junction 連結(npm run skills:link)
 .claude/skills/
+
+# Next.js 16 會依 dev/build 自動產生並改寫,不需提交
+next-env.d.ts

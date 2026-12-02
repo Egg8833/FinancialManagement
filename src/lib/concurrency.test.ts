@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { forEachWithConcurrency } from './concurrency';
+import { forEachWithConcurrency, mapWithConcurrency } from './concurrency';
 
 describe('forEachWithConcurrency', () => {
   it('同時執行數不超過上限,且每個項目都處理到', async () => {
@@ -41,5 +41,19 @@ describe('forEachWithConcurrency shouldStop', () => {
   it('未設定 shouldStop 時全部處理,notStarted 為 0', async () => {
     const r = await forEachWithConcurrency([1, 2, 3], 2, async () => {});
     expect(r.notStarted).toBe(0);
+  });
+});
+
+describe('mapWithConcurrency', () => {
+  it('保持順序且不超過並行上限', async () => {
+    let running = 0, peak = 0;
+    const out = await mapWithConcurrency([5, 1, 3, 2], 2, async n => {
+      running++; peak = Math.max(peak, running);
+      await new Promise(r => setTimeout(r, n));
+      running--;
+      return n * 10;
+    });
+    expect(out).toEqual([50, 10, 30, 20]);
+    expect(peak).toBe(2);
   });
 });

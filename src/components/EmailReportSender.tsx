@@ -8,6 +8,7 @@ import { useAssetContext } from '../context/AssetContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 /**
  * 手動寄送資產報表:僅限登入使用者,收件人固定為登入帳號的 Email,
@@ -15,6 +16,7 @@ import { localDateStr } from '../lib/dateUtils';
  */
 export function EmailReportSender() {
   const { setLastReportSent } = useSettingsContext();
+  const f = useMoneyFormat();
   const { totalAssets, totalLiabilities } = useAssetContext();
   const { assetsLoading, monthlyNetCashFlow, netWorth } = usePortfolioSummary();
   const { toast } = useToast();
@@ -118,20 +120,20 @@ export function EmailReportSender() {
             <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">報表預覽摘要</div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">淨資產</span>
-              <span className="font-bold text-indigo-600">NT$ {netWorth.toLocaleString()}</span>
+              <span className="font-bold text-indigo-600">NT$ {f.num(netWorth)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">總資產</span>
-              <span className="font-semibold text-emerald-600">NT$ {totalAssets.toLocaleString()}</span>
+              <span className="font-semibold text-emerald-600">NT$ {f.num(totalAssets)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">總負債</span>
-              <span className="font-semibold text-rose-600">NT$ {totalLiabilities.toLocaleString()}</span>
+              <span className="font-semibold text-rose-600">NT$ {f.num(totalLiabilities)}</span>
             </div>
             <div className="flex justify-between text-sm border-t border-gray-200 pt-2 mt-2">
               <span className="text-gray-600">月淨現金流</span>
               <span className={`font-semibold ${monthlyNetCashFlow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                NT$ {monthlyNetCashFlow.toLocaleString()}
+                NT$ {f.num(monthlyNetCashFlow)}
               </span>
             </div>
           </div>

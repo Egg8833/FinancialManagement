@@ -7,6 +7,7 @@ import { sendEmail } from '../../../../lib/mail';
 import { runDailyCheck } from '../../../../server/dailyCheck';
 import { isAuthorizedCron } from '../../../../server/cronAuth';
 import { purgeExpiredRateLimits } from '../../../../server/rateLimit';
+import { getUpcomingDividendData } from '../../../../server/upcomingDividendSource';
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -17,7 +18,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
-  const summary = await runDailyCheck({ getDb, computeUserReport, sendEmail, prefetchQuotes: prefetchAllQuotes });
+  const summary = await runDailyCheck({
+    getDb, computeUserReport, sendEmail, prefetchQuotes: prefetchAllQuotes, getUpcomingDividendData,
+  });
   try {
     await purgeExpiredRateLimits(getDb());
   } catch (e) {

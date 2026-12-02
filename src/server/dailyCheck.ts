@@ -1,7 +1,12 @@
 import type { Db } from '../db/client';
 import { users, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
-import { generateAssetReportHtml, buildPledgeAlertHtml, reportSubject } from '../lib/mail';
+import {
+  generateAssetReportHtml, buildPledgeAlertHtml, reportSubject,
+  buildDividendReminderHtml, dividendReminderSubject,
+} from '../lib/mail';
+import { dueReminders, markReminded } from '../lib/dividendOutlook';
+import { computeDividendOutlook, type GetUpcomingDividendData } from './reportDividends';
 import type { UserReportResult } from './reportEngine';
 import { forEachWithConcurrency } from '../lib/concurrency';
 import { CRON_CONCURRENCY, CRON_TIME_BUDGET_MS } from './cronConfig';
@@ -20,12 +25,15 @@ export interface DailyCheckDeps {
   /** 時間預算(毫秒);用完就不再開始處理新的使用者 */
   timeBudgetMs?: number;
   concurrency?: number;
+  /** 查除息資料(報表股利區塊、除息提醒用);省略時報表不含股利、不寄除息提醒 */
+  getUpcomingDividendData?: GetUpcomingDividendData;
 }
 
 export interface DailyCheckSummary {
   processed: number;
   reportsSent: number;
   alertsSent: number;
+  dividendRemindersSent: number;
   /** 時間預算用完、這次沒輪到的使用者數(會由補跑排程處理) */
   notProcessed: number;
   failures: { userId: string; error: string }[];
@@ -62,7 +70,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
 
   const allUsers = await db.select({ id: users.id, email: users.email }).from(users);
 
-  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] };
+  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] };
   if (allUsers.length === 0) return summary;
 
   let quotes: QuoteMap | undefined;
@@ -81,9 +89,15 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
 
     try {
       const result = await deps.computeUserReport(db, user.id, quotes);
+      const reportDue = isReportDue(result.reportSchedule, result.lastReportSent, today, todayStr);
 
-      if (isReportDue(result.reportSchedule, result.lastReportSent, today, todayStr)) {
-        const html = generateAssetReportHtml(result.reportPayload);
+      // 只有要寄報表或開了除息提醒時才查外部除息資料(避免每天為所有人多打 API)
+      const outlook = reportDue || result.dividendReminder
+        ? await computeDividendOutlook(result, deps.getUpcomingDividendData, todayStr)
+        : undefined;
+
+      if (reportDue) {
+        const html = generateAssetReportHtml({ ...result.reportPayload, dividends: outlook });
         await deps.sendEmail({
           to: user.email,
           subject: reportSubject(today),
@@ -110,6 +124,15 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
           [result.pledgeAlert.level]: todayStr,
         });
         summary.alertsSent += 1;
+      }
+
+      if (result.dividendReminder && outlook) {
+        const due = dueReminders(outlook.upcoming, todayStr, result.dividendReminderSent);
+        if (due.length > 0) {
+          await deps.sendEmail({ to: user.email, subject: dividendReminderSubject(due), html: buildDividendReminderHtml(due) });
+          await setAppStateValue(db, user.id, 'dividendReminderSent', markReminded(result.dividendReminderSent, due, todayStr));
+          summary.dividendRemindersSent += 1;
+        }
       }
     } catch (e: unknown) {
       const error = e instanceof Error ? e : new Error(String(e));

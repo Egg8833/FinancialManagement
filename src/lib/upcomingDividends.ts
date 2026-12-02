@@ -170,3 +170,28 @@ export function projectDividends(
   for (const d of dates) out.push(make(d, estimateDps(d), 'estimated'));
   return out.sort((a, b) => a.exDate.localeCompare(b.exDate));
 }
+
+/** 持股(各證券戶加總)未來 horizonMonths 個月內每一次配息的推估,依日期排序 */
+export function projectPortfolioDividends(
+  stocks: { symbol: string; shares: number }[],
+  currencyOf: (symbol: string) => 'TWD' | 'USD',
+  records: DividendRecord[],
+  data: { announced: Record<string, AnnouncedDividend>; history: Record<string, PastDividend[]> },
+  today: string,
+  horizonMonths: number,
+): NextDividend[] {
+  const shares = new Map<string, number>();
+  for (const s of stocks) shares.set(s.symbol, (shares.get(s.symbol) ?? 0) + s.shares);
+  return [...shares]
+    .flatMap(([symbol, n]) => projectDividends(
+      symbol, n, currencyOf(symbol),
+      mergeDividendHistory(symbol, data.history[symbol], records),
+      data.announced[symbol], today, horizonMonths,
+    ))
+    .sort((a, b) => a.exDate.localeCompare(b.exDate) || a.symbol.localeCompare(b.symbol));
+}
+
+/** 原幣金額換算 TWD;每股配息未知回 null */
+export function dividendAmountTWD(n: NextDividend, usdToTwd: number): number | null {
+  return n.amount === null ? null : n.amount * (n.currency === 'USD' ? usdToTwd : 1);
+}

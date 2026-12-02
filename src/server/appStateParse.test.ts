@@ -13,6 +13,9 @@ describe('parseFinancialState', () => {
       reportSchedule: 'none',
       lastReportSent: '',
       pledgeAlertLastSent: { warning: '', danger: '' },
+      dividendRecords: [],
+      dividendReminder: false,
+      dividendReminderSent: [],
     });
   });
 
@@ -63,5 +66,17 @@ describe('parseFinancialState', () => {
     });
     expect(Object.keys(r.monthlyRecords)).toEqual(['2026-11']);
     expect(r.monthlyRecords['2026-11'].income).toHaveLength(1);
+  });
+
+  it('股利紀錄逐筆驗證,壞資料略過;除息提醒設定有預設值', () => {
+    const ok = { id: 'a', symbol: '0050.TW', date: '2026-01-22', dividendPerShare: 1, shares: 1000, currency: 'TWD', source: 'auto' };
+    const r = parseFinancialState({
+      dividendRecords: [ok, { symbol: 'X', date: '2026-01-01', dividendPerShare: 'bad' }],
+      dividendReminder: true,
+      dividendReminderSent: 'oops',
+    });
+    expect(r.dividendRecords).toEqual([ok]);
+    expect(r.dividendReminder).toBe(true);
+    expect(r.dividendReminderSent).toEqual([]);
   });
 });

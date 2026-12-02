@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { CalendarCheck, Flag } from 'lucide-react';
 import { useLoanContext } from '../context/LoanContext';
 import type { LoanItem } from '../types';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 function calcPayoffDate(loan: LoanItem): Date {
   if (loan.remainingPeriods <= 0) return new Date();
@@ -24,6 +25,7 @@ const LOAN_COLORS: { bar: string; label: string; bg: string; text: string }[] = 
 ];
 
 export function LoanPayoffTimeline() {
+  const f = useMoneyFormat();
   const { loans } = useLoanContext();
   const activeLoans = loans.filter(l => l.principal > 0 && l.remainingPeriods > 0);
 
@@ -88,12 +90,12 @@ export function LoanPayoffTimeline() {
         <div className="bg-gray-50 rounded-xl p-3 text-center">
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">剩餘總債務</p>
           <p className="text-base font-black text-gray-900">
-            NT${totalDebt >= 10000 ? `${(totalDebt / 10000).toFixed(0)}萬` : totalDebt.toLocaleString()}
+            NT${!f.show ? f.num(totalDebt) : totalDebt >= 10000 ? f.wan(totalDebt, 0) : f.num(totalDebt)}
           </p>
         </div>
         <div className="bg-gray-50 rounded-xl p-3 text-center">
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">每月總還款</p>
-          <p className="text-base font-black text-gray-900">NT${totalMonthly.toLocaleString()}</p>
+          <p className="text-base font-black text-gray-900">NT${f.num(totalMonthly)}</p>
         </div>
         <div className="bg-gray-50 rounded-xl p-3 text-center">
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">筆數</p>
@@ -146,11 +148,11 @@ export function LoanPayoffTimeline() {
                 </div>
                 <div>
                   <p className="text-gray-400 mb-0.5">剩餘本金</p>
-                  <p className={`font-bold ${color.text}`}>NT${loan.principal.toLocaleString()}</p>
+                  <p className={`font-bold ${color.text}`}>NT${f.num(loan.principal)}</p>
                 </div>
                 <div>
                   <p className="text-gray-400 mb-0.5">月繳</p>
-                  <p className="font-bold text-gray-700">NT${loan.monthlyPayment.toLocaleString()}</p>
+                  <p className="font-bold text-gray-700">NT${f.num(loan.monthlyPayment)}</p>
                 </div>
                 <div>
                   <p className="text-gray-400 mb-0.5">預計還清</p>

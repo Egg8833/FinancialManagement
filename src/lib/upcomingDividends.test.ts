@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { DividendRecord } from '../types';
 import {
   parseRocDate, parseTwseExDividends, parseTpexExDividends, nextDividendFor, mergeDividendHistory, projectDividends,
+  projectPortfolioDividends, dividendAmountTWD,
 } from './upcomingDividends';
 
 const rec = (date: string, dps: number, extra: Partial<DividendRecord> = {}): DividendRecord =>
@@ -125,5 +126,28 @@ describe('projectDividends', () => {
 
   it('沒持股不推估', () => {
     expect(projectDividends('0050.TW', 0, 'TWD', market0050, undefined, today, 24)).toEqual([]);
+  });
+});
+
+describe('projectPortfolioDividends', () => {
+  it('同代號各證券戶股數加總,依日期排序,只含 horizon 內', () => {
+    const list = projectPortfolioDividends(
+      [{ symbol: '0050.TW', shares: 1000 }, { symbol: '0050.TW', shares: 500 }, { symbol: 'VOO', shares: 10 }],
+      s => (s === 'VOO' ? 'USD' : 'TWD'),
+      [],
+      {
+        announced: { 'VOO': { exDate: '2026-12-20', dividendPerShare: null } },
+        history: {
+          '0050.TW': [{ date: '2026-01-22', dividendPerShare: 1 }, { date: '2026-07-21', dividendPerShare: 0.6 }],
+          'VOO': [{ date: '2026-09-28', dividendPerShare: 1.8 }],
+        },
+      },
+      '2026-12-02', 2,
+    );
+    expect(list.map(n => [n.symbol, n.exDate, n.amount])).toEqual([
+      ['VOO', '2026-12-20', 18],
+      ['0050.TW', '2027-01-22', 1500],
+    ]);
+    expect(dividendAmountTWD(list[0], 30)).toBe(540);
   });
 });

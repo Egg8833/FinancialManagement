@@ -26,3 +26,17 @@ export async function forEachWithConcurrency<T>(
   if (errors.length > 0) throw errors[0];
   return { notStarted: stopped ? items.length - next : 0 };
 }
+
+/** 以固定並行數對每個項目執行 fn,結果順序與輸入相同(fn 拋錯會讓整體失敗) */
+export async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}

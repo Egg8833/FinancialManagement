@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { netWorthChange, stockDayChange, nextDateForDay, nextPayment, upcomingDividends, daysBetween } from './todaySummary';
-import type { AssetSnapshot, LoanItem, StakingItem, StockItem, DividendRecord } from '../types';
+import { netWorthChange, stockDayChange, nextDateForDay, nextPayment, daysBetween } from './todaySummary';
+import type { AssetSnapshot, LoanItem, StakingItem, StockItem } from '../types';
 
 const snap = (date: string, netWorth: number): AssetSnapshot =>
   ({ id: date, date, netWorth, totalAssets: netWorth, totalLiabilities: 0 });
@@ -59,26 +59,6 @@ describe('nextPayment', () => {
   });
   it('已繳清的分期不列入', () => {
     expect(nextPayment([loan({ remainingPeriods: 0 })], [], '2026-12-02')).toBeNull();
-  });
-});
-
-describe('upcomingDividends', () => {
-  const rec = (symbol: string, date: string, dps: number, extra: Partial<DividendRecord> = {}): DividendRecord =>
-    ({ id: symbol + date, symbol, date, dividendPerShare: dps, shares: 1, currency: 'TWD', source: 'auto', ...extra });
-  const stocks = [{ id: '1', symbol: '0050.TW', shares: 2000, avgCost: 0 }, { id: '2', symbol: 'AAPL', shares: 10, avgCost: 0 }] as StockItem[];
-
-  it('去年同期 + 1 年落在期間內,用目前股數估算', () => {
-    const r = upcomingDividends([
-      rec('0050.TW', '2025-12-20', 1),
-      rec('0050.TW', '2025-07-20', 1),        // 不在期間
-      rec('AAPL', '2025-12-10', 0.25, { currency: 'USD' }),
-      rec('2330.TW', '2025-12-15', 5),        // 已不持有
-      rec('0050.TW', '2025-12-25', 9, { type: 'stock' }), // 股票股利略過
-    ], stocks, 30, '2026-12-02');
-    expect(r).toEqual([
-      { symbol: 'AAPL', estDate: '2026-12-10', amountTWD: 75 },
-      { symbol: '0050.TW', estDate: '2026-12-20', amountTWD: 2000 },
-    ]);
   });
 });
 

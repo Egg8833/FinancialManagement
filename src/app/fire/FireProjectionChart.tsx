@@ -3,7 +3,7 @@ import {
   ReferenceLine, ResponsiveContainer, Legend,
 } from 'recharts';
 import type { FireResult, FireScenario } from '../../lib/fireCalc';
-import { formatTWD } from './shared';
+import { useFormatTWD } from './shared';
 
 const SCENARIO_COLORS = {
   conservative: '#94a3b8',
@@ -41,6 +41,7 @@ interface FireProjectionChartProps {
 }
 
 export function FireProjectionChart({ result, yearsToNeutralFire, extraMonthly, extraYearsSaved }: FireProjectionChartProps) {
+  const fmt = useFormatTWD();
   return (
     <>
       {/* 三情境達成年份 */}
@@ -68,9 +69,9 @@ export function FireProjectionChart({ result, yearsToNeutralFire, extraMonthly, 
           <LineChart data={result.projectionData} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-100, #f1f5f9)" />
             <XAxis dataKey="year" tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={v => String(v)} />
-            <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={v => formatTWD(v as number)} width={60} />
+            <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={v => fmt(v as number)} width={60} />
             <Tooltip
-              formatter={(value: unknown) => [formatTWD(value as number)]}
+              formatter={(value: unknown) => [fmt(value as number)]}
               labelFormatter={label => `${label} 年`}
               contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 }}
             />
