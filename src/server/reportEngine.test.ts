@@ -15,7 +15,7 @@ import type { Db } from '../db/client';
 import { assets, liabilities, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
 import { getQuotes } from '../lib/quoteService';
-import { computeUserReport } from './reportEngine';
+import { computeUserReport, computeUserSnapshot } from './reportEngine';
 
 const assetsStore = createEntityStore(assets);
 const liabilitiesStore = createEntityStore(liabilities);
@@ -111,5 +111,43 @@ describe('computeUserReport', () => {
   it('沒有持股時完全不呼叫 getQuotes', async () => {
     await computeUserReport(db, 'u1');
     expect(getQuotes).not.toHaveBeenCalled();
+  });
+});
+
+describe('computeUserSnapshot', () => {
+  it('沒有資產資料時回傳 null', async () => {
+    expect(await computeUserSnapshot(db, 'u1', { date: '2026-12-02', history: [] })).toBeNull();
+  });
+
+  it('以指定日期建立快照,含資產、個股與當月支出細項', async () => {
+    await assetsStore.create(db, 'u1', 'liquid', {
+      id: 'liquid', title: '流動資金', description: '', colorClass: '', bgClass: '', updatedAt: '',
+      items: [{ id: 'a1', name: '活存', amount: 100000 }],
+    });
+    // 股票市值併入「投資」類別(與前端 buildCombinedAssets 一致)
+    await assetsStore.create(db, 'u1', 'investment', {
+      id: 'investment', title: '投資', description: '', colorClass: '', bgClass: '', updatedAt: '', items: [],
+    });
+    await appStateStore.create(db, 'u1', 'stockItems', {
+      id: 'stockItems', value: [{ id: 's1', symbol: '0050.TW', shares: 1000, avgCost: 50000 }],
+    });
+    await appStateStore.create(db, 'u1', 'cashflowTemplate', {
+      id: 'cashflowTemplate',
+      value: {
+        income: [{ id: 'i1', name: '薪水', amount: 60000, category: 'General', isRecurring: true }],
+        expense: [{ id: 'e1', name: '房租', amount: 20000, category: 'General', isRecurring: true }],
+      },
+    });
+    vi.mocked(getQuotes).mockResolvedValue({ data: { '0050.TW': { price: 100, changePercent: 1, currency: 'TWD' } } } as never);
+
+    const snap = (await computeUserSnapshot(db, 'u1', { date: '2026-12-02', history: [] }))!;
+
+    expect(snap.date).toBe('2026-12-02');
+    expect(snap.totalAssets).toBe(200000);
+    expect(snap.liquid).toBe(100000);
+    expect(snap.detail?.as.find(l => l.k === 'a1')?.a).toBe(100000);
+    expect(snap.detail?.st).toEqual([{ k: 's1', n: '0050', a: 100000 }]);
+    expect(snap.detail?.ex).toEqual([{ k: 'e1', n: '房租', a: 20000 }]);
+    expect(snap.detail?.inc).toBe(60000);
   });
 });

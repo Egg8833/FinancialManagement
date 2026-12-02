@@ -9,8 +9,10 @@ import { monthKey } from '../lib/utils';
 import { checkPriceAlert, toTWDRate } from '../lib/stockCalc';
 import type { ReportPayload } from '../lib/mail';
 import { parseFinancialState } from './appStateParse';
+import { buildSnapshot } from '../lib/snapshotUtils';
+import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import type {
-  AssetCategory, LiabilityItem, StockItem, StakingItem, LoanItem,
+  AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
   CashflowTemplate, MonthRecord, StockQuote,
 } from '../types';
 
@@ -65,16 +67,18 @@ export interface UserReportResult {
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
 }
 
-export async function computeUserReport(db: Db, userId: string): Promise<UserReportResult> {
-  const fin = await loadUserFinancialData(db, userId);
+async function loadQuotes(stockItems: StockItem[]): Promise<Record<string, StockQuote>> {
+  const symbols = Array.from(new Set(stockItems.map(s => s.symbol)));
+  if (symbols.length === 0) return {};
+  const { data } = await getQuotes(symbols);
+  return data;
+}
 
-  const symbols = Array.from(new Set(fin.stockItems.map(s => s.symbol)));
-  let stockQuotes: Record<string, StockQuote> = {};
-  if (symbols.length > 0) {
-    const { data } = await getQuotes(symbols);
-    stockQuotes = data;
-  }
-
+/**
+ * 由使用者資料與報價算出總覽數字(與前端 AppContext 同一套公式)。
+ * monthKeyStr:要計算的月份(伺服器以台灣時區決定,避免月初清晨算到上個月)。
+ */
+function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, StockQuote>, monthKeyStr: string) {
   const borrowItems = fin.stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'borrow');
   const earnItems = fin.stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'earn');
   const stakingEarnTotal = earnItems.reduce((s, i) => s + i.value, 0);
@@ -95,11 +99,60 @@ export async function computeUserReport(db: Db, userId: string): Promise<UserRep
   const totalLiabilities = computeTotalLiabilities(combinedLiabilities);
   const netWorth = totalAssets - totalLiabilities;
 
-  const currentMonthKey = monthKey(new Date());
-  const monthRecord = fin.monthlyRecords[currentMonthKey];
+  const monthRecord = fin.monthlyRecords[monthKeyStr];
   const totalMonthlyIncome = computeMonthlyIncome(monthRecord, fin.cashflowTemplate, stakingEarnIncome);
   const totalMonthlyExpense = computeMonthlyExpense(monthRecord, fin.cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments);
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
+
+  return {
+    combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
+    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
+    expenseItems: (monthRecord ?? fin.cashflowTemplate).expense,
+  };
+}
+
+/**
+ * 伺服器端產生某天的資產快照(每日排程用),內容與前端「記錄今天」相同(含細項)。
+ * 使用者沒有任何資產資料時回傳 null(不建立空白快照)。
+ */
+export async function computeUserSnapshot(
+  db: Db, userId: string, opts: { date: string; history: AssetSnapshot[] },
+): Promise<AssetSnapshot | null> {
+  const fin = await loadUserFinancialData(db, userId);
+  const stockQuotes = await loadQuotes(fin.stockItems);
+  const pf = computePortfolio(fin, stockQuotes, opts.date.slice(0, 7));
+  if (pf.totalAssets === 0 && pf.netWorth === 0) return null;
+  return buildSnapshot({
+    assets: fin.assets,
+    combinedAssets: pf.combinedAssets,
+    totalAssets: pf.totalAssets,
+    totalLiabilities: pf.totalLiabilities,
+    netWorth: pf.netWorth,
+    totalMonthlyIncome: pf.totalMonthlyIncome,
+    totalMonthlyExpense: pf.totalMonthlyExpense,
+    monthlyNetCashFlow: pf.monthlyNetCashFlow,
+    snapshots: opts.history,
+    date: opts.date,
+    detail: buildSnapshotDetail({
+      combinedAssets: pf.combinedAssets,
+      combinedLiabilities: pf.combinedLiabilities,
+      stocks: fin.stockItems,
+      quotes: stockQuotes,
+      usdToTwd: fin.usdToTwd,
+      expenseItems: pf.expenseItems,
+      totalMonthlyIncome: pf.totalMonthlyIncome,
+      totalMonthlyExpense: pf.totalMonthlyExpense,
+    }),
+  });
+}
+
+export async function computeUserReport(db: Db, userId: string): Promise<UserReportResult> {
+  const fin = await loadUserFinancialData(db, userId);
+  const stockQuotes = await loadQuotes(fin.stockItems);
+  const {
+    combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
+    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
+  } = computePortfolio(fin, stockQuotes, monthKey(new Date()));
 
   const pledgeRatios = computePledgeRatios(fin.stakingItems, fin.stockItems, stockQuotes, fin.usdToTwd);
   // 質押擔保品追蹤已固定開啟(與前端 SettingsContext 一致),不再讀取舊的 enablePledgeTracking 設定

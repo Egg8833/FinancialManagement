@@ -12,17 +12,19 @@ interface BuildSnapshotParams {
   totalMonthlyExpense: number;
   monthlyNetCashFlow: number;
   snapshots: AssetSnapshot[];
-  /** 細項明細(可省略:例如測試或伺服器端) */
+  /** 細項明細(可省略:例如測試) */
   detail?: SnapshotDetail;
+  /** 快照日期 YYYY-MM-DD;省略時用本機今天(伺服器排程需明確傳入台灣日期) */
+  date?: string;
 }
 
 export function buildSnapshot(params: BuildSnapshotParams): AssetSnapshot {
   const {
     assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
-    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, detail,
+    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, detail, date,
   } = params;
 
-  const today = localDateStr();
+  const today = date ?? localDateStr();
   const liquidAmt     = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const investmentAmt = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const fixedAmt      = assets.find(c => c.id === 'fixed')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;

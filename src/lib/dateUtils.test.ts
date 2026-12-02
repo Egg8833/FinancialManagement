@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { localDateStr, addMonthsToDateStr } from './dateUtils';
+import { localDateStr, addMonthsToDateStr, dateStrInTimeZone } from './dateUtils';
 
 describe('localDateStr', () => {
   it('使用本地日期而非 UTC(台灣清晨 7 點仍是當天)', () => {
@@ -32,5 +32,15 @@ describe('addMonthsToDateStr', () => {
 
   it('不受執行環境時區影響(純字串運算)', () => {
     expect(addMonthsToDateStr('2026-05-01', 1)).toBe('2026-06-01');
+  });
+});
+
+describe('dateStrInTimeZone', () => {
+  it('UTC 前一天 16:00 之後在台灣已是隔天', () => {
+    expect(dateStrInTimeZone(new Date('2026-12-01T16:30:00Z'))).toBe('2026-12-02');
+    expect(dateStrInTimeZone(new Date('2026-12-01T15:59:00Z'))).toBe('2026-12-01');
+  });
+  it('跨年', () => {
+    expect(dateStrInTimeZone(new Date('2026-12-31T17:00:00Z'))).toBe('2027-01-01');
   });
 });
