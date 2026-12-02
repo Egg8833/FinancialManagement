@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { Plus, Trash2, Check, X, Pencil, Target, Home, Car, Plane, Shield, BookOpen, TrendingUp, type LucideProps } from 'lucide-react';
-import { useAppContext, type FinancialGoal } from '../context/AppContext';
+import { useGoals, usePortfolioSummary } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import type { FinancialGoal } from '../types';
 import { useToast } from '../context/ToastContext';
 import type { AssetCategory } from '../types';
 import { resolveCurrentAmount, getLinkedItemIds } from '../lib/goalUtils';
@@ -276,7 +279,10 @@ function GoalCard({
 }
 
 export function FinancialGoals() {
-  const { goals, setGoals, showValues, assets, totalMonthlyExpense } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { assets } = useAssetContext();
+  const { totalMonthlyExpense } = usePortfolioSummary();
+  const { goals, setGoals } = useGoals();
   const { toast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');

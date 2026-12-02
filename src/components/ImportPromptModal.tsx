@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { CloudUpload } from 'lucide-react';
 import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities, legacyInitialAssets, legacyInitialLiabilities } from '../context/RepositoryContext';
 import { allDemoAssetSets } from '../lib/demoData';
-import { useAppContext } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
 import { useAppStateContext } from '../context/AppStateContext';
 import { useToast } from '../context/ToastContext';
 import type { AssetCategory, LiabilityItem, AssetSnapshot } from '../types';
@@ -85,7 +85,7 @@ function hasMeaningfulLocalData(): boolean {
 
 export function ImportPromptModal() {
   const { mode } = useRepositories();
-  const { replaceAssets, replaceLiabilities, replaceSnapshots } = useAppContext();
+  const { replaceAssets, replaceLiabilities, replaceSnapshots } = useAssetContext();
   const appState = useAppStateContext();
   const { toast } = useToast();
   const [show, setShow] = useState(false);

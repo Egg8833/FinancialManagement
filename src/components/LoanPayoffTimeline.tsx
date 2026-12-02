@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react';
 import { CalendarCheck, Flag } from 'lucide-react';
-import { useAppContext, type LoanItem } from '../context/AppContext';
+import { useLoanContext } from '../context/LoanContext';
+import type { LoanItem } from '../types';
 
 function calcPayoffDate(loan: LoanItem): Date {
   if (loan.remainingPeriods <= 0) return new Date();
@@ -23,7 +24,7 @@ const LOAN_COLORS: { bar: string; label: string; bg: string; text: string }[] = 
 ];
 
 export function LoanPayoffTimeline() {
-  const { loans } = useAppContext();
+  const { loans } = useLoanContext();
   const activeLoans = loans.filter(l => l.principal > 0 && l.remainingPeriods > 0);
 
   const timelines = useMemo(() =>

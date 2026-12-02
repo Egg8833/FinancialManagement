@@ -1,14 +1,14 @@
 "use client";
 import { useState } from 'react';
 import { Check, X, ShieldCheck } from 'lucide-react';
-import { useAppContext } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 
 export function QuotaBar({ limit, setLimit, totalBorrow }: {
   limit: number;
   setLimit: (v: number) => void;
   totalBorrow: number;
 }) {
-  const { showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
   const [input, setInput] = useState((limit / 10000).toString());
   const available = limit - totalBorrow;

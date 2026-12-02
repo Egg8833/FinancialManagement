@@ -4,7 +4,7 @@ import { BarChart2 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { type StockItem } from '../../context/AppContext';
+import type { StockItem } from '../../types';
 import { localDateStr } from '../../lib/dateUtils';
 
 type TimeRange = '1W' | '1M' | '3M' | '6M' | '1Y';

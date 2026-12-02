@@ -3,7 +3,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Bell, Cloud, GraduationCap, RotateCcw } from 'lucide-react';
-import { useAppContext } from '../../context/AppContext';
+import { useAssetContext } from '../../context/AssetContext';
+import { useCashFlowContext } from '../../context/CashFlowContext';
+import { useLoanContext } from '../../context/LoanContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import { useToast } from '../../context/ToastContext';
 import { buildBackup, applyBackup } from '../../lib/backup';
@@ -15,28 +18,11 @@ import { resetGuideStorage } from '../../lib/onboardingKeys';
 import { isDemoAssets } from '../../lib/demoData';
 
 export default function SettingsPage() {
-  const {
-    userName, setUserName,
-    userEmail, setUserEmail,
-    usdToTwd, setUsdToTwd,
-    assets,
-    liabilities,
-    stakingItems, setStakingItems,
-    stockItems, setStockItems,
-    monthlyRecords, setMonthlyRecords,
-    cashflowTemplate, setCashflowTemplate,
-    annualEntries, setAnnualEntries,
-    loans, setLoans,
-    snapshots,
-    borrowingLimits, setBorrowingLimits,
-    customCategories, setCustomCategories,
-    replaceAssets, replaceLiabilities, replaceSnapshots,
-    netWorthGoal, setNetWorthGoal,
-    setLastExportDate,
-    reportSchedule, setReportSchedule,
-    lastReportSent,
-    setOnboardingDone,
-  } = useAppContext();
+  const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, netWorthGoal, setNetWorthGoal, setLastExportDate, reportSchedule, setReportSchedule, lastReportSent, setOnboardingDone } = useSettingsContext();
+  const { stockItems, setStockItems } = useStockContext();
+  const { stakingItems, setStakingItems, loans, setLoans, borrowingLimits, setBorrowingLimits } = useLoanContext();
+  const { monthlyRecords, setMonthlyRecords, cashflowTemplate, setCashflowTemplate, annualEntries, setAnnualEntries, customCategories, setCustomCategories } = useCashFlowContext();
+  const { assets, liabilities, snapshots, replaceAssets, replaceLiabilities, replaceSnapshots } = useAssetContext();
   const { soldStocks, setSoldStocks } = useStockContext();
   const { toast } = useToast();
   const { data: session, status: sessionStatus } = useSession();

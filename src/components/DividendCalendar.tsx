@@ -2,7 +2,9 @@
 
 import { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays, Sparkles } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import { useStockContext } from '../context/StockContext';
+import type { DividendRecord } from '../types';
 
 const MONTH_NAMES = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 
@@ -11,12 +13,13 @@ type MonthEntry = {
   name: string;
   total: number;      // actual confirmed TWD
   predicted: number;  // predicted TWD based on prior-year pattern
-  records: ReturnType<typeof useAppContext>['dividendRecords'];
+  records: DividendRecord[];
   predictedItems: { symbol: string; amount: number }[];
 };
 
 export function DividendCalendar() {
-  const { dividendRecords, usdToTwd } = useAppContext();
+  const { usdToTwd } = useSettingsContext();
+  const { dividendRecords } = useStockContext();
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;

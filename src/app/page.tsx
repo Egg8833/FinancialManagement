@@ -19,7 +19,10 @@ const AssetAllocationChart = dynamic(
   () => import('../components/AssetAllocationChart').then(m => ({ default: m.AssetAllocationChart })),
   { loading: () => <ChartSkeleton height="h-48" />, ssr: false }
 );
-import { useAppContext } from '../context/AppContext';
+import { useDataActions, usePortfolioSummary } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useLoanContext } from '../context/LoanContext';
+import { useSettingsContext } from '../context/SettingsContext';
 import { formatCurrency as _fmt } from '../lib/utils';
 import { CashflowSummaryBar } from '../components/dashboard/CashflowSummaryBar';
 import { SnapshotTable } from '../components/dashboard/SnapshotTable';
@@ -37,40 +40,11 @@ export default function DashboardPage() {
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryDesc, setNewCategoryDesc] = useState('');
-  const {
-    showValues,
-    assets,
-    assetsLoading,
-    combinedAssets,
-    combinedLiabilities,
-    totalMonthlyIncome,
-    totalMonthlyExpense,
-    monthlyNetCashFlow,
-    totalAssets,
-    totalLiabilities,
-    netWorth,
-    momDelta,
-    netWorthGoal,
-    setNetWorthGoal,
-    snapshots,
-    takeSnapshot,
-    stakingItems,
-    addCategory,
-    updateCategory,
-    removeCategory,
-    addAssetItem,
-    updateAssetItem,
-    removeAssetItem,
-    reorderAssetItems,
-    addLiability,
-    updateLiability,
-    removeLiability,
-    removeSnapshot,
-    liabilities,
-    replaceAssets,
-    loadDemoDataset,
-    clearDemoData,
-  } = useAppContext();
+  const { showValues, netWorthGoal, setNetWorthGoal } = useSettingsContext();
+  const { stakingItems } = useLoanContext();
+  const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, removeAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
+  const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
+  const { loadDemoDataset, clearDemoData } = useDataActions();
   const { mode } = useRepositories();
   const [confirmClearDemo, setConfirmClearDemo] = useState(false);
 

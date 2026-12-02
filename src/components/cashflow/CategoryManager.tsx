@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Plus, Pencil, Check, X } from 'lucide-react';
 import { CATEGORY_COLORS } from '../../lib/categoryUtils';
-import { type CashFlowItem } from '../../context/AppContext';
+import type { CashFlowItem } from '../../types';
 
 interface Props {
   customCategories: string[];

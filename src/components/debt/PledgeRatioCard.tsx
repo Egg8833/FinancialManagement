@@ -1,7 +1,8 @@
 "use client";
 import { useState } from 'react';
 import { AlertTriangle, AlertOctagon, ShieldCheck as ShieldOk, Wallet, PackagePlus, RotateCcw, Settings2 } from 'lucide-react';
-import { useAppContext } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import { useStockContext } from '../../context/StockContext';
 import {
   simulatePledge,
   repaymentForTargetRatio,
@@ -20,7 +21,7 @@ import type { StockItem } from '../../types';
  * 不必再到股票頁手動輸入平台名稱。台股質押只能整張（1,000 股）。
  */
 function CollateralQuickSetup({ platformName }: { platformName: string }) {
-  const { stockItems, setStockItems } = useAppContext();
+  const { stockItems, setStockItems } = useStockContext();
   const { toast } = useToast();
   const platformOf = (i: StockItem) => i.platform?.trim() || '未分類';
 
@@ -115,7 +116,7 @@ const TARGET_PRESETS = [PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, 200];
 const TARGET_MIN = 100, TARGET_MAX = 500;
 
 export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollateralValueTWD }: { platformName: string; totalBorrowValue: number; totalCollateralValueTWD: number }) {
-  const { showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
   const [dropPct, setDropPct] = useState(0);
   const [repayInput, setRepayInput] = useState('');
   const [addInput, setAddInput] = useState('');

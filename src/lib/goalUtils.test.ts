@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveCurrentAmount, getLinkedItemIds } from './goalUtils';
-import type { FinancialGoal } from '../context/AppContext';
+import type { FinancialGoal } from '../types';
 import type { AssetCategory } from '../types';
 
 const mkGoal = (overrides: Partial<FinancialGoal> = {}): FinancialGoal => ({

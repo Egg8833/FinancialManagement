@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Wallet, Download, AlertTriangle } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { type StockItem, type StockQuote } from '../../context/AppContext';
+import type { StockItem, StockQuote } from '../../types';
 import { getMarket, MARKET_BADGE, LOT_SIZE, type Market } from '../../lib/stockUtils';
 import { positionTWD, formatQty, downloadCSV } from '../../lib/stockCalc';
 import { localDateStr } from '../../lib/dateUtils';

@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { Mail, Send, CheckCircle, AlertCircle, Loader2, X } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { usePortfolioSummary } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useSettingsContext } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
 
@@ -12,7 +14,9 @@ import { localDateStr } from '../lib/dateUtils';
  * 報表內容由伺服器依雲端資料計算(見 src/server/sendReport.ts)。
  */
 export function EmailReportSender() {
-  const ctx = useAppContext();
+  const { setLastReportSent } = useSettingsContext();
+  const { totalAssets, totalLiabilities } = useAssetContext();
+  const { assetsLoading, monthlyNetCashFlow, netWorth } = usePortfolioSummary();
   const { toast } = useToast();
   const { data: session, status } = useSession();
   const accountEmail = session?.user?.email ?? '';
@@ -30,7 +34,7 @@ export function EmailReportSender() {
       setResult({ success: false, message: '請先登入後再寄送報表' });
       return;
     }
-    if (ctx.assetsLoading) {
+    if (assetsLoading) {
       setResult({ success: false, message: '雲端資料載入中，請稍候再試' });
       return;
     }
@@ -45,7 +49,7 @@ export function EmailReportSender() {
       if (res.ok && data.success) {
         setResult({ success: true, message: data.message || '報表寄送成功！' });
         toast('📧 資產報表已寄出');
-        ctx.setLastReportSent(localDateStr());
+        setLastReportSent(localDateStr());
       } else {
         setResult({ success: false, message: data.error || '寄送失敗' });
         toast(data.error || '寄送失敗', 'error');
@@ -114,20 +118,20 @@ export function EmailReportSender() {
             <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">報表預覽摘要</div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">淨資產</span>
-              <span className="font-bold text-indigo-600">NT$ {ctx.netWorth.toLocaleString()}</span>
+              <span className="font-bold text-indigo-600">NT$ {netWorth.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">總資產</span>
-              <span className="font-semibold text-emerald-600">NT$ {ctx.totalAssets.toLocaleString()}</span>
+              <span className="font-semibold text-emerald-600">NT$ {totalAssets.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">總負債</span>
-              <span className="font-semibold text-rose-600">NT$ {ctx.totalLiabilities.toLocaleString()}</span>
+              <span className="font-semibold text-rose-600">NT$ {totalLiabilities.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-sm border-t border-gray-200 pt-2 mt-2">
               <span className="text-gray-600">月淨現金流</span>
-              <span className={`font-semibold ${ctx.monthlyNetCashFlow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                NT$ {ctx.monthlyNetCashFlow.toLocaleString()}
+              <span className={`font-semibold ${monthlyNetCashFlow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                NT$ {monthlyNetCashFlow.toLocaleString()}
               </span>
             </div>
           </div>
@@ -156,8 +160,8 @@ export function EmailReportSender() {
           </button>
           <button
             onClick={handleSend}
-            disabled={sending || !isLoggedIn || !accountEmail || ctx.assetsLoading}
-            title={ctx.assetsLoading ? '雲端資料載入中，請稍候' : undefined}
+            disabled={sending || !isLoggedIn || !accountEmail || assetsLoading}
+            title={assetsLoading ? '雲端資料載入中，請稍候' : undefined}
             className="flex items-center gap-2 px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
             {sending ? (
@@ -165,7 +169,7 @@ export function EmailReportSender() {
                 <Loader2 className="w-4 h-4 animate-spin" />
                 寄送中...
               </>
-            ) : ctx.assetsLoading ? (
+            ) : assetsLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 資料載入中...

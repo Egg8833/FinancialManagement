@@ -2,7 +2,9 @@
 
 import { useState, useMemo } from 'react';
 import { Plus, X, Trash2, ChevronLeft, ChevronRight, RotateCcw, Pencil } from 'lucide-react';
-import { useAppContext, type AnnualEntry, type AnnualEntryCategory } from '../context/AppContext';
+import { useCashFlowContext } from '../context/CashFlowContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import type { AnnualEntry, AnnualEntryCategory } from '../types';
 import { useStickyState } from '../hooks/useStickyState';
 
 type MonthlyOverrides = Record<string, { fixedIncome?: number; fixedExpense?: number }>;
@@ -196,11 +198,8 @@ function ClickableCell({
 // ─── 主元件 ────────────────────────────────────────────────────────────────────
 
 export function AnnualTracker() {
-  const {
-    annualEntries, setAnnualEntries,
-    cashflowTemplate,
-    showValues,
-  } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { annualEntries, setAnnualEntries, cashflowTemplate } = useCashFlowContext();
 
   const [monthlyOverrides, setMonthlyOverrides] = useStickyState<MonthlyOverrides>({}, 'app-monthly-overrides-v1');
 

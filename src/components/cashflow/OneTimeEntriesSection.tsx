@@ -1,6 +1,6 @@
 "use client";
 import { Plus } from 'lucide-react';
-import { type AnnualEntry, type AnnualEntryCategory } from '../../context/AppContext';
+import type { AnnualEntry, AnnualEntryCategory } from '../../types';
 import { OneTimeEntryRow } from './OneTimeEntryRow';
 import { AddOneTimeEntryRow } from './AddOneTimeEntryRow';
 

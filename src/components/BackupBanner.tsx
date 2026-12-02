@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { ShieldCheck, ShieldAlert, Download, X } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useCashFlowContext } from '../context/CashFlowContext';
+import { useLoanContext } from '../context/LoanContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
 
@@ -13,14 +17,18 @@ function daysSince(isoDate: string): number {
 }
 
 export function BackupBanner() {
-  const ctx = useAppContext();
+  const { lastExportDate, setLastExportDate } = useSettingsContext();
+  const { stockItems } = useStockContext();
+  const { borrowingLimits, loans, stakingItems } = useLoanContext();
+  const { annualEntries, cashflowTemplate, monthlyRecords } = useCashFlowContext();
+  const { assets, liabilities, snapshots } = useAssetContext();
   const { toast } = useToast();
   const { status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated';
   const [dismissed, setDismissed] = useState(false);
 
-  const days = daysSince(ctx.lastExportDate);
-  const neverExported = !ctx.lastExportDate;
+  const days = daysSince(lastExportDate);
+  const neverExported = !lastExportDate;
   const isOverdue = days >= 7;
 
   if (dismissed && !isOverdue) return null;
@@ -29,18 +37,18 @@ export function BackupBanner() {
     const data = {
       version: 1,
       exportedAt: new Date().toISOString(),
-      assets: ctx.assets,
-      liabilities: ctx.liabilities,
-      stakingItems: ctx.stakingItems,
-      loans: ctx.loans,
-      stockItems: ctx.stockItems,
-      monthlyRecords: ctx.monthlyRecords,
-      cashflowTemplate: ctx.cashflowTemplate,
-      incomeItems: ctx.cashflowTemplate.income,
-      expenseItems: ctx.cashflowTemplate.expense,
-      annualEntries: ctx.annualEntries,
-      snapshots: ctx.snapshots,
-      borrowingLimits: ctx.borrowingLimits,
+      assets: assets,
+      liabilities: liabilities,
+      stakingItems: stakingItems,
+      loans: loans,
+      stockItems: stockItems,
+      monthlyRecords: monthlyRecords,
+      cashflowTemplate: cashflowTemplate,
+      incomeItems: cashflowTemplate.income,
+      expenseItems: cashflowTemplate.expense,
+      annualEntries: annualEntries,
+      snapshots: snapshots,
+      borrowingLimits: borrowingLimits,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -49,7 +57,7 @@ export function BackupBanner() {
     a.download = `compass-backup-${localDateStr()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    ctx.setLastExportDate(new Date().toISOString());
+    setLastExportDate(new Date().toISOString());
     toast('資料已匯出備份');
     setDismissed(true);
   };

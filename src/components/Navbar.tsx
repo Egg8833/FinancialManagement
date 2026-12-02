@@ -6,7 +6,8 @@ import { signOutAndClear } from '../lib/signOutAndClear';
 import { LayoutDashboard, Eye, EyeOff, Coins, Activity, Wallet, Menu, X, Trash2, Settings, Heart, Flame, Cloud, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useAppContext } from '../context/AppContext';
+import { useDataActions } from '../context/AppContext';
+import { useSettingsContext } from '../context/SettingsContext';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GoogleIcon } from './icons/GoogleIcon';
 import { BrandLogo } from './BrandLogo';
@@ -32,7 +33,8 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
   const [assetMenuOpen, setAssetMenuOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const assetMenuRef = useRef<HTMLDivElement>(null);
-  const { clearAllData, userName } = useAppContext();
+  const { userName } = useSettingsContext();
+  const { clearAllData } = useDataActions();
   const { data: session, status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated' && !!session;
 

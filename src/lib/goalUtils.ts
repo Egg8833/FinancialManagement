@@ -1,4 +1,4 @@
-import type { FinancialGoal } from '../context/AppContext';
+import type { FinancialGoal } from '../types';
 import type { AssetCategory } from '../types';
 
 export function resolveCurrentAmount(goal: FinancialGoal, assets: AssetCategory[]): number {

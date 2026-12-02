@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, ReactNode, useState, useRef, useEffect } from 'react';
+import { createContext, useContext, ReactNode, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import { buildDemoDataset } from '../lib/demoData';
 import { useRepositories } from './RepositoryContext';
@@ -50,8 +50,12 @@ export function StockProvider({ children }: { children: ReactNode }) {
   const appState = useAppStateContext();
   const cloudStateLoading = mode === 'cloud' && !appState.ready;
 
-  const refreshQuotes = async () => {
-    const symbols = Array.from(new Set(stockItems.map(i => i.symbol)));
+  const symbolsRef = useRef<string[]>([]);
+  symbolsRef.current = stockItems.map(i => i.symbol);
+
+  // 讀 symbolsRef 取最新持股,讓 refreshQuotes 保持穩定參考(不因持股變動而讓 context 換新)
+  const refreshQuotes = useCallback(async () => {
+    const symbols = Array.from(new Set(symbolsRef.current));
     if (!symbols.length) return;
     try {
       const res = await fetch(`/api/quote?symbols=${symbols.join(',')}`);
@@ -67,11 +71,9 @@ export function StockProvider({ children }: { children: ReactNode }) {
     } catch {
       setQuoteError(true);
     }
-  };
+  }, []);
 
   refreshRef.current = refreshQuotes;
-  const symbolsRef = useRef<string[]>([]);
-  symbolsRef.current = stockItems.map(i => i.symbol);
 
   useEffect(() => {
     if (stockItems.length === 0 || cloudStateLoading) return;
@@ -124,23 +126,26 @@ export function StockProvider({ children }: { children: ReactNode }) {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   }, [stockItems, cloudStateLoading]);
 
-  const clearStockData = () => {
+  const clearStockData = useCallback(() => {
     setStockItems([]);
     setSoldStocks([]);
     setDividendRecords([]);
     setStockQuotes({});
     setLastUpdated('');
     setQuoteError(false);
-  };
+  }, [setStockItems, setSoldStocks, setDividendRecords]);
+
+  const value = useMemo(() => ({
+    stockItems, setStockItems,
+    soldStocks, setSoldStocks,
+    dividendRecords, setDividendRecords,
+    stockQuotes, lastUpdated, quoteError,
+    refreshQuotes, clearStockData,
+  }), [stockItems, setStockItems, soldStocks, setSoldStocks, dividendRecords, setDividendRecords,
+      stockQuotes, lastUpdated, quoteError, refreshQuotes, clearStockData]);
 
   return (
-    <StockContext.Provider value={{
-      stockItems, setStockItems,
-      soldStocks, setSoldStocks,
-      dividendRecords, setDividendRecords,
-      stockQuotes, lastUpdated, quoteError,
-      refreshQuotes, clearStockData,
-    }}>
+    <StockContext.Provider value={value}>
       {children}
     </StockContext.Provider>
   );

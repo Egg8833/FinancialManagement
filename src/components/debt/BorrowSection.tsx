@@ -1,7 +1,8 @@
 "use client";
 import { useState } from 'react';
 import { Plus, Check } from 'lucide-react';
-import { useAppContext, type StakingItem } from '../../context/AppContext';
+import { useStockContext } from '../../context/StockContext';
+import type { StakingItem } from '../../types';
 import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
 import { getMarket, maxCollateralUnits } from '../../lib/stockUtils';
 import { SectionHeader } from './SectionHeader';
@@ -20,7 +21,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
   onUpdate: (id: string, data: Partial<StakingItem>) => void;
   onDelete: (id: string, name: string) => void;
 }) {
-  const { stockItems } = useAppContext();
+  const { stockItems } = useStockContext();
   const [isAdding, setIsAdding] = useState(false);
 
   // 有台股持股（至少 1 張）的平台：質押借款的平台必須與這些名稱一致，才算得出維持率

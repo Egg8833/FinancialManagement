@@ -1,7 +1,7 @@
 "use client";
 import { useState, memo } from 'react';
 import { Pencil, Trash2, Check, X, ChevronDown, ChevronUp, ShieldCheck, FileText, Bell, BellRing, PlusCircle, MinusCircle } from 'lucide-react';
-import { type StockItem, type StockQuote } from '../../context/AppContext';
+import type { StockItem, StockQuote } from '../../types';
 import { useNameLookup } from '../../hooks/useNameLookup';
 import { StockAvatar } from './StockAvatar';
 import { MarketSelector } from './MarketSelector';

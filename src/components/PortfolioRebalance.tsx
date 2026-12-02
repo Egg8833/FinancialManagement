@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import { Sliders, Check, X, ChevronDown, ChevronUp } from 'lucide-react';
-import { useAppContext, type StockSector } from '../context/AppContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import { useStockContext } from '../context/StockContext';
+import type { StockSector } from '../types';
 import { useStickyState } from '../hooks/useStickyState';
 
 const SECTORS: StockSector[] = [
@@ -27,7 +29,8 @@ const SECTOR_COLORS: Record<StockSector, string> = {
 const THRESHOLD = 2; // only show deviations > 2 percentage points
 
 export function PortfolioRebalance() {
-  const { stockItems, stockQuotes, usdToTwd } = useAppContext();
+  const { usdToTwd } = useSettingsContext();
+  const { stockItems, stockQuotes } = useStockContext();
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [targetAllocs, setTargetAllocs] = useStickyState<Record<string, number>>({}, 'app-rebalance-targets-v1');

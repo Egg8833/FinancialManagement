@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import type { AssetSnapshot } from '../context/AppContext';
+import type { AssetSnapshot } from '../types';
 import { ChartSkeleton } from './ui/Skeleton';
 
 type Range = '1M' | '3M' | '6M' | '1Y';

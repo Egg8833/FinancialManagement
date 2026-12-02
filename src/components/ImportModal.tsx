@@ -2,10 +2,11 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { X, Upload, Download, AlertTriangle, CheckCircle } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useCashFlowContext } from '../context/CashFlowContext';
+import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
-import type { StockItem, StockSector, CashFlowItem } from '../context/AppContext';
-import type { AssetCategory, AssetItem } from '../types';
+import type { StockItem, StockSector, CashFlowItem, AssetCategory, AssetItem } from '../types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -219,7 +220,7 @@ function Step2Upload({
   onParsed: (result: ParseResult<ParsedStock> | ParseResult<ParsedAsset> | ParseResult<ParsedCashflow>) => void;
   onError: (msg: string) => void;
 }) {
-  const { assets } = useAppContext();
+  const { assets } = useAssetContext();
   const [dragging, setDragging] = useState(false);
   const [parsing, setParsing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -405,7 +406,9 @@ function Step3Preview({
 // ─── Main modal ────────────────────────────────────────────────────────────────
 
 export function ImportModal({ onClose }: { onClose: () => void }) {
-  const { assets, replaceAssets, setStockItems, setCashflowTemplate } = useAppContext();
+  const { setStockItems } = useStockContext();
+  const { setCashflowTemplate } = useCashFlowContext();
+  const { assets, replaceAssets } = useAssetContext();
   const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [importType, setImportType] = useState<ImportType | null>(null);

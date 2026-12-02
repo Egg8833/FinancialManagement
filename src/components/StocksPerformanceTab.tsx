@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Plus, Trash2, Check, X, RefreshCw, ArrowUpDown, AlertTriangle, Info } from 'lucide-react';
-import { useAppContext, type DividendRecord, type StockItem, type StockQuote } from '../context/AppContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import { useStockContext } from '../context/StockContext';
+import type { DividendRecord, StockItem, StockQuote } from '../types';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
 import { toTWDRate } from '../lib/stockCalc';
@@ -234,7 +236,8 @@ function StockPerformanceRow({
 // ─── 主元件 ───────────────────────────────────────────────────────────────────
 
 export function StocksPerformanceTab() {
-  const { stockItems, stockQuotes, dividendRecords, setDividendRecords, usdToTwd } = useAppContext();
+  const { usdToTwd } = useSettingsContext();
+  const { stockItems, stockQuotes, dividendRecords, setDividendRecords } = useStockContext();
   const { toast } = useToast();
   const [isFetching, setIsFetching] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('default');

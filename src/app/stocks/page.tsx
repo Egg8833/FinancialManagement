@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { TrendingUp, Activity, Plus, RotateCcw, BellRing, ArrowUpDown } from 'lucide-react';
-import { useAppContext, type StockItem } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
+import type { StockItem } from '../../types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import dynamic from 'next/dynamic';
@@ -70,7 +71,8 @@ const PLATFORM_COLORS = [
 ];
 
 export default function StocksPage() {
-  const { stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, usdToTwd, enablePledgeTracking, dividendRecords } = useAppContext();
+  const { usdToTwd, enablePledgeTracking } = useSettingsContext();
+  const { stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords } = useStockContext();
   const { soldStocks, setSoldStocks } = useStockContext();
   const { toast } = useToast();
   const [deleteTarget, setDeleteTarget] = useState<{ label: string; action: () => void } | null>(null);

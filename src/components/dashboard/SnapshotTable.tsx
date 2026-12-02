@@ -2,7 +2,7 @@
 import { Camera, Trash2, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { type AssetSnapshot } from '../../context/AppContext';
+import type { AssetSnapshot } from '../../types';
 
 export function SnapshotTable({
   snapshots,

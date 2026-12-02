@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, ReactNode, useMemo, useEffect } from 'react';
+import { createContext, useContext, ReactNode, useMemo, useEffect, useCallback } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import { monthKey } from '../lib/utils';
 import { buildDemoDataset } from '../lib/demoData';
@@ -71,23 +71,27 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('app-cashflow-migrated-v1', '1');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const clearCashFlowData = () => {
+  const clearCashFlowData = useCallback(() => {
     setMonthlyRecords({});
     setCashflowTemplate({ income: [], expense: [] });
     setAnnualEntries([]);
     setCustomCategories(DEFAULT_CATEGORIES);
-  };
+  }, [setMonthlyRecords, setCashflowTemplate, setAnnualEntries, setCustomCategories]);
+
+  const value = useMemo(() => ({
+    monthlyRecords, setMonthlyRecords,
+    cashflowTemplate, setCashflowTemplate,
+    annualEntries, setAnnualEntries,
+    categoryBudgets, setCategoryBudgets,
+    customCategories, setCustomCategories,
+    currentMonthKey,
+    clearCashFlowData,
+  }), [monthlyRecords, setMonthlyRecords, cashflowTemplate, setCashflowTemplate,
+      annualEntries, setAnnualEntries, categoryBudgets, setCategoryBudgets,
+      customCategories, setCustomCategories, currentMonthKey, clearCashFlowData]);
 
   return (
-    <CashFlowContext.Provider value={{
-      monthlyRecords, setMonthlyRecords,
-      cashflowTemplate, setCashflowTemplate,
-      annualEntries, setAnnualEntries,
-      categoryBudgets, setCategoryBudgets,
-      customCategories, setCustomCategories,
-      currentMonthKey,
-      clearCashFlowData,
-    }}>
+    <CashFlowContext.Provider value={value}>
       {children}
     </CashFlowContext.Provider>
   );

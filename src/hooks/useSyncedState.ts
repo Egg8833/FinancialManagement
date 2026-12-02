@@ -3,7 +3,7 @@
 import { useCallback, useRef, type Dispatch, type SetStateAction } from 'react';
 import { useStickyState } from './useStickyState';
 import { useRepositories } from '../context/RepositoryContext';
-import { useAppStateContext } from '../context/AppStateContext';
+import { useAppStateContext, useAppStateValue } from '../context/AppStateContext';
 
 /**
  * 取代 useStickyState 的雲端感知版本，對外簽名完全相同（[value, setValue]）。
@@ -27,7 +27,9 @@ export function useSyncedState<T>(
 ): [T, Dispatch<SetStateAction<T>>] {
   const { mode } = useRepositories();
   const [localValue, setLocalValue] = useStickyState<T>(defaultValue, localStorageKey);
-  const { getValue, updateValue } = useAppStateContext();
+  const { updateValue } = useAppStateContext();
+  // 只訂閱自己的 key,其他設定寫入時不會重新渲染
+  const rawValue = useAppStateValue(key);
 
   const effectiveCloudDefault = cloudDefault === undefined ? defaultValue : cloudDefault;
   const defaultRef = useRef(effectiveCloudDefault);
@@ -43,7 +45,6 @@ export function useSyncedState<T>(
 
   if (mode !== 'cloud') return [localValue, setLocalValue];
 
-  const rawValue = getValue(key);
   const value = (rawValue === undefined ? effectiveCloudDefault : rawValue) as T;
   return [value, setCloudValue];
 }

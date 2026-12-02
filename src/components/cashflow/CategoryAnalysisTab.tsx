@@ -4,7 +4,8 @@ import {
   PieChart, Pie, Cell, Tooltip, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer,
 } from 'recharts';
-import { useAppContext, type CashFlowItem } from '../../context/AppContext';
+import { useCashFlowContext } from '../../context/CashFlowContext';
+import type { CashFlowItem } from '../../types';
 import {
   UNCATEGORIZED_COLOR,
   buildDonutData, buildCategoryMonthData, getCategoryColor,
@@ -26,7 +27,7 @@ export function CategoryAnalysisTab({
   setExpenseItems,
   showValues,
 }: Props) {
-  const { categoryBudgets, setCategoryBudgets } = useAppContext();
+  const { categoryBudgets, setCategoryBudgets } = useCashFlowContext();
   const donutData = useMemo(() => buildDonutData(expenseItems), [expenseItems]);
   const categoryMonthData = useMemo(() => buildCategoryMonthData(expenseItems), [expenseItems]);
   const allCats = useMemo(() => {

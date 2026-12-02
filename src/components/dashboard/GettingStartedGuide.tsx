@@ -4,7 +4,11 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import { Rocket, Check, ChevronDown, ChevronUp, X, ArrowRight, PartyPopper, HeartPulse, Flame } from 'lucide-react';
-import { useAppContext } from '../../context/AppContext';
+import { useGoals, usePortfolioSummary } from '../../context/AppContext';
+import { useAssetContext } from '../../context/AssetContext';
+import { useCashFlowContext } from '../../context/CashFlowContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import { useStockContext } from '../../context/StockContext';
 import { useRepositories } from '../../context/RepositoryContext';
 import { useStickyState } from '../../hooks/useStickyState';
 import { isDemoId } from '../../lib/demoData';
@@ -41,9 +45,12 @@ interface GettingStartedGuideProps {
  * 讓新使用者知道下一步該做什麼、每個功能在哪裡。全部完成後顯示一次完成卡片。
  */
 export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedGuideProps) {
-  const {
-    assets, cashflowTemplate, monthlyRecords, stockItems, netWorthGoal, goals, assetsLoading,
-  } = useAppContext();
+  const { netWorthGoal } = useSettingsContext();
+  const { stockItems } = useStockContext();
+  const { cashflowTemplate, monthlyRecords } = useCashFlowContext();
+  const { assets } = useAssetContext();
+  const { assetsLoading } = usePortfolioSummary();
+  const { goals } = useGoals();
   const { mode } = useRepositories();
   const [hidden, setHidden] = useStickyState<boolean>(false, GETTING_STARTED_HIDDEN_KEY);
   // 手機畫面預設收合，只顯示「下一步」，避免清單佔滿整個螢幕

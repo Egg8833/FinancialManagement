@@ -1,7 +1,7 @@
 "use client";
 import { useState, memo } from 'react';
 import { Pencil, Trash2, Check, X } from 'lucide-react';
-import { type CashFlowItem } from '../../context/AppContext';
+import type { CashFlowItem } from '../../types';
 import { getCategoryColor } from '../../lib/categoryUtils';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useToast } from '../../context/ToastContext';

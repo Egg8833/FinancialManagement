@@ -1,9 +1,12 @@
 "use client";
 import { useMemo } from 'react';
-import { useAppContext, type LoanItem } from '../../context/AppContext';
+import { useLoanContext } from '../../context/LoanContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import type { LoanItem } from '../../types';
 
 export function AutoStakingIncomeRow() {
-  const { stakingItems, showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { stakingItems } = useLoanContext();
   const total = useMemo(() => stakingItems
     .filter(i => (i.stakingType ?? 'borrow') === 'earn')
     .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [stakingItems]);
@@ -22,7 +25,8 @@ export function AutoStakingIncomeRow() {
 }
 
 export function AutoStakingExpenseRow() {
-  const { stakingItems, showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { stakingItems } = useLoanContext();
   const total = useMemo(() => stakingItems
     .filter(i => (i.stakingType ?? 'borrow') === 'borrow')
     .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [stakingItems]);
@@ -41,7 +45,8 @@ export function AutoStakingExpenseRow() {
 }
 
 export function AutoLoanExpenseRows() {
-  const { loans, showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
+  const { loans } = useLoanContext();
   const active = loans.filter((l: LoanItem) => l.principal > 0);
   if (active.length === 0) return null;
   return (

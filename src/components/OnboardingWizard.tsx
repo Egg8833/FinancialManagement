@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { LayoutDashboard, FileSpreadsheet, PenLine, X, Cloud, HardDrive } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useDataActions, usePortfolioSummary } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
+import { useSettingsContext } from '../context/SettingsContext';
 import { useRepositories } from '../context/RepositoryContext';
 import { isDemoAssets } from '../lib/demoData';
 import { PersonaPicker } from './onboarding/DemoDialogs';
@@ -13,10 +15,10 @@ import { ImportModal } from './ImportModal';
  * 只在尚未完成引導、且目前是範例資料或完全沒有資料時出現；已有自己資料的使用者不會看到。
  */
 export function OnboardingWizard() {
-  const {
-    onboardingDone, setOnboardingDone, assets, liabilities, assetsLoading,
-    loadDemoDataset, clearDemoData,
-  } = useAppContext();
+  const { onboardingDone, setOnboardingDone } = useSettingsContext();
+  const { assets, liabilities } = useAssetContext();
+  const { assetsLoading } = usePortfolioSummary();
+  const { loadDemoDataset, clearDemoData } = useDataActions();
   const { mode } = useRepositories();
   const [showImport, setShowImport] = useState(false);
 

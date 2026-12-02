@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Pencil, Check, X } from 'lucide-react';
-import { useAppContext, type StockSector } from '../context/AppContext';
+import { useSettingsContext } from '../context/SettingsContext';
+import { useStockContext } from '../context/StockContext';
+import type { StockSector } from '../types';
 
 const SECTORS: StockSector[] = [
   '科技', '金融', '醫療', '消費', '工業',
@@ -25,7 +27,8 @@ const SECTOR_COLORS: Record<StockSector, string> = {
 };
 
 export function StockSectorChart() {
-  const { stockItems, setStockItems, stockQuotes, usdToTwd } = useAppContext();
+  const { usdToTwd } = useSettingsContext();
+  const { stockItems, setStockItems, stockQuotes } = useStockContext();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editSector, setEditSector] = useState<StockSector>('其他');
 

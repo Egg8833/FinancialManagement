@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { type AnnualEntryCategory } from '../../context/AppContext';
+import type { AnnualEntryCategory } from '../../types';
 
 const INCOME_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [
   { key: 'other_income', label: '其他收入' },

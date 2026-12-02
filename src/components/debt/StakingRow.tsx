@@ -1,14 +1,15 @@
 "use client";
 import { useState, memo } from 'react';
 import { Trash2, Check, X, Pencil } from 'lucide-react';
-import { useAppContext, type StakingItem, type StakingType } from '../../context/AppContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import type { StakingItem, StakingType } from '../../types';
 import { PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
 
 export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDelete }: {
   item: StakingItem; type: StakingType;
   onUpdate: (d: Partial<StakingItem>) => void; onDelete: () => void;
 }) {
-  const { showValues } = useAppContext();
+  const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
   const [eName, setEName] = useState(item.name);
   const [eProtocol, setEProtocol] = useState(item.protocol);

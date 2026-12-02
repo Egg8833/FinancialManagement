@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useAppContext } from '../context/AppContext';
+import { usePortfolioSummary } from '../context/AppContext';
+import { useAssetContext } from '../context/AssetContext';
 import { calculateHealthScore, type HealthScoreResult } from '../lib/healthScore';
 import { Skeleton } from './ui/Skeleton';
 
@@ -43,11 +44,8 @@ function MiniGauge({ score, color }: { score: number; color: string }) {
 }
 
 export function HealthScoreCard() {
-  const {
-    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    totalAssets, totalLiabilities, assets, combinedAssets, snapshots,
-    assetsLoading,
-  } = useAppContext();
+  const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
+  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, assetsLoading } = usePortfolioSummary();
 
   // 雲端資料載入中：避免用空資料算出誤導性的評分等級與顏色
   if (assetsLoading) {

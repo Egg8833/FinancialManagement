@@ -11,7 +11,10 @@ export type { StateEntry };
 interface AppStateContextType {
   /** 雲端模式下,是否已成功載入雲端資料;訪客模式恆為 true。未 ready 時所有寫入都會被拒絕。 */
   ready: boolean;
+  /** 讀取目前值(非響應式);元件要隨值更新請用 useAppStateValue(key) */
   getValue: (key: string) => unknown;
+  /** 訂閱 store 變動(供 useSyncExternalStore 使用) */
+  subscribe: (listener: () => void) => () => void;
   /** 樂觀更新 + 背景持久化;永不 reject(失敗時已處理還原與提示),回傳是否成功 */
   setValue: (key: string, value: unknown) => Promise<boolean>;
   /** 函式型更新:以「最新」值(含尚未完成的樂觀更新)為基礎計算,連續呼叫不會吃掉更新 */
@@ -24,6 +27,15 @@ export function useAppStateContext() {
   const ctx = useContext(AppStateContext);
   if (!ctx) throw new Error('useAppStateContext must be used within AppStateProvider');
   return ctx;
+}
+
+/**
+ * 只訂閱單一 key:其他 key 寫入時不會讓元件重新渲染
+ * (store 寫入時以 spread 保留其他 key 的原參考,useSyncExternalStore 以 Object.is 比對)。
+ */
+export function useAppStateValue(key: string): unknown {
+  const { subscribe, getValue } = useAppStateContext();
+  return useSyncExternalStore(subscribe, () => getValue(key), () => undefined);
 }
 
 const GUEST_SNAPSHOT: AppStateSnapshot = { status: 'ready', map: {} };
@@ -55,15 +67,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     });
   }, [store, toast]);
 
-  const snapshot = useSyncExternalStore(
+  // Provider 只訂閱 status;各 key 的值由 useAppStateValue 個別訂閱
+  const status = useSyncExternalStore(
     store ? store.subscribe : noopSubscribe,
-    store ? store.getSnapshot : () => GUEST_SNAPSHOT,
-    () => GUEST_SNAPSHOT,
+    () => (store ? store.getSnapshot().status : GUEST_SNAPSHOT.status),
+    () => GUEST_SNAPSHOT.status,
   );
 
-  const ready = snapshot.status === 'ready';
-  const map = snapshot.map;
-  const getValue = useCallback((key: string) => map[key], [map]);
+  const ready = status === 'ready';
+  const subscribe = store ? store.subscribe : noopSubscribe;
+  const getValue = useCallback((key: string) => store?.getSnapshot().map[key], [store]);
   const setValue = useCallback(
     (key: string, value: unknown) => (store ? store.setValue(key, value) : Promise.resolve(false)),
     [store],
@@ -75,8 +88,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ ready, getValue, setValue, updateValue }),
-    [ready, getValue, setValue, updateValue],
+    () => ({ ready, getValue, subscribe, setValue, updateValue }),
+    [ready, getValue, subscribe, setValue, updateValue],
   );
 
   return (

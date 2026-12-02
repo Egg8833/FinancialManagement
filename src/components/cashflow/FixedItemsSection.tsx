@@ -1,6 +1,6 @@
 "use client";
 import { Plus } from 'lucide-react';
-import { type CashFlowItem } from '../../context/AppContext';
+import type { CashFlowItem } from '../../types';
 import { CashFlowRow } from './CashFlowRow';
 import { AddFixedItemRow } from './AddFixedItemRow';
 import { AutoStakingIncomeRow, AutoStakingExpenseRow, AutoLoanExpenseRows } from './AutoItemRows';

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { Plus, Check } from 'lucide-react';
-import { type StakingItem, type StakingType } from '../../context/AppContext';
+import type { StakingItem, StakingType } from '../../types';
 import { SectionHeader } from './SectionHeader';
 import { StakingRow } from './StakingRow';
 
