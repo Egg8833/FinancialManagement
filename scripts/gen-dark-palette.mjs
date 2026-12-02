@@ -70,7 +70,20 @@ ${lines.join('\n')}
 }
 `;
 
+// text-white/N 幾乎都用在彩色底上的半透明白字:深色模式仍要是白色(--color-white 已改成卡片底色)
+const alphas = Array.from({ length: 19 }, (_, i) => (i + 1) * 5);
+const whiteText = alphas
+  .map(a => `html.dark .text-white\\/${a} { color: rgb(255 255 255 / ${a}%); }`)
+  .join('\n');
+
+const out2 = `${out}
+${whiteText}
+
+/* 固定深色底的區塊(例如漸層主視覺):範圍內 white 恢復成真正的白色 */
+html.dark .keep-white { --color-white: #fff; }
+`;
+
 const target = path.join(root, 'src/styles/dark-palette.css');
 fs.mkdirSync(path.dirname(target), { recursive: true });
-fs.writeFileSync(target, out);
+fs.writeFileSync(target, out2);
 console.log(`wrote ${path.relative(root, target)} (${lines.length} vars)`);
