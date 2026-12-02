@@ -87,6 +87,29 @@ export type AssetSnapshot = {
   investment?: number;
   fixed?: number;
   receivable?: number;
+  /** 當天的細項明細(2026-12 起才有;舊快照沒有) */
+  detail?: SnapshotDetail;
+};
+
+/**
+ * 快照細項的一行。欄位刻意用短鍵:訪客模式的快照存在 localStorage,最多 365 筆,
+ * 每筆省下的位元組乘上 365 才不會撐爆瀏覽器儲存空間。
+ *   k = 比對用的穩定鍵(項目 id)  n = 顯示名稱  a = 金額(TWD,取整)  g = 分組(類別、券商)
+ */
+export type SnapshotLine = { k: string; n: string; a: number; g?: string };
+
+export type SnapshotDetail = {
+  /** 資產項目(含自動帶入的股票市值、活存收益) */
+  as: SnapshotLine[];
+  /** 負債項目(含貸款、質押自動項) */
+  li: SnapshotLine[];
+  /** 個股市值 */
+  st: SnapshotLine[];
+  /** 當月支出項目 */
+  ex: SnapshotLine[];
+  /** 當月總收入 / 總支出 */
+  inc: number;
+  exp: number;
 };
 
 export type FinancialGoal = {
