@@ -14,6 +14,7 @@ describe('parseFinancialState', () => {
       lastReportSent: '',
       pledgeAlertLastSent: { warning: '', danger: '' },
       dividendRecords: [],
+      annualEntries: [],
       dividendReminder: false,
       dividendReminderSent: [],
       priceAlertEmail: false,

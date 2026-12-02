@@ -17,6 +17,7 @@ import { CashflowKPICards } from '../../components/cashflow/CashflowKPICards';
 import { FixedItemsSection } from '../../components/cashflow/FixedItemsSection';
 import { OneTimeEntriesSection } from '../../components/cashflow/OneTimeEntriesSection';
 import { useIncomeEntries } from '../../hooks/useIncomeEntries';
+import { ONE_TIME_INCOME_CATEGORIES } from '../../lib/cashflowCalc';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const CategoryAnalysisTab = dynamic(
@@ -30,7 +31,7 @@ const MonthTrendChart = dynamic(
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const INCOME_ENTRY_KEYS = new Set<AnnualEntryCategory>(['other_income', 'bonus', 'dividend']);
+const INCOME_ENTRY_KEYS = ONE_TIME_INCOME_CATEGORIES;
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 

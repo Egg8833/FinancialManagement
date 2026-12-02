@@ -139,6 +139,27 @@ describe('computeUserReport', () => {
     expect(result.reportPayload.loans).toEqual([]);
   });
 
+  it('當月一次性收支與股利紀錄計入每月收入/支出', async () => {
+    const now = new Date();
+    const y = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric' }).format(now));
+    const m = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(now));
+    const ym = `${y}-${String(m).padStart(2, '0')}`;
+    await appStateStore.create(db, 'u1', 'annualEntries', {
+      id: 'annualEntries',
+      value: [
+        { id: 'b', year: y, month: m, name: '年終', amount: 50000, category: 'bonus' },
+        { id: 't', year: y, month: m, name: '旅遊', amount: 30000, category: 'travel' },
+      ],
+    });
+    await appStateStore.create(db, 'u1', 'dividendRecords', {
+      id: 'dividendRecords',
+      value: [{ id: 'd', symbol: '0050.TW', date: `${ym}-01`, dividendPerShare: 1, shares: 4000, currency: 'TWD', source: 'auto', type: 'cash' }],
+    });
+    const result = await computeUserReport(db, 'u1');
+    expect(result.reportPayload.totalMonthlyIncome).toBe(54000);
+    expect(result.reportPayload.totalMonthlyExpense).toBe(30000);
+  });
+
   it('沒有持股時完全不呼叫 getQuotes', async () => {
     await computeUserReport(db, 'u1');
     expect(getQuotes).not.toHaveBeenCalled();
