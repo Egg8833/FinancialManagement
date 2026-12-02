@@ -13,6 +13,7 @@ import { useToast } from '../../context/ToastContext';
 import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
+import { AnnualDebtCostCard } from '../../components/debt/AnnualDebtCostCard';
 
 const LoanRefinanceCalc = dynamic(
   () => import('../../components/LoanRefinanceCalc').then(m => ({ default: m.LoanRefinanceCalc })),
@@ -202,6 +203,8 @@ export default function BorrowingPage() {
           <p className="text-xs text-gray-500">每月收益 <span className="font-semibold text-emerald-600">{showValues ? Math.round(totalEarnIncome).toLocaleString('en-US') : '****'}</span></p>
         </div>
       </div>
+
+      <ErrorBoundary><AnnualDebtCostCard /></ErrorBoundary>
 
       <LoanSection
         installmentLoans={installmentLoans}
