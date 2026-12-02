@@ -33,10 +33,11 @@ export const StockRow = memo(function StockRow({
   /** 此持倉分攤到的已收現金股利（TWD） */
   dividendTWD: number;
   alertHit: AlertHit;
-  onUpdate: (data: Partial<StockItem>) => void;
-  onDelete: () => void;
-  onSell: (sell: SellInput) => void;
-  onBuy: (buy: BuyInput) => void;
+  // callback 帶 id,讓父層可傳入穩定參考,memo 才有效(不必為每列建立新的箭頭函式)
+  onUpdate: (id: string, data: Partial<StockItem>) => void;
+  onDelete: (id: string, symbol: string) => void;
+  onSell: (id: string, sell: SellInput) => void;
+  onBuy: (id: string, buy: BuyInput) => void;
 }) {
   const [mode, setMode] = useState<Mode>('view');
   const [isExpanded, setIsExpanded] = useState(false);
@@ -71,9 +72,9 @@ export const StockRow = memo(function StockRow({
       <StockEditForm
         item={item}
         enablePledgeTracking={enablePledgeTracking}
-        onSave={data => { onUpdate(data); setMode('view'); }}
+        onSave={data => { onUpdate(item.id, data); setMode('view'); }}
         onCancel={() => setMode('view')}
-        onDelete={onDelete}
+        onDelete={() => onDelete(item.id, item.symbol)}
       />
     );
   }
@@ -205,11 +206,11 @@ export const StockRow = memo(function StockRow({
 
       {mode === 'sell' && (
         <SellPanel item={item} price={currentPrice} currencySymbol={currencySymbol}
-          onConfirm={s => { onSell(s); setMode('view'); }} onCancel={() => setMode('view')} />
+          onConfirm={s => { onSell(item.id, s); setMode('view'); }} onCancel={() => setMode('view')} />
       )}
       {mode === 'buy' && (
         <BuyPanel item={item} price={currentPrice} currencySymbol={currencySymbol}
-          onConfirm={b => { onBuy(b); setMode('view'); }} onCancel={() => setMode('view')} />
+          onConfirm={b => { onBuy(item.id, b); setMode('view'); }} onCancel={() => setMode('view')} />
       )}
 
       {isExpanded && (
@@ -218,7 +219,7 @@ export const StockRow = memo(function StockRow({
           avgPricePerShare={avgPricePerShare} changePercent={changePercent}
           sellEst={sellEst} dividendTWD={dividendTWD}
           totalReturnTWD={totalReturnTWD} totalReturnPct={totalReturnPct} annualized={annualized}
-          enablePledgeTracking={enablePledgeTracking} onUpdate={onUpdate}
+          enablePledgeTracking={enablePledgeTracking} onUpdate={data => onUpdate(item.id, data)}
         />
       )}
     </div>
