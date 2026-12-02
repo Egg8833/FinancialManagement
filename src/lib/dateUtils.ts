@@ -19,3 +19,14 @@ export function addMonthsToDateStr(dateStr: string, months: number): string {
   const nd = Math.min(d, lastDay);
   return `${ny}-${String(nm + 1).padStart(2, '0')}-${String(nd).padStart(2, '0')}`;
 }
+
+/** 使用者所在時區(目前只服務台灣):伺服器(UTC)排程用來決定「今天」是哪一天 */
+export const APP_TIME_ZONE = 'Asia/Taipei';
+
+/** 指定時區的日期字串 YYYY-MM-DD(伺服器在 UTC 執行時,台灣 00:00–08:00 仍要算當天) */
+export function dateStrInTimeZone(date: Date = new Date(), timeZone: string = APP_TIME_ZONE): string {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(date);
+  const get = (t: string) => parts.find(p => p.type === t)!.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
