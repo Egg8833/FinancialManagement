@@ -22,7 +22,7 @@ import { ReportScheduleCard } from '../../components/settings/ReportScheduleCard
 export default function SettingsPage() {
   const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, netWorthGoal, setNetWorthGoal, setLastExportDate, setOnboardingDone } = useSettingsContext();
   const { stockItems, setStockItems } = useStockContext();
-  const { stakingItems, setStakingItems, loans, setLoans, borrowingLimits, setBorrowingLimits } = useLoanContext();
+  const { allStakingItems: stakingItems, setStakingItems, allLoans: loans, setLoans, borrowingLimits, setBorrowingLimits } = useLoanContext();
   const { monthlyRecords, setMonthlyRecords, cashflowTemplate, setCashflowTemplate, annualEntries, setAnnualEntries, customCategories, setCustomCategories } = useCashFlowContext();
   const { assets, liabilities, snapshots, replaceAssets, replaceLiabilities, replaceSnapshots } = useAssetContext();
   const { soldStocks, setSoldStocks } = useStockContext();

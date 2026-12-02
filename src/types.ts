@@ -56,7 +56,20 @@ export type StakingItem = {
   apy: number;
   stakingType: StakingType;
   borrowDate?: string;
+  /** 預計最後償還日 */
   repayDate?: string;
+  /** 還款紀錄(部分還款、還清);value 為扣除這些還款後的目前本金 */
+  repayments?: Repayment[];
+  /** 已還清日:設定後不再計入目前負債、質押維持率,但保留供年度利息計算 */
+  closedDate?: string;
+};
+
+export type Repayment = {
+  id: string;
+  date: string;   // YYYY-MM-DD,當天起本金減少
+  amount: number;
+  /** 還清那一筆(復原時移除) */
+  final?: boolean;
 };
 
 export type LoanType = 'installment' | 'revolving';
@@ -74,6 +87,8 @@ export type LoanItem = {
   loanType: LoanType;
   originalPeriods: number;
   nextPaymentDate?: string;
+  /** 已還清日(含提前清償):設定後不再計入目前負債,但保留供年度還款計算 */
+  closedDate?: string;
 };
 
 export type AssetSnapshot = {

@@ -50,6 +50,11 @@ async function loadAppState(db: Db, userId: string): Promise<Record<string, unkn
   return map;
 }
 
+/** 已還清的借款不計入目前負債、每月還款與質押維持率 */
+function withoutClosed<T extends { stakingItems: StakingItem[]; loans: LoanItem[] }>(s: T): T {
+  return { ...s, stakingItems: s.stakingItems.filter(i => !i.closedDate), loans: s.loans.filter(l => !l.closedDate) };
+}
+
 async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinancialData> {
   const [assetRows, liabilityRows, state] = await Promise.all([
     assetsStore.getAll(db, userId),
@@ -61,7 +66,7 @@ async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinanc
     assets: assetRows.map(r => r.data as AssetCategory),
     liabilities: liabilityRows.map(r => r.data as LiabilityItem),
     // app_state 為任意 JSON(可能是舊格式或損壞資料),逐欄寬鬆驗證後再計算
-    ...parseFinancialState(state),
+    ...withoutClosed(parseFinancialState(state)),
   };
 }
 

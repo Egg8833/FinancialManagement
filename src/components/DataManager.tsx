@@ -16,7 +16,7 @@ import { localDateStr } from '../lib/dateUtils';
 export function DataManager() {
   const { netWorthGoal, setLastExportDate, setNetWorthGoal, setUsdToTwd, setUserEmail, setUserName, usdToTwd, userEmail, userName } = useSettingsContext();
   const { setStockItems, stockItems } = useStockContext();
-  const { borrowingLimits, loans, setBorrowingLimits, setLoans, setStakingItems, stakingItems } = useLoanContext();
+  const { borrowingLimits, allLoans: loans, setBorrowingLimits, setLoans, setStakingItems, allStakingItems: stakingItems } = useLoanContext();
   const { annualEntries, cashflowTemplate, customCategories, monthlyRecords, setAnnualEntries, setCashflowTemplate, setCustomCategories, setMonthlyRecords } = useCashFlowContext();
   const { assets, liabilities, replaceAssets, replaceLiabilities, replaceSnapshots, snapshots } = useAssetContext();
   const { soldStocks, setSoldStocks } = useStockContext();

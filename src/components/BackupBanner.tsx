@@ -19,7 +19,7 @@ function daysSince(isoDate: string): number {
 export function BackupBanner() {
   const { lastExportDate, setLastExportDate } = useSettingsContext();
   const { stockItems } = useStockContext();
-  const { borrowingLimits, loans, stakingItems } = useLoanContext();
+  const { borrowingLimits, allLoans: loans, allStakingItems: stakingItems } = useLoanContext();
   const { annualEntries, cashflowTemplate, monthlyRecords } = useCashFlowContext();
   const { assets, liabilities, snapshots } = useAssetContext();
   const { toast } = useToast();

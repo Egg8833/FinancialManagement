@@ -1,9 +1,12 @@
 "use client";
 import { useState, memo } from 'react';
-import { Trash2, Check, X, Pencil } from 'lucide-react';
+import { Trash2, Check, X, Pencil, HandCoins } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { StakingItem, StakingType } from '../../types';
 import { PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
+import { useLoanContext } from '../../context/LoanContext';
+import { useToast } from '../../context/ToastContext';
+import { RepayPanel } from './RepayPanel';
 
 export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDelete }: {
   item: StakingItem; type: StakingType;
@@ -11,6 +14,10 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
 }) {
   const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
+  const [isRepaying, setIsRepaying] = useState(false);
+  const { repayStakingItem, closeStakingItem } = useLoanContext();
+  const { toast } = useToast();
+  const repaidTotal = (item.repayments ?? []).reduce((s, r) => s + r.amount, 0);
   const [eName, setEName] = useState(item.name);
   const [eProtocol, setEProtocol] = useState(item.protocol);
   const [eAmount, setEAmount] = useState(item.amount.toString());
@@ -50,6 +57,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
   );
 
   return (
+    <>
     <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0">
       <div className="flex items-start gap-3 mb-3 xl:mb-0">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0 ${isBorrow ? 'bg-indigo-100 text-indigo-600' : 'bg-emerald-100 text-emerald-600'}`}>
@@ -66,6 +74,11 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
               {item.repayDate && <span>償還: {item.repayDate}</span>}
             </div>
           )}
+          {isBorrow && repaidTotal > 0 && (
+            <p className="text-xs text-emerald-600 mt-0.5">
+              已部分還款 {item.repayments!.length} 筆，共 {showValues ? repaidTotal.toLocaleString('en-US') : '****'}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex items-center gap-0 shrink-0">
@@ -76,12 +89,34 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
         <div className="w-28 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款金額' : '存入金額'}</p><p className="font-medium tabular-nums">{showValues ? `${(item.value / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬` : '****'}</p></div>
         <div className="w-20 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款利率' : '收益率'}</p><p className={`font-bold ${isBorrow ? 'text-rose-600' : 'text-emerald-600'}`}>{item.apy}%</p></div>
         <div className="w-24 px-2"><p className="text-xs text-gray-500">{isBorrow ? '月利息支出' : '月收益'}</p><p className={`font-bold tabular-nums ${isBorrow ? 'text-rose-600' : 'text-emerald-600'}`}>{showValues ? monthly.toLocaleString('en-US') : '****'}</p></div>
-        <div className="px-2">
+        <div className="px-2 flex gap-2">
+          {isBorrow && (
+            <button onClick={() => setIsRepaying(v => !v)} className="px-3 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">
+              <HandCoins className="w-3.5 h-3.5" /> 還款
+            </button>
+          )}
           <button onClick={() => setIsEditing(true)} className="px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg text-sm hover:bg-indigo-50 flex items-center gap-1">
             <Pencil className="w-3.5 h-3.5" /> 管理
           </button>
         </div>
       </div>
     </div>
+    {isRepaying && (
+      <RepayPanel
+        maxAmount={item.value}
+        onPartial={(date, amount) => {
+          repayStakingItem(item.id, date, amount);
+          setIsRepaying(false);
+          toast(`已記錄還款 ${amount.toLocaleString('en-US')}`);
+        }}
+        onClose={date => {
+          closeStakingItem(item.id, date);
+          setIsRepaying(false);
+          toast(`「${item.name}」已還清，移到已還清清單`);
+        }}
+        onCancel={() => setIsRepaying(false)}
+      />
+    )}
+    </>
   );
 });
