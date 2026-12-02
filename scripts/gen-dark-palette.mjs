@@ -18,7 +18,7 @@ const NEUTRALS = new Set(['slate', 'gray', 'zinc', 'neutral', 'stone', 'mauve', 
 
 /** 卡片底色(取代 white)與頁面底色 */
 const SURFACE = 'oklch(21.5% 0.018 264)';
-const PAGE = 'oklch(16.5% 0.016 264)';
+const PAGE = 'oklch(14.5% 0.014 264)';
 
 function parse(oklch) {
   const [l, c, h] = oklch.replace(/oklch\(|\)/g, '').trim().split(/\s+/);
@@ -28,7 +28,8 @@ function parse(oklch) {
 function neutral(hue) {
   const { c, h } = parse(palette[hue]['500']);
   const cc = Math.min(c, 0.03).toFixed(3);
-  const L = { 50: 24.5, 100: 27.5, 200: 32, 300: 40, 400: 55, 500: 68, 600: 78, 700: 85, 800: 90.5, 900: 95, 950: 98 };
+  // 50~300 常用於細分底色與邊框:與卡片底色(21.5%)拉開距離,邊框才看得見
+  const L = { 50: 25, 100: 30, 200: 37, 300: 45, 400: 56, 500: 69, 600: 79, 700: 86, 800: 91, 900: 95, 950: 98 };
   return Object.entries(L).map(([s, l]) => `  --color-${hue}-${s}: oklch(${l}% ${cc} ${h});`);
 }
 
@@ -36,10 +37,10 @@ function chromatic(hue) {
   const p = palette[hue];
   const mix = (pct) => `color-mix(in oklab, ${p['500']} ${pct}%, ${SURFACE})`;
   const map = {
-    50: mix(12),
-    100: mix(18),
-    200: mix(28),
-    300: mix(45),
+    50: mix(14),
+    100: mix(22),
+    200: mix(34),
+    300: mix(50),
     400: p['400'],
     500: p['500'],
     600: `color-mix(in oklab, ${p['400']} 50%, ${p['500']})`,
