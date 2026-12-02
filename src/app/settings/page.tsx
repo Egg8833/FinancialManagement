@@ -60,6 +60,12 @@ export default function SettingsPage() {
     setLocalEmail(userEmail);
   }, [isGoogleLinked, userName, userEmail]);
 
+  // 雲端模式下匯率在頁面掛載後才載入；輸入框要跟著 context 更新，
+  // 否則會停在預設值 32，且「儲存設定」可按，一按就把雲端的匯率蓋回 32
+  useEffect(() => {
+    setLocalUsdRate(usdToTwd.toString());
+  }, [usdToTwd]);
+
   const handleSave = () => {
     if (!isGoogleLinked) {
       setUserName(localName.trim());
