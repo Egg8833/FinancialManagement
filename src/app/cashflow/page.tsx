@@ -16,6 +16,7 @@ import { CashflowFilterBar } from '../../components/cashflow/CashflowFilterBar';
 import { CashflowKPICards } from '../../components/cashflow/CashflowKPICards';
 import { FixedItemsSection } from '../../components/cashflow/FixedItemsSection';
 import { OneTimeEntriesSection } from '../../components/cashflow/OneTimeEntriesSection';
+import { useIncomeEntries } from '../../hooks/useIncomeEntries';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const CategoryAnalysisTab = dynamic(
@@ -129,10 +130,12 @@ export default function CashFlowPage() {
     month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 }
   );
 
+  // 一次性收支 + 股票頁自動算出的股利收入
+  const incomeEntries = useIncomeEntries();
   // This month's one-time entries
   const monthEntries = useMemo(() =>
-    annualEntries.filter(e => e.year === selectedYear && e.month === selectedMonth),
-    [annualEntries, selectedYear, selectedMonth]
+    incomeEntries.filter(e => e.year === selectedYear && e.month === selectedMonth),
+    [incomeEntries, selectedYear, selectedMonth]
   );
   const monthOneTimeIncome  = useMemo(() => monthEntries.filter(e => INCOME_ENTRY_KEYS.has(e.category)), [monthEntries]);
   const monthOneTimeExpense = useMemo(() => monthEntries.filter(e => !INCOME_ENTRY_KEYS.has(e.category)), [monthEntries]);
@@ -203,7 +206,7 @@ export default function CashFlowPage() {
       const rec = monthlyRecords[key] ?? { income: cashflowTemplate.income, expense: cashflowTemplate.expense };
       let inc = rec.income.reduce( (s, it) => s + it.amount, 0) + Math.round(stakingEarnIncome);
       let exp = rec.expense.reduce((s, it) => s + it.amount, 0) + Math.round(stakingBorrowCost) + totalLoanPayments;
-      for (const entry of annualEntries) {
+      for (const entry of incomeEntries) {
         if (entry.year === y && entry.month === m) {
           if (INCOME_ENTRY_KEYS.has(entry.category)) inc += entry.amount;
           else exp += entry.amount;
@@ -211,7 +214,7 @@ export default function CashFlowPage() {
       }
       return { label: `${m}月`, income: Math.round(inc), expense: Math.round(exp), net: Math.round(inc - exp) };
     });
-  }, [monthlyRecords, cashflowTemplate, annualEntries, selectedYear, selectedMonth,
+  }, [monthlyRecords, cashflowTemplate, incomeEntries, selectedYear, selectedMonth,
       stakingEarnIncome, stakingBorrowCost, totalLoanPayments]);
 
   return (

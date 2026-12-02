@@ -7,6 +7,7 @@ import { useSettingsContext } from '../../context/SettingsContext';
 export function ReportScheduleCard() {
   const {
     userEmail, reportSchedule, setReportSchedule, lastReportSent, dividendReminder, setDividendReminder,
+    priceAlertEmail, setPriceAlertEmail,
   } = useSettingsContext();
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -66,11 +67,25 @@ export function ReportScheduleCard() {
               </span>
             </span>
           </label>
+          <label className="flex items-start gap-3 cursor-pointer mt-3">
+            <input
+              type="checkbox"
+              checked={priceAlertEmail}
+              onChange={e => setPriceAlertEmail(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-indigo-600"
+            />
+            <span>
+              <span className="block text-sm font-medium text-gray-700">到價提醒 Email</span>
+              <span className="block text-xs text-gray-400 mt-0.5">
+                持股觸及股票頁設定的目標價或停損價時寄信（每日檢查一次，同一價位只通知一次）。需登入雲端同步。
+              </span>
+            </span>
+          </label>
         </div>
-        {(reportSchedule !== 'none' || dividendReminder) && !userEmail && (
+        {(reportSchedule !== 'none' || dividendReminder || priceAlertEmail) && !userEmail && (
           <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded-xl text-sm text-amber-700">
             <span>⚠️</span>
-            <span>請先在上方設定個人信箱，否則自動報表與除息提醒無法寄出。</span>
+            <span>請先在上方設定個人信箱，否則自動報表與 Email 提醒無法寄出。</span>
           </div>
         )}
       </div>

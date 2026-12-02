@@ -21,6 +21,9 @@ interface SettingsContextType {
   /** 除息前 Email 提醒(伺服器每日排程寄送) */
   dividendReminder: boolean;
   setDividendReminder: (v: boolean) => void;
+  /** 到價提醒 Email(伺服器每日排程寄送) */
+  priceAlertEmail: boolean;
+  setPriceAlertEmail: (v: boolean) => void;
   netWorthGoal: number;
   setNetWorthGoal: (v: number | ((p: number) => number)) => void;
   fireSettings: FireSettings;
@@ -67,6 +70,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [reportSchedule, setReportSchedule] = useSyncedState<'none' | 'weekly' | 'monthly'>('reportSchedule', 'none', 'app-report-schedule-v1');
   const [netWorthGoal, setNetWorthGoal] = useSyncedState<number>('netWorthGoal', 0, 'app-net-worth-goal-v1');
   const [dividendReminder, setDividendReminder] = useSyncedState<boolean>('dividendReminder', false, 'app-dividend-reminder-v1');
+  const [priceAlertEmail, setPriceAlertEmail] = useSyncedState<boolean>('priceAlertEmail', false, 'app-price-alert-email-v1');
   const [fireSettings, setFireSettings] = useSyncedState<FireSettings>('fireSettings', DEFAULT_FIRE, 'app-fire-settings-v1');
   const [lifeEvents, setLifeEvents] = useSyncedState<LifeEvent[]>('lifeEvents', [], 'app-life-events-v1');
   // 質押擔保品追蹤已固定開啟，不再提供使用者關閉的開關
@@ -83,6 +87,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     reportSchedule, setReportSchedule,
     lastReportSent, setLastReportSent,
     dividendReminder, setDividendReminder,
+    priceAlertEmail, setPriceAlertEmail,
     netWorthGoal, setNetWorthGoal,
     fireSettings, setFireSettings,
     lifeEvents, setLifeEvents,
@@ -92,7 +97,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     lastExportDate, setLastExportDate,
   }), [showValues, setShowValues, userName, setUserName, userEmail, setUserEmail,
       usdToTwd, setUsdToTwd, reportSchedule, setReportSchedule, lastReportSent, setLastReportSent,
-      dividendReminder, setDividendReminder, netWorthGoal, setNetWorthGoal, fireSettings, setFireSettings, lifeEvents, setLifeEvents,
+      dividendReminder, setDividendReminder, priceAlertEmail, setPriceAlertEmail, netWorthGoal, setNetWorthGoal, fireSettings, setFireSettings, lifeEvents, setLifeEvents,
       onboardingDone, setOnboardingDone, enablePledgeTracking,
       pledgeAlertLastSent, setPledgeAlertLastSent, lastExportDate, setLastExportDate]);
 

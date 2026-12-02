@@ -2,6 +2,7 @@
 import { memo } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { AnnualEntry, AnnualEntryCategory } from '../../types';
+import { isAutoEntry } from '../../lib/dividendIncome';
 
 const INCOME_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [
   { key: 'other_income', label: '其他收入' },
@@ -35,19 +36,27 @@ export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete, 
         <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500">
           {catLabel}
         </span>
+        {isAutoEntry(entry) && (
+          <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-600" title="依股票頁的股利紀錄自動計入(除息月份);要排除請到股票頁刪除該筆股利">
+            自動
+          </span>
+        )}
       </div>
       <div className="flex items-center gap-3 shrink-0">
         <span className="font-bold text-sm tabular-nums text-gray-900">
           {showValues ? entry.amount.toLocaleString('en-US') : '****'}
         </span>
+        {isAutoEntry(entry) ? <span className="w-[26px]" aria-hidden /> : (
         <div className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <button
+            aria-label="刪除"
             onClick={onDelete}
             className="p-1.5 rounded text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
+        )}
       </div>
     </div>
   );

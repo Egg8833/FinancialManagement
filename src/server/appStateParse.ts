@@ -65,6 +65,10 @@ const scalarsSchema = z.object({
   dividendReminder: z.boolean().catch(false),
   /** 已寄過的除息提醒(symbol:exDate),避免重複寄送 */
   dividendReminderSent: z.array(str).catch([]),
+  /** 到價提醒 Email(使用者在設定頁開啟,預設關閉) */
+  priceAlertEmail: z.boolean().catch(false),
+  /** 目前觸發中且已寄過的到價提醒(symbol:hit:target) */
+  priceAlertSent: z.array(str).catch([]),
 });
 
 export interface FinancialState extends z.infer<typeof scalarsSchema> {

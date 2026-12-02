@@ -30,6 +30,8 @@ const baseReport = (overrides: Partial<UserReportResult> = {}): UserReportResult
   dividendInput: { stocks: [], records: [], currencies: {}, names: {}, usdToTwd: 32 },
   dividendReminder: false,
   dividendReminderSent: [],
+  priceAlertEmail: false,
+  priceAlertSent: [],
   ...overrides,
 });
 
@@ -43,7 +45,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] });
   });
 
   it('reportSchedule=weekly 且今天是週一時寄送報表,並把 lastReportSent 寫回 appState', async () => {
@@ -58,7 +60,7 @@ describe('runDailyCheck', () => {
       computeUserReport: async () => baseReport({ reportSchedule: 'weekly' }),
     });
 
-    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].to).toBe('u1@test.local');
 
@@ -110,7 +112,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db2, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
@@ -228,6 +230,56 @@ describe('runDailyCheck', () => {
       });
       expect(sendEmail.mock.calls[0][0].html).toContain('未來 30 天預計');
       vi.useRealTimers();
+    });
+  });
+
+  describe('到價提醒', () => {
+    const payloadWith = (hit: boolean) => {
+      const r = baseReport();
+      r.reportPayload.stockItems = [{
+        symbol: '2330.TW', shortName: '台積電', platform: '元大', shares: 1000, avgCost: 500000,
+        currentPrice: 1200, currency: 'TWD', changePercent: 1, marketValueTWD: 1200000, costBasis: 500000,
+        unrealizedPnL: 700000, unrealizedPnLPct: 140,
+        priceAlert: hit ? { hit: 'above', target: 1100 } : undefined,
+      }];
+      return r.reportPayload;
+    };
+    const readSent = async () => {
+      const rows = await appStateStore.getAll(db, 'u1');
+      return (rows.find(r => r.id === 'priceAlertSent')?.data as { value: string[] } | undefined)?.value ?? [];
+    };
+
+    it('開啟時觸發寄一次,持續觸發不重複,離開後再觸發重新通知', async () => {
+      await createTestUser(db, 'u1');
+      const sendEmail = vi.fn().mockResolvedValue({ messageId: '1' });
+      let hit = true;
+      const deps = {
+        getDb: () => db, sendEmail,
+        computeUserReport: async () => baseReport({ reportPayload: payloadWith(hit), priceAlertEmail: true, priceAlertSent: await readSent() }),
+      };
+
+      expect((await runDailyCheck(deps)).priceAlertsSent).toBe(1);
+      expect(sendEmail.mock.calls[0][0].subject).toContain('台積電');
+      expect((await runDailyCheck(deps)).priceAlertsSent).toBe(0);
+
+      hit = false;
+      await runDailyCheck(deps);
+      expect(await readSent()).toEqual([]);
+
+      hit = true;
+      expect((await runDailyCheck(deps)).priceAlertsSent).toBe(1);
+      expect(sendEmail).toHaveBeenCalledTimes(2);
+    });
+
+    it('未開啟時不寄', async () => {
+      await createTestUser(db, 'u1');
+      const sendEmail = vi.fn();
+      const s = await runDailyCheck({
+        getDb: () => db, sendEmail,
+        computeUserReport: async () => baseReport({ reportPayload: payloadWith(true) }),
+      });
+      expect(s.priceAlertsSent).toBe(0);
+      expect(sendEmail).not.toHaveBeenCalled();
     });
   });
 });
