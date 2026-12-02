@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildPledgeAlertHtml, generateAssetReportHtml, escapeHtml } from './mail';
+import { buildPledgeAlertHtml, generateAssetReportHtml, escapeHtml, htmlToText, reportSubject, formatTwShares } from './mail';
 
 describe('buildPledgeAlertHtml', () => {
   it('danger 等級會標示「緊急」與平台名稱、比率', () => {
@@ -79,5 +79,50 @@ describe('HTML 跳脫(防止使用者輸入的文字注入信件 HTML)', () => {
       pledgeData: [{ platform: '<img src=x>', ratio: 150, borrowValue: 1, collateralValue: 1 }],
     });
     expect(html).not.toContain('<img src=x>');
+  });
+});
+
+describe('純文字版本與主旨(降低被判為垃圾郵件)', () => {
+  it('htmlToText 去除標籤與樣式、保留段落與表格列換行、還原跳脫字元', () => {
+    const text = htmlToText(
+      '<html><head><style>.a{color:red}</style></head><body><h1>資產報表</h1>'
+      + '<table><tr><td>淨資產</td><td>NT$ 1,000</td></tr><tr><td>A &amp; B</td><td>&lt;x&gt;</td></tr></table>'
+      + '<p>第一段<br>第二行</p></body></html>');
+    // 不可殘留 HTML 標籤或 CSS(注意:&lt;x&gt; 還原後的 <x> 是正常文字)
+    expect(text).not.toMatch(/<\/?(html|head|body|style|h1|table|tr|td|p|br)\b|color:red/);
+    expect(text).toContain('資產報表');
+    expect(text).toContain('淨資產 NT$ 1,000');
+    expect(text).toContain('A & B <x>');
+    expect(text).toContain('第一段\n第二行');
+  });
+
+  it('實際的資產報表也能轉成可讀的純文字,含關鍵數字', () => {
+    const html = generateAssetReportHtml({
+      totalAssets: 12_345_678, totalLiabilities: 0, netWorth: 12_345_678,
+      totalMonthlyIncome: 0, totalMonthlyExpense: 0, monthlyNetCashFlow: 0, usdToTwd: 32,
+      combinedAssets: [{ title: '流動資金', items: [{ name: '活存', amount: 100 }] }],
+      combinedLiabilities: [], loans: [], stakingItems: [], stockItems: [],
+      generatedAt: new Date().toISOString(),
+    });
+    const text = htmlToText(html);
+    expect(text).toContain('12,345,678');
+    expect(text).toContain('活存');
+    expect(text).not.toMatch(/<[a-z/]/i);
+  });
+
+  it('reportSubject 沒有 emoji,日期為台灣時間', () => {
+    // UTC 12/1 16:30 = 台灣 12/2 00:30
+    const subject = reportSubject(new Date('2026-12-01T16:30:00Z'));
+    expect(subject).toBe('資產羅盤 資產報表 2026/12/2');
+    expect(subject).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+});
+
+describe('formatTwShares', () => {
+  it('零股、整張、張加零股', () => {
+    expect(formatTwShares(200)).toBe('200 股');
+    expect(formatTwShares(3000)).toBe('3 張');
+    expect(formatTwShares(1500)).toBe('1 張 500 股');
+    expect(formatTwShares(12000)).toBe('12 張');
   });
 });

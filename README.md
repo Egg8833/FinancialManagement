@@ -61,7 +61,7 @@ npm run skills:link
 4. **法律文件**：`src/app/privacy` 和 `src/app/terms` 是草稿，正式公開前請律師審閱。
 5. **Vercel 環境變數**：`.env.local` 不會隨部署上傳，以下變數都要在 Vercel 專案 → Settings → Environment Variables 另外設定（勾選 Production），設定後需重新部署才生效。完整清單見 `.env.example`。
    - `DATABASE_URL`、`AUTH_SECRET`、`AUTH_GOOGLE_ID`、`AUTH_GOOGLE_SECRET`
-   - **寄信**：`EMAIL_SERVER_HOST`、`EMAIL_SERVER_PORT`、`EMAIL_SERVER_USER`、`EMAIL_SERVER_PASSWORD`、`EMAIL_FROM`。缺少時按「寄送報表」會出現「伺服器尚未設定 SMTP 郵件服務」，排程也寄不出報表與質押警示。
+   - **寄信**：`EMAIL_SERVER_HOST`、`EMAIL_SERVER_PORT`、`EMAIL_SERVER_USER`、`EMAIL_SERVER_PASSWORD`、`EMAIL_FROM`（選填 `EMAIL_FROM_NAME`、`EMAIL_REPLY_TO`）。缺少時按「寄送報表」會出現「伺服器尚未設定 SMTP 郵件服務」，排程也寄不出報表與質押警示。設定方式見下方「寄信設定」。
    - **排程**：`CRON_SECRET`（自行產生的隨機字串）。缺少時排程端點回 500、不會執行。
 6. **每日排程（Vercel Cron，設定在 `vercel.json`）**：
    - `/api/cron/daily-check`：每天 UTC 01:00（台灣 09:00）寄送資產報表與質押警示；UTC 04:00（台灣 12:00）補跑一次。
@@ -69,6 +69,31 @@ npm run skills:link
    - 每次執行會先批次查好所有人的股價，再同時處理 15 位使用者；超過 50 秒就停止接新的使用者並在回應的 `notProcessed` 回報人數，由補跑處理。兩個排程都可安全重複執行（快照當天已有就略過；報表與警示記錄了當天是否已寄送）。
    - Hobby 方案的排程只保證在指定的那個小時內觸發。
 7. **方案**：Vercel Hobby 方案禁止商業用途；如果要收費或放廣告，請升級 Pro。如果商業化，也要改用有授權的報價來源。
+
+## ✉️ 寄信設定（Resend + 自有網域）
+
+用個人 Gmail 寄信給其他人，常被歸到垃圾郵件。正式使用建議改用交易型郵件服務 [Resend](https://resend.com) 並綁定自有網域。程式透過 SMTP 寄信，切換服務只需要改環境變數，不用改程式。
+
+1. **註冊 Resend**，到 Domains → Add Domain，建議用子網域（例如 `mail.example.com`），不影響主網域既有的信箱。
+2. **到網域的 DNS 管理後台新增 Resend 提供的紀錄**（Cloudflare、GoDaddy、Gandi 等都在「DNS 設定」）：
+   - **DKIM**：一筆 TXT（名稱類似 `resend._domainkey.mail`），證明信件確實由你的網域簽署。
+   - **SPF**：一筆 MX 與一筆 TXT（名稱類似 `send.mail`），授權 Resend 代表你的網域寄信。
+   - **DMARC**（Resend 不強制，但強烈建議，Gmail 也要求大量寄件者設定）：在 `_dmarc.<你的子網域>` 新增 TXT，值可先用 `v=DMARC1; p=none; rua=mailto:<你的信箱>`，觀察一段時間無誤再改成 `p=quarantine`。
+   - 紀錄名稱與值請以 Resend 畫面顯示的為準，直接複製。
+3. **回到 Resend 按 Verify**。DNS 生效通常幾分鐘到幾小時，狀態變成 Verified 才能寄信。
+4. **建立 API Key**（API Keys → Create，權限選 Sending access 即可）。
+5. **設定環境變數**（本機 `.env.local` 與 Vercel 都要）：
+   ```
+   EMAIL_SERVER_HOST=smtp.resend.com
+   EMAIL_SERVER_PORT=465
+   EMAIL_SERVER_USER=resend
+   EMAIL_SERVER_PASSWORD=<Resend API Key，re_ 開頭>
+   EMAIL_FROM=report@mail.example.com
+   EMAIL_REPLY_TO=<你的個人信箱，選填>
+   ```
+6. 重新部署後，在網站按「寄送報表」測試；可到 Resend 的 Emails 頁查看每封信的送達狀態。
+
+信件本身已做的防垃圾郵件處理：同時附純文字版本、主旨不含 emoji、寄件人名稱固定為「資產羅盤」。Resend 免費方案約為每月 3,000 封、每日 100 封（以 Resend 官網最新方案為準），使用者變多時再升級。
 
 ## 🗺️ 未來開發路線圖 (Roadmap)
 

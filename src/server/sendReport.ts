@@ -1,5 +1,5 @@
 import type { Db } from '../db/client';
-import { generateAssetReportHtml } from '../lib/mail';
+import { generateAssetReportHtml, reportSubject } from '../lib/mail';
 import type { UserReportResult } from './reportEngine';
 
 export interface SendReportDeps {
@@ -30,7 +30,7 @@ export async function handleSendReport(deps: SendReportDeps): Promise<Response> 
     const { reportPayload } = await deps.computeUserReport(deps.getDb(), user.id);
     await deps.sendEmail({
       to: user.email,
-      subject: `🧭 資產羅盤 資產報表 - ${new Date().toLocaleDateString('zh-TW')}`,
+      subject: reportSubject(),
       html: generateAssetReportHtml(reportPayload),
     });
     return Response.json({ success: true, message: `報表已寄送至 ${user.email}` });

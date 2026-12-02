@@ -1,7 +1,7 @@
 import type { Db } from '../db/client';
 import { users, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
-import { generateAssetReportHtml, buildPledgeAlertHtml } from '../lib/mail';
+import { generateAssetReportHtml, buildPledgeAlertHtml, reportSubject } from '../lib/mail';
 import type { UserReportResult } from './reportEngine';
 import { forEachWithConcurrency } from '../lib/concurrency';
 import { CRON_CONCURRENCY, CRON_TIME_BUDGET_MS } from './cronConfig';
@@ -86,7 +86,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
         const html = generateAssetReportHtml(result.reportPayload);
         await deps.sendEmail({
           to: user.email,
-          subject: `🧭 資產羅盤 資產報表 - ${today.toLocaleDateString('zh-TW')}`,
+          subject: reportSubject(today),
           html,
         });
         await setAppStateValue(db, user.id, 'lastReportSent', todayStr);
