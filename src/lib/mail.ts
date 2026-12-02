@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf } from './pledgeCalc';
 import { INVESTMENT_DISCLAIMER, QUOTE_SOURCE_NOTICE } from './siteInfo';
+import { dateStrInTimeZone } from './dateUtils';
 
 let _transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
@@ -19,15 +20,62 @@ function getTransporter() {
   return _transporter;
 }
 
+/**
+ * 寄信。可接任何 SMTP 服務(Gmail、Resend、Postmark…),只要改環境變數:
+ *   EMAIL_SERVER_HOST / PORT / USER / PASSWORD — SMTP 連線
+ *   EMAIL_FROM       — 寄件地址;用交易型郵件服務時須是已驗證網域下的地址
+ *   EMAIL_FROM_NAME  — 寄件人顯示名稱(選填,預設「資產羅盤」)
+ *   EMAIL_REPLY_TO   — 收件人按「回覆」時的地址(選填)
+ * 同時附上純文字版本:只有 HTML 的信是常見的垃圾郵件特徵。
+ */
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
+  const fromName = (process.env.EMAIL_FROM_NAME || '資產羅盤').replace(/"/g, '');
   const info = await getTransporter().sendMail({
-    from: `"資產羅盤 資產報表" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
+    from: `"${fromName}" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
     to,
     subject,
     html,
+    text: htmlToText(html),
+    ...(process.env.EMAIL_REPLY_TO ? { replyTo: process.env.EMAIL_REPLY_TO } : {}),
   });
 
   return info;
+}
+
+/** 台股股數:整張顯示「N 張」,零股顯示「N 股」,兩者都有時「N 張 M 股」(不可四捨五入成整張) */
+export function formatTwShares(shares: number): string {
+  const lots = Math.floor(shares / 1000);
+  const odd = Math.round(shares - lots * 1000);
+  if (lots === 0) return `${odd.toLocaleString('en-US')} 股`;
+  if (odd === 0) return `${lots.toLocaleString('en-US')} 張`;
+  return `${lots.toLocaleString('en-US')} 張 ${odd} 股`;
+}
+
+/** 資產報表信的主旨。不放 emoji(提高垃圾郵件分數);日期用台灣時區(伺服器在 UTC) */
+export function reportSubject(now: Date = new Date()): string {
+  const [y, m, d] = dateStrInTimeZone(now).split('-').map(Number);
+  return `資產羅盤 資產報表 ${y}/${m}/${d}`;
+}
+
+const ENTITIES: Record<string, string> = {
+  '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'",
+};
+
+/** 由信件 HTML 產生純文字版本:保留段落與表格列的換行,去除標籤與樣式 */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(style|script|head)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|h[1-6]|li|table|section)>/gi, '\n')
+    .replace(/<\/(td|th)>/gi, '  ')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&[a-z#0-9]+;/gi, e => ENTITIES[e.toLowerCase()] ?? e)
+    .split('\n')
+    .map(line => line.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /** 跳脫 HTML 特殊字元;信件中所有使用者輸入的文字都必須經過此函式。 */
@@ -284,7 +332,7 @@ export function generateAssetReportHtml(data: ReportPayload): string {
         const changeColor = twPnlColor(stock.changePercent);
         const pnlColor = twPnlColor(stock.unrealizedPnL);
         const sharesDisplay = isTW
-          ? `${(stock.shares / 1000).toFixed(0)} 張`
+          ? formatTwShares(stock.shares)
           : `${stock.shares.toLocaleString('en-US')} 股`;
         return `
           <tr style="border-bottom:1px solid #f3f4f6;">
