@@ -108,6 +108,37 @@ describe('computeUserReport', () => {
     ]);
   });
 
+  it('已還清的質押、信貸不計入負債、每月支出與質押警示', async () => {
+    await appStateStore.create(db, 'u1', 'stockItems', {
+      id: 'stockItems',
+      value: [{ id: 'st1', symbol: '2330.TW', shares: 1000, avgCost: 500, collateralShares: 1000, platform: '元大' }],
+    });
+    await appStateStore.create(db, 'u1', 'stakingItems', {
+      id: 'stakingItems',
+      value: [{
+        id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 0, apy: 2.5, stakingType: 'borrow',
+        closedDate: '2026-07-01', repayments: [{ id: 'r', date: '2026-07-01', amount: 1000000, final: true }],
+      }],
+    });
+    await appStateStore.create(db, 'u1', 'loans', {
+      id: 'loans',
+      value: [{
+        id: 'l1', name: '信貸', bank: '國泰', principal: 300000, interestRate: 3, monthlyPayment: 9000,
+        paymentDay: 10, remainingPeriods: 30, loanType: 'installment', originalPeriods: 60, closedDate: '2026-06-01',
+      }],
+    });
+    vi.mocked(getQuotes).mockResolvedValue({
+      data: { '2330.TW': { price: 1500, changePercent: 1, currency: 'TWD', shortName: '台積電' } },
+      stale: false,
+    });
+
+    const result = await computeUserReport(db, 'u1');
+    expect(result.pledgeAlert).toBeNull();
+    expect(result.reportPayload.totalLiabilities).toBe(0);
+    expect(result.reportPayload.totalMonthlyExpense).toBe(0);
+    expect(result.reportPayload.loans).toEqual([]);
+  });
+
   it('沒有持股時完全不呼叫 getQuotes', async () => {
     await computeUserReport(db, 'u1');
     expect(getQuotes).not.toHaveBeenCalled();

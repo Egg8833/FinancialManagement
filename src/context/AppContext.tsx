@@ -92,7 +92,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     userName, userEmail, setUserName, setUserEmail, setUsdToTwd, usdToTwd,
   } = useSettingsContext();
   const {
-    loans, stakingItems, setLoans, setStakingItems, clearLoanData,
+    allLoans: loans, allStakingItems: stakingItems, setLoans, setStakingItems, clearLoanData,
     stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments,
   } = useLoanContext();
   const {

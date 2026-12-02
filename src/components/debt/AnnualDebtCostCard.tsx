@@ -9,7 +9,8 @@ import { annualDebtCost } from '../../lib/annualDebtCost';
 
 /** 負債頁:某一年質押付出的利息、信貸付出的金額(推算) */
 export function AnnualDebtCostCard() {
-  const { loans, stakingItems } = useLoanContext();
+  // 含已還清的借款:還清前付出的利息仍要計入
+  const { allLoans: loans, allStakingItems: stakingItems } = useLoanContext();
   const f = useMoneyFormat();
   const today = localDateStr();
   const thisYear = Number(today.slice(0, 4));
@@ -79,8 +80,14 @@ export function AnnualDebtCostCard() {
                   <div className="divide-y divide-gray-50">
                     {c.pledge.map(r => (
                       <div key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
-                        <span className="text-gray-700 min-w-0 truncate">{r.name} <span className="text-gray-400 text-xs">{r.platform}</span></span>
-                        <span className="text-xs text-gray-500">本金 {f.num(r.principal)} × {r.rate}% × {r.days} 天</span>
+                        <span className="text-gray-700 min-w-0 truncate">
+                          {r.name} <span className="text-gray-400 text-xs">{r.platform}</span>
+                          {r.closedDate && <span className="ml-1.5 px-1.5 py-px rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">{r.closedDate} 還清</span>}
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          期初本金 {f.num(r.principal)} × {r.rate}% × {r.days} 天
+                          {r.repaid > 0 && <>・年內還款 {f.num(r.repaid)}</>}
+                        </span>
                         <span className="font-semibold text-indigo-700 w-24 text-right">{f.num(r.interest)}</span>
                       </div>
                     ))}
@@ -93,8 +100,14 @@ export function AnnualDebtCostCard() {
                   <div className="divide-y divide-gray-50">
                     {c.loans.map(r => (
                       <div key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
-                        <span className="text-gray-700 min-w-0 truncate">{r.name} <span className="text-gray-400 text-xs">{r.bank}</span></span>
-                        <span className="text-xs text-gray-500">{r.periods} 期・利息 {f.num(r.interest)}</span>
+                        <span className="text-gray-700 min-w-0 truncate">
+                          {r.name} <span className="text-gray-400 text-xs">{r.bank}</span>
+                          {r.closedDate && <span className="ml-1.5 px-1.5 py-px rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">{r.closedDate} 還清</span>}
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          {r.periods} 期・利息 {f.num(r.interest)}
+                          {r.payoff > 0 && <>・提前清償 {f.num(r.payoff)}</>}
+                        </span>
                         <span className="font-semibold text-rose-700 w-24 text-right">{f.num(r.payment)}</span>
                       </div>
                     ))}
@@ -105,8 +118,8 @@ export function AnnualDebtCostCard() {
           )}
 
           <p className="text-[11px] text-gray-400 mt-3">
-            依目前的借款資料推算：質押以「本金 × 年利率 × 當年借款天數」計算（從借款日起，有填最後償還日則算到該日）；
-            信貸依攤還表加總當年度各期。已還清並刪除的借款不會列入，往年數字僅供參考。
+            依借款資料推算：質押以「每日本金 × 年利率 ÷ 365」累計（部分還款後本金變少；還清的算到還清日前一天）；
+            信貸依攤還表加總當年度各期，提前還清的剩餘本金計入還清當年。用「還款／已還清」記錄的借款會保留；直接刪除的不會列入。
           </p>
         </>
       )}

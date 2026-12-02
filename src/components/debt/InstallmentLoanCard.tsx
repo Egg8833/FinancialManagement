@@ -1,9 +1,12 @@
 "use client";
 import { useState, memo } from 'react';
-import { CreditCard, Pencil, Trash2, Check, X, ChevronDown, RefreshCw } from 'lucide-react';
+import { CreditCard, Pencil, Trash2, Check, X, ChevronDown, RefreshCw, HandCoins } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
 import { calcEndDate, generateSchedule, isPaymentDue } from '../../lib/loanUtils';
+import { useLoanContext } from '../../context/LoanContext';
+import { useToast } from '../../context/ToastContext';
+import { RepayPanel } from './RepayPanel';
 
 export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onRecord, onDelete, onUpdate }: {
   loan: LoanItem; onRecord: () => void; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
@@ -13,6 +16,9 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
   const [isExpanded, setIsExpanded] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const { closeLoanItem } = useLoanContext();
+  const { toast } = useToast();
   const [ep, setEp] = useState(loan.principal.toString());
   const [eip, setEip] = useState((loan.initialPrincipal ?? '').toString());
   const [er, setEr] = useState(loan.interestRate.toString());
@@ -74,6 +80,17 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
 
   return (
     <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${isPaidOff ? 'border-emerald-200' : 'border-gray-100'}`}>
+      {isClosing && (
+        <RepayPanel
+          allowPartial={false}
+          onClose={date => {
+            closeLoanItem(loan.id, date);
+            setIsClosing(false);
+            toast(`「${loan.name}」已還清，移到已還清清單`);
+          }}
+          onCancel={() => setIsClosing(false)}
+        />
+      )}
       <div className="p-5">
         {/* ── Top row ── */}
         <div className="flex items-center justify-between gap-3 mb-4">
@@ -104,6 +121,9 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
                 </button>
               )
             )}
+            <button onClick={() => setIsClosing(v => !v)} title="提前清償或已繳完,移到已還清" className="px-2.5 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">
+              <HandCoins className="w-3.5 h-3.5" /> 已還清
+            </button>
             <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg"><Pencil className="w-4 h-4" /></button>
             <button onClick={() => setIsExpanded(v => !v)} className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
               <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />

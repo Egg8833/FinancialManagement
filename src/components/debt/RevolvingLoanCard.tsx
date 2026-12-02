@@ -1,14 +1,20 @@
 "use client";
 import { useState, memo } from 'react';
-import { CreditCard, Pencil, Trash2, Check, X } from 'lucide-react';
+import { CreditCard, Pencil, Trash2, Check, X, HandCoins } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
+import { useLoanContext } from '../../context/LoanContext';
+import { useToast } from '../../context/ToastContext';
+import { RepayPanel } from './RepayPanel';
 
 export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelete, onUpdate }: {
   loan: LoanItem; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
 }) {
   const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const { closeLoanItem } = useLoanContext();
+  const { toast } = useToast();
   const [ep, setEp] = useState(loan.principal.toString());
   const [er, setEr] = useState(loan.interestRate.toString());
   const [em, setEm] = useState(loan.monthlyPayment.toString());
@@ -37,6 +43,7 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
   );
 
   return (
+    <>
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center shrink-0">
@@ -56,9 +63,28 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
           <p className="mt-1 text-xs text-gray-400">循環利息，本金不自動調降。如有還本請點編輯手動修改餘額。</p>
         </div>
       </div>
-      <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg self-start lg:self-auto">
-        <Pencil className="w-4 h-4" />
-      </button>
+      <div className="flex items-center gap-1.5 self-start lg:self-auto">
+        <button onClick={() => setIsClosing(v => !v)} title="提前清償或已繳完,移到已還清" className="px-2.5 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">
+          <HandCoins className="w-3.5 h-3.5" /> 已還清
+        </button>
+        <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
+          <Pencil className="w-4 h-4" />
+        </button>
+      </div>
     </div>
+    {isClosing && (
+      <div className="-mt-2 rounded-b-2xl overflow-hidden border border-t-0 border-gray-100">
+        <RepayPanel
+          allowPartial={false}
+          onClose={date => {
+            closeLoanItem(loan.id, date);
+            setIsClosing(false);
+            toast(`「${loan.name}」已還清，移到已還清清單`);
+          }}
+          onCancel={() => setIsClosing(false)}
+        />
+      </div>
+    )}
+    </>
   );
 });

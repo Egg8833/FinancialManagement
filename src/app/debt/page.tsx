@@ -14,6 +14,7 @@ import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { AnnualDebtCostCard } from '../../components/debt/AnnualDebtCostCard';
+import { ClosedDebtsSection } from '../../components/debt/ClosedDebtsSection';
 
 const LoanRefinanceCalc = dynamic(
   () => import('../../components/LoanRefinanceCalc').then(m => ({ default: m.LoanRefinanceCalc })),
@@ -35,7 +36,7 @@ import { Term } from '../../components/ui/Term';
 export default function BorrowingPage() {
   const { usdToTwd, showValues, enablePledgeTracking } = useSettingsContext();
   const { stockItems, stockQuotes } = useStockContext();
-  const { loans, setLoans, recordLoanPayment, stakingItems, setStakingItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
+  const { loans, setLoans, recordLoanPayment, stakingItems, setStakingItems, allLoans, allStakingItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
   const { assetsLoading } = usePortfolioSummary();
   const { toast, undoToast } = useToast();
 
@@ -109,10 +110,10 @@ export default function BorrowingPage() {
   const minPlatform = pledgeAlert?.platform ?? '';
 
   const handleDeleteLoan = (id: string, name: string) => {
-    const { removed, index } = removeById(loans, id);
+    const { removed, index } = removeById(allLoans, id);
     if (!removed) return;
     setLoans(prev => prev.filter(l => l.id !== id));
-    undoToast(`已刪除「${name}」`, () => setLoans(prev => restoreInto(prev, removed, index)));
+    undoToast(`已刪除「${name}」。已還清請改按「已還清」，才會保留利息紀錄`, () => setLoans(prev => restoreInto(prev, removed, index)));
   };
   const handleUpdateLoan = (id: string, data: Partial<LoanItem>) =>
     setLoans(prev => prev.map(l => l.id === id ? { ...l, ...data } : l));
@@ -120,10 +121,10 @@ export default function BorrowingPage() {
     setLoans(prev => [...prev, { ...loan, id: Date.now().toString() }]);
 
   const handleDeleteStaking = (id: string, name: string) => {
-    const { removed, index } = removeById(stakingItems, id);
+    const { removed, index } = removeById(allStakingItems, id);
     if (!removed) return;
     setStakingItems(prev => prev.filter(i => i.id !== id));
-    undoToast(`已刪除「${name}」`, () => setStakingItems(prev => restoreInto(prev, removed, index)));
+    undoToast(`已刪除「${name}」。已還清請改用「還款 → 全部還清」，才會保留利息紀錄`, () => setStakingItems(prev => restoreInto(prev, removed, index)));
   };
   const handleUpdateStaking = (id: string, data: Partial<StakingItem>) =>
     setStakingItems(prev => prev.map(i => i.id === id ? { ...i, ...data } : i));
@@ -230,6 +231,8 @@ export default function BorrowingPage() {
         onUpdate={handleUpdateStaking}
         onDelete={handleDeleteStaking}
       />
+
+      <ClosedDebtsSection />
 
       <div className="my-8 border-t border-gray-100" />
 
