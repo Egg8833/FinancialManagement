@@ -30,6 +30,8 @@ const csp = [
 const nextConfig = {
   // 可用 NEXT_DIST_DIR 指定輸出目錄,讓 `next build` 驗證時不覆寫正在跑的 `next dev`(兩者預設共用 .next)
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // React Compiler:自動 memo 化元件與計算。違反 React 規則的元件會被編譯器略過(維持原行為)
+  reactCompiler: true,
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
   async headers() {
