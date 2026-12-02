@@ -3,6 +3,7 @@ import YahooFinance from 'yahoo-finance2';
 import { createTtlCache } from '../../../lib/ttlCache';
 import { isValidSymbol, DATE_RE } from '../../../lib/symbolValidation';
 import { guardMarketRequest } from '../../../server/marketGuard';
+import { toHistoryPoints } from '../../../lib/historyUtils';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
@@ -32,11 +33,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const history = await yf.historical(symbol, { period1, period2, interval: '1d' });
-    const data = history.map(row => ({
-      date: row.date.toISOString().slice(0, 10),
-      close: row.adjClose ?? row.close,
-    }));
+    // 用 chart() 而非 historical():後者遇到任一天收盤價為 null(例如當天尚未收盤)就整段丟錯
+    const { quotes } = await yf.chart(symbol, { period1, period2, interval: '1d' });
+    const data = toHistoryPoints(quotes);
     historyCache.set(cacheKey, data);
     return NextResponse.json(data);
   } catch (error: unknown) {
