@@ -7,7 +7,8 @@ import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, comp
 import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
 import { monthKey } from '../lib/utils';
-import { checkPriceAlert, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
+import { checkPriceAlert, isUSDPosition, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
+import type { DividendOutlookInput } from '../lib/dividendOutlook';
 import type { ReportPayload } from '../lib/mail';
 import { parseFinancialState } from './appStateParse';
 import { isValidSymbol } from '../lib/symbolValidation';
@@ -15,7 +16,7 @@ import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
-  CashflowTemplate, MonthRecord, StockQuote,
+  CashflowTemplate, MonthRecord, StockQuote, DividendRecord,
 } from '../types';
 
 const assetsStore = createEntityStore(assets);
@@ -34,6 +35,9 @@ interface UserFinancialData {
   reportSchedule: 'none' | 'weekly' | 'monthly';
   lastReportSent: string;
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
+  dividendRecords: DividendRecord[];
+  dividendReminder: boolean;
+  dividendReminderSent: string[];
 }
 
 async function loadAppState(db: Db, userId: string): Promise<Record<string, unknown>> {
@@ -67,6 +71,10 @@ export interface UserReportResult {
   reportSchedule: 'none' | 'weekly' | 'monthly';
   lastReportSent: string;
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
+  /** 股利概況的輸入(報表、除息提醒用;外部除息資料由排程視需要再查) */
+  dividendInput: Omit<DividendOutlookInput, 'data' | 'today' | 'upcomingDays'>;
+  dividendReminder: boolean;
+  dividendReminderSent: string[];
 }
 
 export type QuoteMap = Record<string, StockQuote>;
@@ -250,5 +258,16 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
     reportSchedule: fin.reportSchedule,
     lastReportSent: fin.lastReportSent,
     pledgeAlertLastSent: fin.pledgeAlertLastSent,
+    dividendInput: {
+      stocks: fin.stockItems.map(s => ({ symbol: s.symbol, shares: s.shares })),
+      records: fin.dividendRecords,
+      currencies: Object.fromEntries(fin.stockItems.map(s => [
+        s.symbol, isUSDPosition(s.symbol, stockQuotes[s.symbol]) ? 'USD' as const : 'TWD' as const,
+      ])),
+      names: Object.fromEntries(Object.entries(stockQuotes).flatMap(([s, q]) => (q?.shortName ? [[s, q.shortName]] : []))),
+      usdToTwd: fin.usdToTwd,
+    },
+    dividendReminder: fin.dividendReminder,
+    dividendReminderSent: fin.dividendReminderSent,
   };
 }

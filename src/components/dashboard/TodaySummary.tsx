@@ -10,12 +10,23 @@ import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { formatCurrency } from '../../lib/utils';
 import { localDateStr } from '../../lib/dateUtils';
-import { daysBetween, netWorthChange, nextPayment, stockDayChange, upcomingDividends } from '../../lib/todaySummary';
+import { daysBetween, netWorthChange, nextPayment, stockDayChange } from '../../lib/todaySummary';
+import { projectPortfolioDividends, dividendAmountTWD } from '../../lib/upcomingDividends';
+import { isUSDPosition } from '../../lib/stockCalc';
+import { useUpcomingDividends } from '../../hooks/useUpcomingDividends';
 
 function signed(n: number, show: boolean) {
   if (!show) return '****';
   const s = formatCurrency(Math.abs(n), true);
   return `${n > 0 ? '+' : n < 0 ? '−' : ''}${s}`;
+}
+
+const DIVIDEND_WINDOW_DAYS = 45;
+
+function addDays(d: string, n: number) {
+  const t = new Date(`${d}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
 }
 
 function whenLabel(days: number) {
@@ -66,7 +77,14 @@ export function TodaySummary() {
   const nw = useMemo(() => netWorthChange(snapshots, netWorth, today), [snapshots, netWorth, today]);
   const day = useMemo(() => stockDayChange(stockItems, stockQuotes, usdToTwd), [stockItems, stockQuotes, usdToTwd]);
   const pay = useMemo(() => nextPayment(loans, stakingItems, today), [loans, stakingItems, today]);
-  const divs = useMemo(() => upcomingDividends(dividendRecords, stockItems, usdToTwd, today), [dividendRecords, stockItems, usdToTwd, today]);
+  // 與績效分頁、股利日曆同一套推估(已公告 + 市場除息資料),只列 45 天內
+  const upcoming = useUpcomingDividends(stockItems.map(s => s.symbol));
+  const divs = useMemo(() => {
+    const until = addDays(today, DIVIDEND_WINDOW_DAYS);
+    return projectPortfolioDividends(
+      stockItems, s => (isUSDPosition(s, stockQuotes[s]) ? 'USD' : 'TWD'), dividendRecords, upcoming, today, 2,
+    ).filter(d => d.exDate <= until);
+  }, [stockItems, stockQuotes, dividendRecords, upcoming, today]);
 
   if (assetsLoading) return null;
 
@@ -74,7 +92,7 @@ export function TodaySummary() {
   // 12 月看今年、1 月看去年的年度回顧
   const month = Number(today.slice(5, 7));
   const reviewYear = month === 12 ? Number(today.slice(0, 4)) : month === 1 ? Number(today.slice(0, 4)) - 1 : null;
-  const divTotal = divs.reduce((s, d) => s + d.amountTWD, 0);
+  const divTotal = divs.reduce((s, d) => s + (dividendAmountTWD(d, usdToTwd) ?? 0), 0);
 
   return (
     <section aria-label="今日變化" className="mb-6">
@@ -156,19 +174,19 @@ export function TodaySummary() {
         <Tile
           href="/stocks"
           tone="neutral"
-          label="即將配息（預估 45 天內）"
+          label={`即將配息（${DIVIDEND_WINDOW_DAYS} 天內）`}
           icon={<Coins className="w-5 h-5 text-amber-500" />}
         >
           {divs.length > 0 ? (
             <>
               <p className="text-sm font-bold text-gray-900 truncate">
-                {divs.slice(0, 2).map(d => `${d.symbol.replace(/\.TWO?$/, '')} ${shortDate(d.estDate)}`).join('、')}
+                {divs.slice(0, 2).map(d => `${d.symbol.replace(/\.TWO?$/, '')} ${shortDate(d.exDate)}`).join('、')}
                 {divs.length > 2 && <span className="text-xs text-gray-500"> 等 {divs.length} 檔</span>}
               </p>
               <p className="text-xs text-gray-500 tabular-nums">約 {formatCurrency(divTotal, showValues)}</p>
             </>
           ) : (
-            <p className="text-xs text-gray-400 mt-1">{dividendRecords.length ? '近期沒有預估配息' : '記錄股利後會自動預估'}</p>
+            <p className="text-xs text-gray-400 mt-1">{stockItems.length ? '近期沒有配息' : '加入持股後會自動預估'}</p>
           )}
         </Tile>
       </div>

@@ -11,6 +11,8 @@ const report: UserReportResult = {
   },
   pledgeAlert: null, reportSchedule: 'none', lastReportSent: '',
   pledgeAlertLastSent: { warning: '', danger: '' },
+  dividendInput: { stocks: [], records: [], currencies: {}, names: {}, usdToTwd: 32 },
+  dividendReminder: false, dividendReminderSent: [],
 };
 
 const deps = (user: { id: string; email?: string | null } | null) => ({

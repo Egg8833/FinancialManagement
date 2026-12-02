@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { Calculator, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLoanContext } from '../context/LoanContext';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 function calcTotalInterest(principal: number, rate: number, periods: number, payment: number): number {
   // Simulate amortization to get actual remaining interest
@@ -25,6 +26,7 @@ function calcNewPayment(principal: number, annualRate: number, periods: number):
 }
 
 export function LoanRefinanceCalc() {
+  const f = useMoneyFormat();
   const { loans } = useLoanContext();
   const activeLoans = loans.filter(l => l.principal > 0 && l.loanType === 'installment' && l.remainingPeriods > 0);
 
@@ -101,18 +103,18 @@ export function LoanRefinanceCalc() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
               <div className="bg-gray-50 rounded-xl p-4">
                 <p className="text-xs text-gray-400 mb-1">現有月繳</p>
-                <p className="text-lg font-black text-gray-800">NT${loan.monthlyPayment.toLocaleString()}</p>
+                <p className="text-lg font-black text-gray-800">NT${f.num(loan.monthlyPayment)}</p>
                 <p className="text-xs text-gray-400 mt-0.5">{loan.interestRate}% 年利率</p>
               </div>
               <div className="bg-gray-50 rounded-xl p-4">
                 <p className="text-xs text-gray-400 mb-1">剩餘本金</p>
-                <p className="text-lg font-black text-gray-800">NT${loan.principal.toLocaleString()}</p>
+                <p className="text-lg font-black text-gray-800">NT${f.num(loan.principal)}</p>
                 <p className="text-xs text-gray-400 mt-0.5">剩餘 {loan.remainingPeriods} 期</p>
               </div>
               <div className="bg-gray-50 rounded-xl p-4 col-span-2 sm:col-span-1">
                 <p className="text-xs text-gray-400 mb-1">現有剩餘總利息</p>
                 <p className="text-lg font-black text-gray-800">
-                  {result ? `NT$${result.currentTotalInterest.toLocaleString()}` : '—'}
+                  {result ? `NT$${f.num(result.currentTotalInterest)}` : '—'}
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">依目前還款計劃</p>
               </div>
@@ -130,19 +132,19 @@ export function LoanRefinanceCalc() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">新月繳金額</p>
-                  <p className="text-base font-black text-gray-900">NT${result.newPayment.toLocaleString()}</p>
+                  <p className="text-base font-black text-gray-900">NT${f.num(result.newPayment)}</p>
                   <p className={`text-xs font-bold mt-0.5 ${result.monthlySaving > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {result.monthlySaving > 0 ? `每月省 ${result.monthlySaving.toLocaleString()}` : `每月多 ${Math.abs(result.monthlySaving).toLocaleString()}`}
+                    {result.monthlySaving > 0 ? `每月省 ${f.num(result.monthlySaving)}` : `每月多 ${f.num(Math.abs(result.monthlySaving))}`}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">新利率剩餘總利息</p>
-                  <p className="text-base font-black text-gray-900">NT${result.newTotalInterest.toLocaleString()}</p>
+                  <p className="text-base font-black text-gray-900">NT${f.num(result.newTotalInterest)}</p>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
                   <p className="text-xs text-gray-500 mb-0.5">總利息節省</p>
                   <p className={`text-2xl font-black ${result.totalInterestSaving > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {result.totalInterestSaving >= 0 ? '+' : ''}NT${result.totalInterestSaving.toLocaleString()}
+                    {result.totalInterestSaving >= 0 ? '+' : ''}NT${f.num(result.totalInterestSaving)}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
                     {result.totalInterestSaving > 0

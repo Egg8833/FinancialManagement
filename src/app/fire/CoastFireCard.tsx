@@ -1,4 +1,4 @@
-import { formatTWD } from './shared';
+import { useFormatTWD } from './shared';
 
 interface CoastFireCardProps {
   currentNetWorth: number;
@@ -15,6 +15,7 @@ export function CoastFireCard({
   currentNetWorth, coastFireNumber, coastFireProgress, coastAchieved, fireNumber,
   annualReturnRate, targetRetirementAge, formatAmount,
 }: CoastFireCardProps) {
+  const fmt = useFormatTWD();
   return (
     <div className={`rounded-2xl p-5 shadow-sm mb-6 ${
       coastAchieved
@@ -54,9 +55,9 @@ export function CoastFireCard({
             />
           </div>
           <div className="flex justify-between text-xs text-gray-400">
-            <span>目前 {formatTWD(currentNetWorth)}</span>
+            <span>目前 {fmt(currentNetWorth)}</span>
             <span className="font-bold text-teal-600">{coastFireProgress.toFixed(1)}%</span>
-            <span>Coast 目標 {formatTWD(coastFireNumber)}</span>
+            <span>Coast 目標 {fmt(coastFireNumber)}</span>
           </div>
         </>
       )}

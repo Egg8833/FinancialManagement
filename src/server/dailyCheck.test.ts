@@ -27,6 +27,9 @@ const baseReport = (overrides: Partial<UserReportResult> = {}): UserReportResult
   reportSchedule: 'none',
   lastReportSent: '',
   pledgeAlertLastSent: { warning: '', danger: '' },
+  dividendInput: { stocks: [], records: [], currencies: {}, names: {}, usdToTwd: 32 },
+  dividendReminder: false,
+  dividendReminderSent: [],
   ...overrides,
 });
 
@@ -40,7 +43,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] });
   });
 
   it('reportSchedule=weekly 且今天是週一時寄送報表,並把 lastReportSent 寫回 appState', async () => {
@@ -55,7 +58,7 @@ describe('runDailyCheck', () => {
       computeUserReport: async () => baseReport({ reportSchedule: 'weekly' }),
     });
 
-    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].to).toBe('u1@test.local');
 
@@ -107,7 +110,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db2, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
@@ -166,5 +169,65 @@ describe('runDailyCheck', () => {
 
     expect(summary.reportsSent).toBe(0);
     vi.useRealTimers();
+  });
+
+  describe('股利', () => {
+    const dividendInput = {
+      stocks: [{ symbol: '2330.TW', shares: 1000 }], records: [],
+      currencies: { '2330.TW': 'TWD' as const }, names: { '2330.TW': '台積電' }, usdToTwd: 32,
+    };
+    const getUpcomingDividendData = vi.fn().mockResolvedValue({
+      announced: { '2330.TW': { exDate: '2026-12-04', dividendPerShare: 7 } }, history: {},
+    });
+
+    it('開啟除息提醒:除息前 3 天內寄一次,記錄後隔天不再重複寄', async () => {
+      await createTestUser(db, 'u1');
+      const sendEmail = vi.fn().mockResolvedValue({ messageId: '1' });
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-02T01:00:00Z'));
+      const deps = {
+        getDb: () => db, sendEmail, getUpcomingDividendData,
+        computeUserReport: async () => {
+          const rows = await appStateStore.getAll(db, 'u1');
+          const sent = (rows.find(r => r.id === 'dividendReminderSent')?.data as { value: string[] } | undefined)?.value ?? [];
+          return baseReport({ dividendInput, dividendReminder: true, dividendReminderSent: sent });
+        },
+      };
+
+      const first = await runDailyCheck(deps);
+      expect(first.dividendRemindersSent).toBe(1);
+      expect(sendEmail.mock.calls[0][0].subject).toContain('台積電');
+      expect(sendEmail.mock.calls[0][0].html).toContain('NT$ 7,000');
+
+      vi.setSystemTime(new Date('2026-12-03T01:00:00Z'));
+      const second = await runDailyCheck(deps);
+      expect(second.dividendRemindersSent).toBe(0);
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+    });
+
+    it('未開啟提醒且不寄報表時,不查除息資料', async () => {
+      await createTestUser(db, 'u1');
+      const getData = vi.fn();
+      const summary = await runDailyCheck({
+        getDb: () => db, sendEmail: vi.fn(), getUpcomingDividendData: getData,
+        computeUserReport: async () => baseReport({ dividendInput }),
+      });
+      expect(summary.dividendRemindersSent).toBe(0);
+      expect(getData).not.toHaveBeenCalled();
+    });
+
+    it('寄報表時附上股利區塊', async () => {
+      await createTestUser(db, 'u1');
+      const sendEmail = vi.fn().mockResolvedValue({ messageId: '1' });
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-11-30T01:00:00Z')); // 週一
+      await runDailyCheck({
+        getDb: () => db, sendEmail, getUpcomingDividendData,
+        computeUserReport: async () => baseReport({ reportSchedule: 'weekly', dividendInput }),
+      });
+      expect(sendEmail.mock.calls[0][0].html).toContain('未來 30 天預計');
+      vi.useRealTimers();
+    });
   });
 });

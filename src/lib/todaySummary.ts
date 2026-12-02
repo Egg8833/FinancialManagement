@@ -1,6 +1,6 @@
-import type { AssetSnapshot, DividendRecord, LoanItem, StakingItem, StockItem, StockQuote } from '../types';
+import type { AssetSnapshot, LoanItem, StakingItem, StockItem, StockQuote } from '../types';
 import { toTWDRate } from './stockCalc';
-import { localDateStr, addMonthsToDateStr } from './dateUtils';
+import { localDateStr } from './dateUtils';
 
 /** 兩個 YYYY-MM-DD 相差天數(b - a),以 UTC 計算避免時區/夏令時間誤差 */
 export function daysBetween(a: string, b: string): number {
@@ -76,31 +76,4 @@ export function nextPayment(
   }
   list.sort((a, b) => a.date.localeCompare(b.date));
   return list[0] ?? null;
-}
-
-export type UpcomingDividend = { symbol: string; estDate: string; amountTWD: number };
-
-/**
- * 即將配息(預估):去年同期有配息、且目前仍持有的標的,
- * 以「去年日期 + 1 年」落在 [今天, 今天 + windowDays] 內者列出,金額以目前股數估算。
- */
-export function upcomingDividends(
-  records: DividendRecord[], stocks: StockItem[], usdToTwd: number,
-  today: string = localDateStr(), windowDays = 45,
-): UpcomingDividend[] {
-  const shares = new Map<string, number>();
-  for (const s of stocks) shares.set(s.symbol, (shares.get(s.symbol) ?? 0) + s.shares);
-  const best = new Map<string, UpcomingDividend>();
-  for (const r of records) {
-    if (r.type === 'stock') continue;
-    const held = shares.get(r.symbol);
-    if (!held) continue;
-    const est = addMonthsToDateStr(r.date, 12);
-    const diff = daysBetween(today, est);
-    if (diff < 0 || diff > windowDays) continue;
-    const amount = r.dividendPerShare * held * (r.currency === 'USD' ? usdToTwd : 1);
-    const prev = best.get(r.symbol);
-    if (!prev || est < prev.estDate) best.set(r.symbol, { symbol: r.symbol, estDate: est, amountTWD: amount });
-  }
-  return [...best.values()].sort((a, b) => a.estDate.localeCompare(b.estDate));
 }

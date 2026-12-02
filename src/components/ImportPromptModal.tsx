@@ -31,6 +31,7 @@ const EXTRA_STATE_KEYS: { key: string; localStorageKey: string }[] = [
   { key: 'netWorthGoal', localStorageKey: 'app-net-worth-goal-v1' },
   { key: 'usdToTwd', localStorageKey: 'app-usd-twd-v1' },
   { key: 'reportSchedule', localStorageKey: 'app-report-schedule-v1' },
+  { key: 'dividendReminder', localStorageKey: 'app-dividend-reminder-v1' },
   { key: 'fireSettings', localStorageKey: 'app-fire-settings-v1' },
   { key: 'lifeEvents', localStorageKey: 'app-life-events-v1' },
   { key: 'pledgeAlertLastSent', localStorageKey: 'app-pledge-alert-v1' },

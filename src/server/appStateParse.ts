@@ -1,6 +1,6 @@
 import { z, type ZodType } from 'zod';
 import type {
-  StockItem, StakingItem, LoanItem, CashFlowItem, CashflowTemplate, MonthRecord,
+  StockItem, StakingItem, LoanItem, CashFlowItem, CashflowTemplate, MonthRecord, DividendRecord,
 } from '../types';
 
 /**
@@ -31,6 +31,10 @@ const loanItem = z.looseObject({
   name: str, bank: str, principal: num, interestRate: num, monthlyPayment: num, remainingPeriods: num,
 });
 const cashFlowItem = z.looseObject({ amount: num });
+const dividendRecord = z.looseObject({
+  symbol: str.min(1), date: str, dividendPerShare: num, shares: num,
+  currency: z.enum(['TWD', 'USD']), type: z.enum(['cash', 'stock']).optional(),
+});
 
 function parseCashFlowLists(value: unknown): CashflowTemplate | null {
   if (!value || typeof value !== 'object') return null;
@@ -57,6 +61,10 @@ const scalarsSchema = z.object({
   lastReportSent: str.catch(''),
   pledgeAlertLastSent: z.object({ warning: str.catch(''), danger: str.catch('') })
     .catch({ warning: '', danger: '' }),
+  /** 除息前 Email 提醒(使用者在設定頁開啟,預設關閉) */
+  dividendReminder: z.boolean().catch(false),
+  /** 已寄過的除息提醒(symbol:exDate),避免重複寄送 */
+  dividendReminderSent: z.array(str).catch([]),
 });
 
 export interface FinancialState extends z.infer<typeof scalarsSchema> {
@@ -65,6 +73,7 @@ export interface FinancialState extends z.infer<typeof scalarsSchema> {
   loans: LoanItem[];
   cashflowTemplate: CashflowTemplate;
   monthlyRecords: Record<string, MonthRecord>;
+  dividendRecords: DividendRecord[];
 }
 
 /** 永不丟錯:所有欄位都有合理預設值 */
@@ -75,6 +84,7 @@ export function parseFinancialState(state: Record<string, unknown>): FinancialSt
     loans: lenientArray<LoanItem>(state.loans, loanItem),
     cashflowTemplate: parseCashFlowLists(state.cashflowTemplate) ?? { income: [], expense: [] },
     monthlyRecords: parseMonthlyRecords(state.monthlyRecords),
+    dividendRecords: lenientArray<DividendRecord>(state.dividendRecords, dividendRecord),
     ...scalarsSchema.parse(state),
   };
 }

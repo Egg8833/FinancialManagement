@@ -7,7 +7,7 @@ import { useStockContext } from '../context/StockContext';
 import type { DividendRecord } from '../types';
 import { localDateStr } from '../lib/dateUtils';
 import { isUSDPosition } from '../lib/stockCalc';
-import { mergeDividendHistory, projectDividends } from '../lib/upcomingDividends';
+import { projectPortfolioDividends } from '../lib/upcomingDividends';
 import { useUpcomingDividends } from '../hooks/useUpcomingDividends';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
@@ -42,13 +42,9 @@ export function DividendCalendar() {
   const projections = useMemo(() => {
     const horizon = Math.min(MAX_HORIZON_MONTHS, (viewYear - currentYear) * 12 + (12 - currentMonth) + 1);
     if (horizon <= 0) return [];
-    const shares = new Map<string, number>();
-    for (const s of stockItems) shares.set(s.symbol, (shares.get(s.symbol) ?? 0) + s.shares);
-    return [...shares].flatMap(([symbol, n]) => {
-      const currency: 'TWD' | 'USD' = isUSDPosition(symbol, stockQuotes[symbol]) ? 'USD' : 'TWD';
-      const history = mergeDividendHistory(symbol, upcoming.history[symbol], dividendRecords);
-      return projectDividends(symbol, n, currency, history, upcoming.announced[symbol], today, horizon);
-    });
+    return projectPortfolioDividends(
+      stockItems, s => (isUSDPosition(s, stockQuotes[s]) ? 'USD' : 'TWD'), dividendRecords, upcoming, today, horizon,
+    );
   }, [stockItems, stockQuotes, dividendRecords, upcoming, viewYear, currentYear, currentMonth, today]);
 
   const monthlyData = useMemo<MonthEntry[]>(() => {

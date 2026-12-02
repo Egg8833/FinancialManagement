@@ -1,6 +1,8 @@
 import type { Db } from '../db/client';
 import { generateAssetReportHtml, reportSubject } from '../lib/mail';
 import type { UserReportResult } from './reportEngine';
+import { computeDividendOutlook, type GetUpcomingDividendData } from './reportDividends';
+import { localDateStr } from '../lib/dateUtils';
 
 export interface SendReportDeps {
   getSessionUser: () => Promise<{ id: string; email?: string | null } | null>;
@@ -10,6 +12,8 @@ export interface SendReportDeps {
   smtpConfigured: () => boolean;
   /** 檢查並計入寄送次數;回傳 false 代表超過頻率限制 */
   consumeSendQuota: (userId: string) => Promise<boolean>;
+  /** 查除息資料(報表股利區塊);省略時報表不含股利 */
+  getUpcomingDividendData?: GetUpcomingDividendData;
 }
 
 /**
@@ -27,11 +31,12 @@ export async function handleSendReport(deps: SendReportDeps): Promise<Response> 
   }
 
   try {
-    const { reportPayload } = await deps.computeUserReport(deps.getDb(), user.id);
+    const result = await deps.computeUserReport(deps.getDb(), user.id);
+    const dividends = await computeDividendOutlook(result, deps.getUpcomingDividendData, localDateStr());
     await deps.sendEmail({
       to: user.email,
       subject: reportSubject(),
-      html: generateAssetReportHtml(reportPayload),
+      html: generateAssetReportHtml({ ...result.reportPayload, dividends }),
     });
     return Response.json({ success: true, message: `報表已寄送至 ${user.email}` });
   } catch (e: unknown) {

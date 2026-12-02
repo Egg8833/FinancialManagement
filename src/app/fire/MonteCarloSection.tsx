@@ -3,13 +3,14 @@ import {
   ReferenceLine, ResponsiveContainer, AreaChart, Area,
 } from 'recharts';
 import type { runMonteCarlo } from '../../lib/fireCalc';
-import { formatTWD } from './shared';
+import { useFormatTWD } from './shared';
 
 interface MonteCarloSectionProps {
   mcResult: ReturnType<typeof runMonteCarlo>;
 }
 
 export function MonteCarloSection({ mcResult }: MonteCarloSectionProps) {
+  const fmt = useFormatTWD();
   return (
     <div className="mt-8 space-y-6">
       <div className="flex items-center gap-3">
@@ -48,12 +49,12 @@ export function MonteCarloSection({ mcResult }: MonteCarloSectionProps) {
           <AreaChart data={mcResult.byYear} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-100, #f1f5f9)" />
             <XAxis dataKey="year" tick={{ fontSize: 10, fill: '#94a3b8' }} />
-            <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => formatTWD(Number(v))} width={65} />
+            <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => fmt(Number(v))} width={65} />
             <Tooltip
               formatter={(v, rawName) => {
                 const name = String(rawName);
                 const labels: Record<string, string> = { p90: '90%', p75: '75%', p50: '中位數', p25: '25%', p10: '10%' };
-                return [formatTWD(v as number), labels[name] ?? name];
+                return [fmt(v as number), labels[name] ?? name];
               }}
               labelFormatter={l => `${l} 年`}
               contentStyle={{ borderRadius: 10, fontSize: 11, border: '1px solid #e2e8f0' }}
