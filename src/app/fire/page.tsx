@@ -101,7 +101,7 @@ function FireCalculator() {
       safeWithdrawalRate: swr / 100,
       taxRate: taxRate / 100,
     });
-  }, [currentAge, targetRetirementAge, currentNetWorth, monthlyInvestment, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, taxRate, extraMonthly]);
+  }, [result, currentAge, targetRetirementAge, currentNetWorth, monthlyInvestment, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, taxRate, extraMonthly]);
 
   const [volatility, setVolatility] = useState(12);
 
