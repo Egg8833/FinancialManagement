@@ -60,7 +60,9 @@ html.dark .group:hover .group-hover\:text-white {
   color: #fff;
 }
 
-/* 深色模式的陰影幾乎看不見:卡片改用 1px 淺色外框 + 頂部微光,保留層次與邊界 */
+/* ── 深色模式:層次與引導 ───────────────────────────────────
+   以「底色」分層:頁面(最暗)→ 卡片(浮起,頂部光邊 + 陰影)→ 卡片內細分區塊。
+   框線只做輔助,避免整頁都是同樣粗細的灰框。 */
 html.dark .shadow-sm,
 html.dark .shadow,
 html.dark .shadow-md,
@@ -68,30 +70,95 @@ html.dark .shadow-lg,
 html.dark .shadow-xl,
 html.dark .shadow-2xl {
   box-shadow:
-    0 0 0 1px oklch(100% 0 0 / 0.07),
-    inset 0 1px 0 oklch(100% 0 0 / 0.04),
-    0 4px 14px -4px oklch(0% 0 0 / 0.55);
+    inset 0 1px 0 oklch(100% 0 0 / 0.05),
+    0 1px 2px oklch(0% 0 0 / 0.5),
+    0 10px 28px -14px oklch(0% 0 0 / 0.75);
 }
 html.dark .rounded-2xl.border,
+html.dark .rounded-3xl.border,
 html.dark .rounded-xl.border {
-  border-color: var(--color-gray-200);
+  border-color: oklch(100% 0 0 / 0.085);
+}
+html.dark .rounded-2xl.border-dashed,
+html.dark .rounded-xl.border-dashed {
+  border-color: oklch(100% 0 0 / 0.14);
 }
 
-/* 導覽列目前所在頁:加左側/底部指示條,深色模式下更容易辨識 */
+/* 區塊標題:加上主色指示條,掃視時一眼找到每個段落的開頭。
+   只套用在「沒有前置元素」的標題(:first-child),已自帶色條或圖示的標題不重複加 */
+html.dark main h2.text-lg:first-child::before,
+html.dark main h3.text-lg:first-child::before,
+html.dark main h2.text-xl:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 0.95em;
+  margin-right: 10px;
+  border-radius: 9999px;
+  vertical-align: -0.1em;
+  background: linear-gradient(180deg, oklch(72% 0.16 277), oklch(60% 0.22 293));
+  flex-shrink: 0;
+  align-self: center;
+}
+html.dark main h1 {
+  letter-spacing: -0.01em;
+}
+
+/* 導覽列:半透明毛玻璃,與內容清楚分開 */
+html.dark nav.sticky,
+html.dark .sticky.top-0.z-30 {
+  background-color: oklch(17% 0.007 260 / 0.85);
+  backdrop-filter: saturate(140%) blur(12px);
+  border-color: oklch(100% 0 0 / 0.08);
+}
 html.dark nav a[class*="bg-indigo-50"] {
-  box-shadow: inset 0 -2px 0 var(--color-indigo-500);
+  background-color: oklch(58.5% 0.233 277 / 0.16);
+  box-shadow: inset 0 -2px 0 var(--color-indigo-400);
+  color: var(--color-indigo-400);
 }
 
-/* 輸入框在深色卡片上要有明確邊界 */
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html.dark select,
-html.dark textarea {
+/* 輸入框:有框線的才加深底色(無框線的通常嵌在外層容器裡,加了會變成框中框) */
+html.dark input[class*="border"]:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select[class*="border"],
+html.dark textarea[class*="border"] {
   border-color: var(--color-gray-300);
+  background-color: oklch(16.5% 0.007 260);
 }
 html.dark input:focus,
 html.dark select:focus,
 html.dark textarea:focus {
   border-color: var(--color-indigo-500);
+  box-shadow: 0 0 0 3px oklch(58.5% 0.233 277 / 0.25);
+}
+
+/* 原生滑桿在深色下軌道是亮白色,改成與卡片協調的灰色 */
+html.dark input[type="range"] {
+  accent-color: var(--color-indigo-500);
+}
+html.dark input[type="range"]::-webkit-slider-runnable-track {
+  background: var(--color-gray-200);
+  border-radius: 9999px;
+  height: 6px;
+}
+html.dark input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 9999px;
+  background: var(--color-indigo-500);
+  border: 2px solid oklch(95% 0.01 264);
+}
+html.dark input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+html.dark input[type="range"]::-moz-range-track {
+  background: var(--color-gray-200);
+  border-radius: 9999px;
+  height: 6px;
 }
 
 html.dark ::placeholder {
