@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, ReactNode, useMemo, useCallback } from 'react';
+import { createContext, useContext, ReactNode, useMemo, useCallback, useRef } from 'react';
+import { insertAt } from '../lib/undo';
 import type { AssetCategory, AssetItem, LiabilityItem, AssetSnapshot, StakingItem, LoanItem } from '../types';
 import { useRepositories } from './RepositoryContext';
 import { useSyncedCollection } from '../hooks/useSyncedCollection';
@@ -26,10 +27,13 @@ interface AssetContextType {
   addAssetItem(categoryId: string, name: string, amount: number): void;
   updateAssetItem(categoryId: string, itemId: string, patch: Partial<Omit<AssetItem, 'id'>>): void;
   removeAssetItem(categoryId: string, itemId: string): void;
+  /** 復原刪除:把項目放回原位置(以最新狀態計算,可在刪除數秒後呼叫) */
+  restoreAssetItem(categoryId: string, item: AssetItem, index: number): void;
   reorderAssetItems(categoryId: string, orderedIds: string[]): void;
   addLiability(input: { name: string; amount: number; description?: string; icon?: 'building' | 'creditCard' }): void;
   updateLiability(id: string, patch: Partial<Omit<LiabilityItem, 'id'>>): void;
   removeLiability(id: string): void;
+  restoreLiability(item: LiabilityItem, index: number): void;
   saveSnapshot(snap: AssetSnapshot): void;        // 同日去重 + 保留最近 365 筆
   removeSnapshot(id: string): void;
   replaceAssets(data: AssetCategory[]): Promise<void>;
@@ -82,6 +86,10 @@ export function AssetProvider({
   const snapshots = snapCol.items;
   const assetsLoading = assetsCol.loading || liabCol.loading || snapCol.loading;
 
+  // 復原用:undo 可能在刪除後數秒才觸發,需讀最新狀態而非刪除當下的 closure
+  const latest = useRef({ assets, liabilities, assetsCol, liabCol });
+  latest.current = { assets, liabilities, assetsCol, liabCol };
+
   // ── 資產分類操作 ──────────────────────────────────────────────
   const addCategory = useCallback((input: { title: string; description: string; colorClass: string; bgClass: string }) => {
     const cat: AssetCategory = { id: `cat-${Date.now()}`, ...input, updatedAt: nowTs(), items: [] };
@@ -119,6 +127,14 @@ export function AssetProvider({
     mutateCategoryItems(categoryId, items => items.filter(i => i.id !== itemId));
   }, [mutateCategoryItems]);
 
+  const restoreAssetItem = useCallback((categoryId: string, item: AssetItem, index: number) => {
+    const { assets: cur, assetsCol: col } = latest.current;
+    const target = cur.find(c => c.id === categoryId);
+    if (!target || target.items.some(i => i.id === item.id)) return;
+    const updated = { ...target, items: insertAt(target.items, item, index), updatedAt: nowTs() };
+    col.apply(cur.map(c => (c.id === categoryId ? updated : c)), r => r.update(updated));
+  }, []);
+
   const reorderAssetItems = useCallback((categoryId: string, orderedIds: string[]) => {
     mutateCategoryItems(categoryId, items => {
       const byId = new Map(items.map(i => [i.id, i]));
@@ -149,6 +165,12 @@ export function AssetProvider({
   const removeLiability = useCallback((id: string) => {
     liabCol.apply(liabilities.filter(i => i.id !== id), r => r.remove(id));
   }, [liabilities, liabCol]);
+
+  const restoreLiability = useCallback((item: LiabilityItem, index: number) => {
+    const { liabilities: cur, liabCol: col } = latest.current;
+    if (cur.some(i => i.id === item.id)) return;
+    col.apply(insertAt(cur, item, index), r => r.create(item));
+  }, []);
 
   // ── 快照操作 ─────────────────────────────────────────────────
   const saveSnapshot = useCallback((snap: AssetSnapshot) => {
@@ -199,16 +221,16 @@ export function AssetProvider({
     assets, liabilities, snapshots, assetsLoading,
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities,
     addCategory, updateCategory, removeCategory,
-    addAssetItem, updateAssetItem, removeAssetItem, reorderAssetItems,
-    addLiability, updateLiability, removeLiability,
+    addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,
+    addLiability, updateLiability, removeLiability, restoreLiability,
     saveSnapshot, removeSnapshot,
     replaceAssets, replaceLiabilities, replaceSnapshots,
     clearAssetData,
   }), [assets, liabilities, snapshots, assetsLoading,
       combinedAssets, combinedLiabilities, totalAssets, totalLiabilities,
       addCategory, updateCategory, removeCategory,
-      addAssetItem, updateAssetItem, removeAssetItem, reorderAssetItems,
-      addLiability, updateLiability, removeLiability,
+      addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,
+      addLiability, updateLiability, removeLiability, restoreLiability,
       saveSnapshot, removeSnapshot,
       replaceAssets, replaceLiabilities, replaceSnapshots,
       clearAssetData]);

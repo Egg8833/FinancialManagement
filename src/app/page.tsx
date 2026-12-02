@@ -25,12 +25,15 @@ import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { formatCurrency as _fmt } from '../lib/utils';
 import { CashflowSummaryBar } from '../components/dashboard/CashflowSummaryBar';
+import { TodaySummary } from '../components/dashboard/TodaySummary';
 import { SnapshotTable } from '../components/dashboard/SnapshotTable';
 import Link from 'next/link';
 import { GettingStartedGuide } from '../components/dashboard/GettingStartedGuide';
 import { SectionHint } from '../components/dashboard/SectionHint';
 import { ClearDemoDialog, PersonaPicker } from '../components/onboarding/DemoDialogs';
 import { useRepositories } from '../context/RepositoryContext';
+import { useToast } from '../context/ToastContext';
+import { removeById } from '../lib/undo';
 import {
   buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
 } from '../lib/demoData';
@@ -42,7 +45,8 @@ export default function DashboardPage() {
   const [newCategoryDesc, setNewCategoryDesc] = useState('');
   const { showValues, netWorthGoal, setNetWorthGoal } = useSettingsContext();
   const { stakingItems } = useLoanContext();
-  const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, removeAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
+  const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
+  const { undoToast } = useToast();
   const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
   const { loadDemoDataset, clearDemoData } = useDataActions();
   const { mode } = useRepositories();
@@ -122,14 +126,25 @@ export default function DashboardPage() {
   };
   const handleUpdateAsset = (categoryId: string, itemId: string, newName: string, newAmount: number) =>
     updateAssetItem(categoryId, itemId, { name: newName, amount: newAmount });
-  const handleDeleteAsset = removeAssetItem;
+  const handleDeleteAsset = (categoryId: string, itemId: string) => {
+    const items = assets.find(c => c.id === categoryId)?.items ?? [];
+    const { removed, index } = removeById(items, itemId);
+    if (!removed) return;
+    removeAssetItem(categoryId, itemId);
+    undoToast(`已刪除「${removed.name}」`, () => restoreAssetItem(categoryId, removed, index));
+  };
   const handleUpdateCategory = (id: string, title: string, description: string, colorClass: string, bgClass: string) =>
     updateCategory(id, { title, description, colorClass, bgClass });
   const handleDeleteCategory = removeCategory;
   const handleAddAsset = addAssetItem;
   const handleUpdateLiability = (itemId: string, newName: string, newAmount: number) =>
     updateLiability(itemId, { name: newName, amount: newAmount });
-  const handleDeleteLiability = removeLiability;
+  const handleDeleteLiability = (itemId: string) => {
+    const { removed, index } = removeById(liabilities, itemId);
+    if (!removed) return;
+    removeLiability(itemId);
+    undoToast(`已刪除「${removed.name}」`, () => restoreLiability(removed, index));
+  };
   const handleAddLiability = (name: string, amount: number) => addLiability({ name, amount });
 
   return (
@@ -227,6 +242,8 @@ export default function DashboardPage() {
           ))}
         </div>
       )}
+
+      <TodaySummary />
 
       <div className="mb-6 flex flex-wrap gap-4">
         <CashflowSummaryBar

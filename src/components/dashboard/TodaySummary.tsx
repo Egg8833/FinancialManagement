@@ -1,0 +1,175 @@
+"use client";
+
+import { useMemo } from 'react';
+import Link from 'next/link';
+import { TrendingUp, TrendingDown, LineChart, CalendarClock, Coins, Sparkles, CalendarRange, ChevronRight } from 'lucide-react';
+import { useAssetContext } from '../../context/AssetContext';
+import { usePortfolioSummary } from '../../context/AppContext';
+import { useStockContext } from '../../context/StockContext';
+import { useLoanContext } from '../../context/LoanContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import { formatCurrency } from '../../lib/utils';
+import { localDateStr } from '../../lib/dateUtils';
+import { daysBetween, netWorthChange, nextPayment, stockDayChange, upcomingDividends } from '../../lib/todaySummary';
+
+function signed(n: number, show: boolean) {
+  if (!show) return '****';
+  const s = formatCurrency(Math.abs(n), true);
+  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${s}`;
+}
+
+function whenLabel(days: number) {
+  if (days <= 0) return '今天';
+  if (days === 1) return '明天';
+  return `${days} 天後`;
+}
+
+function shortDate(d: string) {
+  const [, m, day] = d.split('-');
+  return `${Number(m)}/${Number(day)}`;
+}
+
+function Tile({ href, icon, label, children, tone = 'neutral' }: {
+  href: string; icon: React.ReactNode; label: string; children: React.ReactNode;
+  tone?: 'up' | 'down' | 'warn' | 'neutral';
+}) {
+  const ring = {
+    up: 'hover:border-emerald-300',
+    down: 'hover:border-rose-300',
+    warn: 'hover:border-amber-300',
+    neutral: 'hover:border-indigo-300',
+  }[tone];
+  return (
+    <Link
+      href={href}
+      className={`group flex items-start gap-3 bg-white border border-gray-100 rounded-2xl px-4 py-3 shadow-sm transition-colors ${ring}`}
+    >
+      <div className="mt-0.5 shrink-0">{icon}</div>
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold text-gray-500">{label}</p>
+        {children}
+      </div>
+    </Link>
+  );
+}
+
+/** 首頁頂部「今天有沒有事」:淨資產變化、持股今日損益、下一筆扣款、即將配息 */
+export function TodaySummary() {
+  const { showValues, usdToTwd } = useSettingsContext();
+  const { snapshots } = useAssetContext();
+  const { netWorth, assetsLoading } = usePortfolioSummary();
+  const { stockItems, stockQuotes, dividendRecords } = useStockContext();
+  const { loans, stakingItems } = useLoanContext();
+  const today = localDateStr();
+
+  const nw = useMemo(() => netWorthChange(snapshots, netWorth, today), [snapshots, netWorth, today]);
+  const day = useMemo(() => stockDayChange(stockItems, stockQuotes, usdToTwd), [stockItems, stockQuotes, usdToTwd]);
+  const pay = useMemo(() => nextPayment(loans, stakingItems, today), [loans, stakingItems, today]);
+  const divs = useMemo(() => upcomingDividends(dividendRecords, stockItems, usdToTwd, today), [dividendRecords, stockItems, usdToTwd, today]);
+
+  if (assetsLoading) return null;
+
+  const payDays = pay ? daysBetween(today, pay.date) : null;
+  // 12 月看今年、1 月看去年的年度回顧
+  const month = Number(today.slice(5, 7));
+  const reviewYear = month === 12 ? Number(today.slice(0, 4)) : month === 1 ? Number(today.slice(0, 4)) - 1 : null;
+  const divTotal = divs.reduce((s, d) => s + d.amountTWD, 0);
+
+  return (
+    <section aria-label="今日變化" className="mb-6">
+      <div className="flex items-center gap-2 mb-2">
+        <Sparkles className="w-4 h-4 text-indigo-500" />
+        <h2 className="text-sm font-bold text-gray-700">今日變化</h2>
+        <span className="text-xs text-gray-400">{shortDate(today)}</span>
+      </div>
+      {reviewYear && (
+        <Link
+          href="/review"
+          className="keep-white mb-3 flex items-center gap-3 rounded-2xl px-4 py-3 text-white shadow-sm hover:brightness-110 transition"
+          style={{ background: 'linear-gradient(90deg, #4f46e5, #7c3aed)' }}
+        >
+          <CalendarRange className="w-5 h-5 shrink-0" />
+          <span className="text-sm font-semibold flex-1">{reviewYear} 年度回顧出爐了:淨資產成長、最賺的持股、全年股利一次看</span>
+          <ChevronRight className="w-4 h-4 shrink-0" />
+        </Link>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <Tile
+          href="#section-networth"
+          tone={!nw ? 'neutral' : nw.delta >= 0 ? 'up' : 'down'}
+          label={nw ? `淨資產（比 ${shortDate(nw.baseDate)}）` : '淨資產變化'}
+          icon={nw && nw.delta < 0
+            ? <TrendingDown className="w-5 h-5 text-rose-500" />
+            : <TrendingUp className="w-5 h-5 text-emerald-500" />}
+        >
+          {nw ? (
+            <p className={`text-lg font-bold tabular-nums ${nw.delta > 0 ? 'text-emerald-600' : nw.delta < 0 ? 'text-rose-600' : 'text-gray-900'}`}>
+              {signed(nw.delta, showValues)}
+            </p>
+          ) : (
+            <p className="text-xs text-gray-400 mt-1">明天起會顯示與前一天的差距</p>
+          )}
+        </Tile>
+
+        <Tile
+          href="/stocks"
+          tone={!day ? 'neutral' : day.amount >= 0 ? 'down' : 'up'}
+          label="持股今日損益"
+          icon={<LineChart className="w-5 h-5 text-indigo-500" />}
+        >
+          {day ? (
+            // 與股票頁一致採台股慣例:漲紅跌綠
+            <p className={`text-lg font-bold tabular-nums ${day.amount > 0 ? 'text-rose-600' : day.amount < 0 ? 'text-emerald-600' : 'text-gray-900'}`}>
+              {signed(day.amount, showValues)}
+              <span className="ml-1.5 text-xs font-semibold">{day.pct >= 0 ? '+' : ''}{day.pct.toFixed(2)}%</span>
+            </p>
+          ) : (
+            <p className="text-xs text-gray-400 mt-1">{stockItems.length ? '報價載入中…' : '尚未加入持股'}</p>
+          )}
+        </Tile>
+
+        <Tile
+          href="/debt"
+          tone={payDays !== null && payDays <= 3 ? 'warn' : 'neutral'}
+          label="下一筆扣款"
+          icon={<CalendarClock className={`w-5 h-5 ${payDays !== null && payDays <= 3 ? 'text-amber-500' : 'text-sky-500'}`} />}
+        >
+          {pay && payDays !== null ? (
+            <>
+              <p className="text-sm font-bold text-gray-900 truncate">
+                {pay.name}
+                <span className={`ml-1.5 text-xs font-semibold ${payDays <= 3 ? 'text-amber-600' : 'text-gray-500'}`}>
+                  {whenLabel(payDays)}（{shortDate(pay.date)}）
+                </span>
+              </p>
+              <p className="text-xs text-gray-500 tabular-nums">
+                {pay.kind === 'pledge' ? '質押到期 ' : '月繳 '}{formatCurrency(pay.amount, showValues)}
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-gray-400 mt-1">近期沒有應繳款項</p>
+          )}
+        </Tile>
+
+        <Tile
+          href="/stocks"
+          tone="neutral"
+          label="即將配息（預估 45 天內）"
+          icon={<Coins className="w-5 h-5 text-amber-500" />}
+        >
+          {divs.length > 0 ? (
+            <>
+              <p className="text-sm font-bold text-gray-900 truncate">
+                {divs.slice(0, 2).map(d => `${d.symbol.replace(/\.TWO?$/, '')} ${shortDate(d.estDate)}`).join('、')}
+                {divs.length > 2 && <span className="text-xs text-gray-500"> 等 {divs.length} 檔</span>}
+              </p>
+              <p className="text-xs text-gray-500 tabular-nums">約 {formatCurrency(divTotal, showValues)}</p>
+            </>
+          ) : (
+            <p className="text-xs text-gray-400 mt-1">{dividendRecords.length ? '近期沒有預估配息' : '記錄股利後會自動預估'}</p>
+          )}
+        </Tile>
+      </div>
+    </section>
+  );
+}

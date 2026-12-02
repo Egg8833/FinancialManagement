@@ -8,6 +8,7 @@ import type { CashFlowItem, AnnualEntryCategory } from '../../types';
 import { formatCurrency as _fmt, monthKey } from '../../lib/utils';
 import { AnnualTracker } from '../../components/AnnualTracker';
 import { useToast } from '../../context/ToastContext';
+import { removeById, restoreInto } from '../../lib/undo';
 import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { CashflowPageHeader } from '../../components/cashflow/CashflowPageHeader';
@@ -75,7 +76,7 @@ export default function CashFlowPage() {
   const [debouncedKeyword, setDebouncedKeyword] = useState('');
 
   const formatCurrency = (amount: number) => _fmt(amount, showValues);
-  const { toast } = useToast();
+  const { toast, undoToast } = useToast();
 
   const stakingEarnIncome = useMemo(() =>
     stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'earn')
@@ -155,8 +156,18 @@ export default function CashFlowPage() {
     setIsAddingExpense(false);
   };
   const handleDeleteFixedItem = (type: 'income' | 'expense', id: string) => {
+    const { removed, index } = removeById(viewRecord[type], id);
+    if (!removed) return;
     if (type === 'income') setViewIncome(prev => prev.filter(i => i.id !== id));
     else setViewExpense(prev => prev.filter(i => i.id !== id));
+    // 復原時以最新狀態計算,並固定寫回「刪除當下」的月份(使用者可能已切換月份)
+    const key = viewKey;
+    undoToast(`已刪除「${removed.name}」`, () => {
+      setMonthlyRecords(prev => {
+        const rec = prev[key] ?? { income: cashflowTemplate.income, expense: cashflowTemplate.expense };
+        return { ...prev, [key]: { ...rec, [type]: restoreInto(rec[type], removed, index) } };
+      });
+    });
   };
   const handleUpdateFixedItem = (type: 'income' | 'expense', id: string, name: string, amount: number, customCategory?: string) => {
     const fn = (prev: CashFlowItem[]) => prev.map(i => i.id === id ? { ...i, name, amount, customCategory } : i);
@@ -175,7 +186,10 @@ export default function CashFlowPage() {
     else setIsAddingOneTimeExpense(false);
   };
   const handleDeleteOneTimeEntry = (id: string) => {
+    const { removed, index } = removeById(annualEntries, id);
+    if (!removed) return;
     setAnnualEntries(prev => prev.filter(e => e.id !== id));
+    undoToast(`已刪除「${removed.name}」`, () => setAnnualEntries(prev => restoreInto(prev, removed, index)));
   };
 
   // 12-month trend

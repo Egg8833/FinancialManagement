@@ -174,7 +174,7 @@ export function DividendCalendar() {
               style={{
                 backgroundColor: combined > 0
                   ? `rgba(16, 185, 129, ${isPredicted ? 0.04 + intensity * 0.18 : 0.07 + intensity * 0.35})`
-                  : isPast ? '#f3f4f6' : '#f9fafb',
+                  : isPast ? 'var(--color-gray-100, #f3f4f6)' : 'var(--color-gray-50, #f9fafb)',
               }}
             >
               {isCurrentMonth && (

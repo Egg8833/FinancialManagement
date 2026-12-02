@@ -1,15 +1,19 @@
 'use client';
 
-import { useState } from 'react';
-import { Plus, Trash2, Check, X, Pencil, Target, Home, Car, Plane, Shield, BookOpen, TrendingUp, type LucideProps } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Plus, Trash2, Check, X, Pencil, Target, Home, Car, Plane, Shield, BookOpen, TrendingUp, LineChart, type LucideProps } from 'lucide-react';
 import { useGoals, usePortfolioSummary } from '../context/AppContext';
 import { useAssetContext } from '../context/AssetContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import type { FinancialGoal } from '../types';
 import { useToast } from '../context/ToastContext';
 import type { AssetCategory } from '../types';
-import { resolveCurrentAmount, getLinkedItemIds } from '../lib/goalUtils';
+import { resolveCurrentAmount, getLinkedItemIds, getLinkedStockIds } from '../lib/goalUtils';
+import { useStockContext } from '../context/StockContext';
+import { positionTWD } from '../lib/stockCalc';
+import type { StockItem } from '../types';
 import { formatCurrency } from '../lib/utils';
+import { removeById, restoreInto } from '../lib/undo';
 import { GOAL_TEMPLATES, type GoalTemplate } from '../lib/demoData';
 
 const GOAL_ICONS: Record<FinancialGoal['icon'], React.FC<LucideProps>> = {
@@ -45,11 +49,98 @@ function daysUntil(deadline: string): number {
   return Math.ceil((new Date(deadline).getTime() - Date.now()) / 86_400_000);
 }
 
+type Links = { assetIds: string[]; stockIds: string[] };
+
+/** 連結資產與持股的勾選清單(新增與編輯共用) */
+function LinkPicker({
+  assets, stocks, stockValues, goals, excludeGoalId, links, onChange, showValues, className = '',
+}: {
+  assets: AssetCategory[];
+  stocks: StockItem[];
+  stockValues: Record<string, number>;
+  goals: FinancialGoal[];
+  excludeGoalId?: string;
+  links: Links;
+  onChange: (l: Links) => void;
+  showValues: boolean;
+  className?: string;
+}) {
+  const takenAssets = getLinkedItemIds(goals, excludeGoalId);
+  const takenStocks = getLinkedStockIds(goals, excludeGoalId);
+  const owner = (pred: (g: FinancialGoal) => boolean) =>
+    goals.find(g => g.id !== excludeGoalId && pred(g))?.name;
+
+  const toggle = (key: keyof Links, id: string, on: boolean) =>
+    onChange({ ...links, [key]: on ? [...links[key], id] : links[key].filter(x => x !== id) });
+
+  const row = (opts: { id: string; name: React.ReactNode; amount: number; taken: boolean; takenBy?: string; checked: boolean; onToggle: (on: boolean) => void }) => (
+    <label
+      key={opts.id}
+      className={`flex items-center gap-2 px-3 py-1.5 text-sm border-b border-gray-50 last:border-0 ${opts.taken ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:bg-gray-50'}`}
+    >
+      <input type="checkbox" checked={opts.checked} disabled={opts.taken} onChange={e => opts.onToggle(e.target.checked)} className="rounded" />
+      <span className="flex-1 truncate">{opts.name}</span>
+      <span className="text-xs text-gray-400 shrink-0">
+        {opts.takenBy ? `已連結：${opts.takenBy}` : formatCurrency(opts.amount, showValues)}
+      </span>
+    </label>
+  );
+
+  return (
+    <div className={`border border-gray-200 rounded-lg overflow-hidden max-h-56 overflow-y-auto bg-white ${className}`}>
+      {assets.map(cat => (
+        <div key={cat.id}>
+          <p className="text-xs font-bold text-gray-500 px-3 py-1.5 bg-gray-50 border-b border-gray-100">{cat.title}</p>
+          {cat.items.map(item => row({
+            id: item.id,
+            name: item.name,
+            amount: item.amount,
+            taken: takenAssets.has(item.id),
+            takenBy: takenAssets.has(item.id) ? owner(g => !!g.linkedAssetItemIds?.includes(item.id)) : undefined,
+            checked: links.assetIds.includes(item.id),
+            onToggle: on => toggle('assetIds', item.id, on),
+          }))}
+        </div>
+      ))}
+      {stocks.length > 0 && (
+        <div>
+          <p className="flex items-center gap-1 text-xs font-bold text-gray-500 px-3 py-1.5 bg-gray-50 border-b border-gray-100">
+            <LineChart className="w-3 h-3" />股票持股（以即時市值計算）
+          </p>
+          {stocks.map(st => row({
+            id: st.id,
+            name: <>{st.symbol}{st.platform ? <span className="text-xs text-gray-400"> · {st.platform}</span> : null}</>,
+            amount: stockValues[st.id] ?? 0,
+            taken: takenStocks.has(st.id),
+            takenBy: takenStocks.has(st.id) ? owner(g => !!g.linkedStockIds?.includes(st.id)) : undefined,
+            checked: links.stockIds.includes(st.id),
+            onToggle: on => toggle('stockIds', st.id, on),
+          }))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 持股 id → 市值(TWD) */
+function useStockValues(): { stocks: StockItem[]; stockValues: Record<string, number> } {
+  const { stockItems, stockQuotes } = useStockContext();
+  const { usdToTwd } = useSettingsContext();
+  const stockValues = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const it of stockItems) out[it.id] = positionTWD(it, stockQuotes[it.symbol], usdToTwd).valueTWD;
+    return out;
+  }, [stockItems, stockQuotes, usdToTwd]);
+  return { stocks: stockItems, stockValues };
+}
+
 function GoalCard({
   goal,
   showValues,
   assets,
   goals,
+  stocks,
+  stockValues,
   onUpdate,
   onDelete,
 }: {
@@ -57,6 +148,8 @@ function GoalCard({
   showValues: boolean;
   assets: AssetCategory[];
   goals: FinancialGoal[];
+  stocks: StockItem[];
+  stockValues: Record<string, number>;
   onUpdate: (g: FinancialGoal) => void;
   onDelete: () => void;
 }) {
@@ -67,9 +160,11 @@ function GoalCard({
   const [deadline, setDeadline] = useState(goal.deadline ?? '');
   const [color, setColor] = useState(goal.color);
   const [icon, setIcon] = useState<FinancialGoal['icon']>(goal.icon);
-  const [linkedIds, setLinkedIds] = useState<string[]>(goal.linkedAssetItemIds ?? []);
+  const initialLinks = (): Links => ({ assetIds: goal.linkedAssetItemIds ?? [], stockIds: goal.linkedStockIds ?? [] });
+  const [links, setLinks] = useState<Links>(initialLinks);
+  const hasEditLinks = links.assetIds.length + links.stockIds.length > 0;
 
-  const effectiveCurrent = resolveCurrentAmount(goal, assets);
+  const effectiveCurrent = resolveCurrentAmount(goal, assets, stockValues);
   const progress = goal.targetAmount > 0 ? Math.min(100, (effectiveCurrent / goal.targetAmount) * 100) : 0;
   const remaining = goal.targetAmount - effectiveCurrent;
   const days = goal.deadline ? daysUntil(goal.deadline) : null;
@@ -82,18 +177,18 @@ function GoalCard({
     progress >= 30  ? '#f59e0b' : '#f43f5e';
 
   const IconComp = GOAL_ICONS[goal.icon];
-  const takenIds = getLinkedItemIds(goals, goal.id);
 
   const handleSave = () => {
     onUpdate({
       ...goal,
       name,
       targetAmount: Number(target) || 0,
-      currentAmount: linkedIds.length ? goal.currentAmount : Number(current) || 0,
+      currentAmount: hasEditLinks ? goal.currentAmount : Number(current) || 0,
       deadline: deadline || undefined,
       color,
       icon,
-      linkedAssetItemIds: linkedIds.length ? linkedIds : undefined,
+      linkedAssetItemIds: links.assetIds.length ? links.assetIds : undefined,
+      linkedStockIds: links.stockIds.length ? links.stockIds : undefined,
     });
     setIsEditing(false);
   };
@@ -115,10 +210,10 @@ function GoalCard({
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">目前已存</label>
-            {linkedIds.length > 0 ? (
+            {hasEditLinks ? (
               <p className="px-3 py-2 text-sm bg-gray-50 rounded-lg text-indigo-600 font-bold">
                 {showValues
-                  ? `${formatCurrency(resolveCurrentAmount({ ...goal, linkedAssetItemIds: linkedIds }, assets), showValues)}（連結自動計算）`
+                  ? `${formatCurrency(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: links.assetIds, linkedStockIds: links.stockIds }, assets, stockValues), true)}（連結自動計算）`
                   : '****'}
               </p>
             ) : (
@@ -131,43 +226,11 @@ function GoalCard({
           <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" />
         </div>
         <div>
-          <label className="text-xs text-gray-400 mb-1 block">連結資產（選填）</label>
-          <div className="border border-gray-200 rounded-lg overflow-hidden max-h-48 overflow-y-auto">
-            {assets.map(cat => (
-              <div key={cat.id}>
-                <p className="text-xs font-bold text-gray-500 px-3 py-1.5 bg-gray-50 border-b border-gray-100">{cat.title}</p>
-                {cat.items.map(item => {
-                  const isTaken = takenIds.has(item.id);
-                  const takenByGoal = isTaken
-                    ? goals.find(g => g.id !== goal.id && g.linkedAssetItemIds?.includes(item.id))?.name
-                    : null;
-                  return (
-                    <label
-                      key={item.id}
-                      className={`flex items-center gap-2 px-3 py-1.5 text-sm border-b border-gray-50 last:border-0 ${isTaken ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:bg-gray-50'}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={linkedIds.includes(item.id)}
-                        disabled={isTaken}
-                        onChange={e => {
-                          if (e.target.checked) setLinkedIds(prev => [...prev, item.id]);
-                          else setLinkedIds(prev => prev.filter(id => id !== item.id));
-                        }}
-                        className="rounded"
-                      />
-                      <span className="flex-1 truncate">{item.name}</span>
-                      {takenByGoal ? (
-                        <span className="text-xs text-gray-400 shrink-0">已連結：{takenByGoal}</span>
-                      ) : (
-                        <span className="text-xs text-gray-400 shrink-0">{formatCurrency(item.amount, showValues)}</span>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          <label className="text-xs text-gray-400 mb-1 block">連結資產或持股（選填，進度自動更新）</label>
+          <LinkPicker
+            assets={assets} stocks={stocks} stockValues={stockValues} goals={goals}
+            excludeGoalId={goal.id} links={links} onChange={setLinks} showValues={showValues}
+          />
         </div>
         <div>
           <label className="text-xs text-gray-400 mb-2 block">圖示</label>
@@ -200,7 +263,7 @@ function GoalCard({
           <button onClick={handleSave} className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">
             <Check className="w-3.5 h-3.5" /> 儲存
           </button>
-          <button onClick={() => { setLinkedIds(goal.linkedAssetItemIds ?? []); setIsEditing(false); }} className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-sm hover:bg-gray-200">
+          <button onClick={() => { setLinks(initialLinks()); setIsEditing(false); }} className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-sm hover:bg-gray-200">
             <X className="w-3.5 h-3.5" /> 取消
           </button>
         </div>
@@ -244,19 +307,28 @@ function GoalCard({
         </div>
       </div>
 
-      {/* 連結資產 chips */}
-      {(goal.linkedAssetItemIds?.length ?? 0) > 0 && (() => {
+      {/* 連結資產/持股 chips */}
+      {(() => {
         const allItems = assets.flatMap(cat => cat.items);
-        const linked = (goal.linkedAssetItemIds ?? [])
-          .map(id => allItems.find(i => i.id === id))
-          .filter((i): i is NonNullable<typeof i> => i != null);
-        const shown = linked.slice(0, 3);
-        const extra = linked.length - shown.length;
+        const chips = [
+          ...(goal.linkedAssetItemIds ?? [])
+            .map(id => allItems.find(i => i.id === id))
+            .filter((i): i is NonNullable<typeof i> => i != null)
+            .map(i => ({ id: i.id, label: i.name, amount: i.amount, stock: false })),
+          ...(goal.linkedStockIds ?? [])
+            .map(id => stocks.find(s => s.id === id))
+            .filter((s): s is StockItem => s != null)
+            .map(s => ({ id: s.id, label: s.symbol, amount: stockValues[s.id] ?? 0, stock: true })),
+        ];
+        if (!chips.length) return null;
+        const shown = chips.slice(0, 3);
+        const extra = chips.length - shown.length;
         return (
           <div className="flex flex-wrap gap-1 mt-2 mb-1">
-            {shown.map(item => (
-              <span key={item.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-xs">
-                {item.name}{showValues ? ` ${formatCurrency(item.amount, true)}` : ''}
+            {shown.map(c => (
+              <span key={c.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-xs">
+                {c.stock && <LineChart className="w-3 h-3" />}
+                {c.label}{showValues ? ` ${formatCurrency(c.amount, true)}` : ''}
               </span>
             ))}
             {extra > 0 && <span className="text-xs text-gray-400 self-center">+{extra} 個</span>}
@@ -283,7 +355,7 @@ export function FinancialGoals() {
   const { assets } = useAssetContext();
   const { totalMonthlyExpense } = usePortfolioSummary();
   const { goals, setGoals } = useGoals();
-  const { toast } = useToast();
+  const { toast, undoToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState('');
@@ -291,8 +363,9 @@ export function FinancialGoals() {
   const [newDeadline, setNewDeadline] = useState('');
   const [newIcon, setNewIcon] = useState<FinancialGoal['icon']>('other');
   const [newColor, setNewColor] = useState('#6366f1');
-  const [newLinkedIds, setNewLinkedIds] = useState<string[]>([]);
-  const newGoalTakenIds = getLinkedItemIds(goals);
+  const [newLinks, setNewLinks] = useState<Links>({ assetIds: [], stockIds: [] });
+  const newHasLinks = newLinks.assetIds.length + newLinks.stockIds.length > 0;
+  const { stocks, stockValues } = useStockValues();
 
   const handleAdd = () => {
     if (!newName.trim() || !newTarget) return;
@@ -300,16 +373,17 @@ export function FinancialGoals() {
       id: `goal-${Date.now()}`,
       name: newName.trim(),
       targetAmount: Number(newTarget) || 0,
-      currentAmount: newLinkedIds.length ? 0 : Number(newCurrent) || 0,
+      currentAmount: newHasLinks ? 0 : Number(newCurrent) || 0,
       deadline: newDeadline || undefined,
       color: newColor,
       icon: newIcon,
-      linkedAssetItemIds: newLinkedIds.length ? newLinkedIds : undefined,
+      linkedAssetItemIds: newLinks.assetIds.length ? newLinks.assetIds : undefined,
+      linkedStockIds: newLinks.stockIds.length ? newLinks.stockIds : undefined,
     };
     setGoals(prev => [...prev, goal]);
     toast('已新增財務目標');
     setNewName(''); setNewTarget(''); setNewCurrent(''); setNewDeadline('');
-    setNewIcon('other'); setNewColor('#6366f1'); setNewLinkedIds([]);
+    setNewIcon('other'); setNewColor('#6366f1'); setNewLinks({ assetIds: [], stockIds: [] });
     setIsAdding(false);
   };
 
@@ -323,7 +397,7 @@ export function FinancialGoals() {
       icon: t.icon,
     };
     setGoals(prev => [...prev, goal]);
-    toast(`已建立「${t.name}」，可點鉛筆圖示調整金額或連結資產`);
+    toast(`已建立「${t.name}」，可點鉛筆圖示調整金額或連結資產、持股`);
   };
 
   const handleUpdate = (id: string, updated: FinancialGoal) => {
@@ -332,12 +406,15 @@ export function FinancialGoals() {
   };
 
   const handleDelete = (id: string) => {
+    const { removed, index } = removeById(goals, id);
+    if (!removed) return;
     setGoals(prev => prev.filter(g => g.id !== id));
-    toast('已刪除目標', 'info');
+    undoToast(`已刪除目標「${removed.name}」`, () => setGoals(prev => restoreInto(prev, removed, index)));
   };
 
   const totalGoalAmount = goals.reduce((s, g) => s + g.targetAmount, 0);
-  const totalCurrentAmount = goals.reduce((s, g) => s + resolveCurrentAmount(g, assets), 0);
+  // 每個目標最多計到目標金額,避免單一目標超額讓整體進度超過 100%
+  const totalCurrentAmount = goals.reduce((s, g) => s + Math.min(resolveCurrentAmount(g, assets, stockValues), g.targetAmount), 0);
   const overallProgress = totalGoalAmount > 0 ? (totalCurrentAmount / totalGoalAmount) * 100 : 0;
 
   return (
@@ -347,7 +424,7 @@ export function FinancialGoals() {
           <h3 className="text-lg font-bold text-gray-900">財務目標</h3>
           {goals.length > 0 && (
             <p className="text-xs text-gray-400 mt-0.5">
-              整體進度 {overallProgress.toFixed(0)}%・{goals.filter(g => resolveCurrentAmount(g, assets) >= g.targetAmount).length}/{goals.length} 項達成
+              整體進度 {overallProgress.toFixed(0)}%・{goals.filter(g => resolveCurrentAmount(g, assets, stockValues) >= g.targetAmount).length}/{goals.length} 項達成
             </p>
           )}
         </div>
@@ -378,10 +455,10 @@ export function FinancialGoals() {
               onChange={e => setNewTarget(e.target.value)}
               className="border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 bg-white"
             />
-            {newLinkedIds.length > 0 ? (
+            {newHasLinks ? (
               <div className="border border-indigo-200 rounded-lg px-3 py-2 text-sm bg-indigo-50 text-indigo-700 font-medium">
                 {showValues
-                  ? `$${resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: newLinkedIds } as FinancialGoal, assets).toLocaleString()}（連結自動計算）`
+                  ? `${formatCurrency(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: newLinks.assetIds, linkedStockIds: newLinks.stockIds }, assets, stockValues), true)}（連結自動計算）`
                   : '****'}
               </div>
             ) : (
@@ -419,43 +496,12 @@ export function FinancialGoals() {
             </div>
           </div>
           <div>
-            <label className="text-xs text-gray-500 mb-1 block">連結資產（選填）</label>
-            <div className="border border-indigo-200 rounded-lg overflow-hidden max-h-40 overflow-y-auto bg-white">
-              {assets.map(cat => (
-                <div key={cat.id}>
-                  <p className="text-xs font-bold text-gray-500 px-3 py-1.5 bg-gray-50 border-b border-gray-100">{cat.title}</p>
-                  {cat.items.map(item => {
-                    const isTaken = newGoalTakenIds.has(item.id);
-                    const takenByGoal = isTaken
-                      ? goals.find(g => g.linkedAssetItemIds?.includes(item.id))?.name
-                      : null;
-                    return (
-                      <label
-                        key={item.id}
-                        className={`flex items-center gap-2 px-3 py-1.5 text-sm border-b border-gray-50 last:border-0 ${isTaken ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:bg-gray-50'}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={newLinkedIds.includes(item.id)}
-                          disabled={isTaken}
-                          onChange={e => {
-                            if (e.target.checked) setNewLinkedIds(prev => [...prev, item.id]);
-                            else setNewLinkedIds(prev => prev.filter(id => id !== item.id));
-                          }}
-                          className="rounded"
-                        />
-                        <span className="flex-1 truncate">{item.name}</span>
-                        {takenByGoal ? (
-                          <span className="text-xs text-gray-400 shrink-0">已連結：{takenByGoal}</span>
-                        ) : (
-                          <span className="text-xs text-gray-400 shrink-0">{showValues ? `$${item.amount.toLocaleString()}` : '****'}</span>
-                        )}
-                      </label>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            <label className="text-xs text-gray-500 mb-1 block">連結資產或持股（選填，進度自動更新）</label>
+            <LinkPicker
+              assets={assets} stocks={stocks} stockValues={stockValues} goals={goals}
+              links={newLinks} onChange={setNewLinks} showValues={showValues}
+              className="border-indigo-200 max-h-40"
+            />
           </div>
           <div>
             <label className="text-xs text-gray-500 mb-1.5 block">類型</label>
@@ -475,7 +521,7 @@ export function FinancialGoals() {
             <button onClick={handleAdd} className="flex items-center gap-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
               <Check className="w-4 h-4" /> 新增
             </button>
-            <button onClick={() => { setNewLinkedIds([]); setIsAdding(false); }} className="flex items-center gap-1 px-3 py-2 bg-white text-gray-500 border border-gray-200 rounded-lg text-sm hover:bg-gray-50">
+            <button onClick={() => { setNewLinks({ assetIds: [], stockIds: [] }); setIsAdding(false); }} className="flex items-center gap-1 px-3 py-2 bg-white text-gray-500 border border-gray-200 rounded-lg text-sm hover:bg-gray-50">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -511,6 +557,8 @@ export function FinancialGoals() {
             showValues={showValues}
             assets={assets}
             goals={goals}
+            stocks={stocks}
+            stockValues={stockValues}
             onUpdate={updated => handleUpdate(goal.id, updated)}
             onDelete={() => handleDelete(goal.id)}
           />

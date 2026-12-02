@@ -26,7 +26,6 @@ interface EditableAssetRowProps {
 
 export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHandle }: EditableAssetRowProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editName, setEditName] = useState(item.name);
   const [editAmount, setEditAmount] = useState(item.amount.toString());
   const { toast } = useToast();
@@ -39,7 +38,6 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
 
   const handleDelete = () => {
     onDelete();
-    toast(`已刪除「${item.name}」`, 'info');
   };
 
   if (isEditing) {
@@ -93,15 +91,8 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
       <span className="font-medium text-gray-900 mx-4">{showValues ? item.amount.toLocaleString('en-US') : '****'}</span>
       <div className={`flex gap-1 transition-opacity ${item.id.startsWith('auto-') ? 'invisible' : 'opacity-60 sm:opacity-0 sm:group-hover:opacity-100'}`}>
         <button onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
-        <button onClick={() => setConfirmDelete(true)} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+        <button onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
-      {confirmDelete && (
-        <ConfirmDialog
-          message={`確定要刪除「${item.name}」嗎？`}
-          onConfirm={handleDelete}
-          onCancel={() => setConfirmDelete(false)}
-        />
-      )}
     </div>
   );
 }

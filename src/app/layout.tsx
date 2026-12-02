@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import '../index.css';
 import { ClientLayout } from '../components/ClientLayout';
+import { THEME_INIT_SCRIPT } from '../lib/theme';
 
 export const metadata: Metadata = {
   title: '資產羅盤 Compass - 個人資產管理',
@@ -15,8 +16,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-TW">
+    // suppressHydrationWarning:head 的主題腳本會在 hydration 前替 <html> 加上 .dark
+    <html lang="zh-TW" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#4f46e5" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -27,7 +27,7 @@ function MiniGauge({ score, color }: { score: number; color: string }) {
   const circumference = Math.PI * r;
   return (
     <svg width="90" height="52" viewBox="0 0 90 52">
-      <path d={`M 9 46 A ${r} ${r} 0 0 1 81 46`} fill="none" stroke="#e2e8f0" strokeWidth="9" strokeLinecap="round" />
+      <path d={`M 9 46 A ${r} ${r} 0 0 1 81 46`} fill="none" stroke="var(--color-gray-200, #e2e8f0)" strokeWidth="9" strokeLinecap="round" />
       <path
         d={`M 9 46 A ${r} ${r} 0 0 1 81 46`}
         fill="none"
@@ -38,7 +38,7 @@ function MiniGauge({ score, color }: { score: number; color: string }) {
         strokeDashoffset={circumference * (1 - score / 100)}
         style={{ transition: 'stroke-dashoffset 0.6s ease' }}
       />
-      <text x="45" y="44" textAnchor="middle" fontSize="18" fontWeight="800" fill="#1e293b">{score}</text>
+      <text x="45" y="44" textAnchor="middle" fontSize="18" fontWeight="800" fill="var(--color-gray-800, #1e293b)">{score}</text>
     </svg>
   );
 }

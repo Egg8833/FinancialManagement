@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSession, signIn } from 'next-auth/react';
 import { signOutAndClear } from '../lib/signOutAndClear';
-import { LayoutDashboard, Eye, EyeOff, Coins, Activity, Wallet, Menu, X, Trash2, Settings, Heart, Flame, Cloud, LogOut } from 'lucide-react';
+import { LayoutDashboard, Eye, EyeOff, Coins, Activity, Wallet, Menu, X, Trash2, Settings, Heart, Flame, Cloud, LogOut, CalendarRange } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useDataActions } from '../context/AppContext';
@@ -12,6 +12,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { GoogleIcon } from './icons/GoogleIcon';
 import { BrandLogo } from './BrandLogo';
 import { SignInConsentNote } from './SignInConsentNote';
+import { ThemeToggleButton } from './ThemeToggle';
 
 interface NavbarProps {
   showValues: boolean;
@@ -83,7 +84,7 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
 
   return (
     <>
-      <nav className="hidden md:block bg-white border-b border-gray-200 sticky top-0 z-30">
+      <nav className="hidden md:block bg-white border-b border-gray-200 sticky top-0 z-30 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center">
 
@@ -118,6 +119,7 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <ThemeToggleButton />
               <button
                 onClick={onToggleValues}
                 className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors text-gray-600"
@@ -168,6 +170,14 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
                       <Settings className="w-4 h-4" />
                       個人資訊設定
                     </Link>
+                    <Link
+                      href="/review"
+                      onClick={() => setAssetMenuOpen(false)}
+                      className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      <CalendarRange className="w-4 h-4" />
+                      年度回顧
+                    </Link>
                     <div className="border-t border-gray-100 my-1"></div>
                     <button
                       onClick={() => { setAssetMenuOpen(false); setShowClearConfirm(true); }}
@@ -214,6 +224,33 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
           </div>
         </div>
       </nav>
+
+      {/* 手機頂欄:Logo + 主題/隱私切換 + 選單(桌機導覽列在手機隱藏) */}
+      <div className="md:hidden sticky top-0 z-30 bg-white border-b border-gray-200 no-print">
+        <div className="flex items-center h-12 px-4">
+          <div className="flex items-center gap-2">
+            <BrandLogo className="w-7 h-7" />
+            <span className="font-bold text-gray-900">資產羅盤</span>
+          </div>
+          <div className="ml-auto flex items-center gap-1.5">
+            <ThemeToggleButton />
+            <button
+              onClick={onToggleValues}
+              aria-label={showValues ? '隱藏金額' : '顯示金額'}
+              className="flex items-center justify-center p-2 bg-gray-100 rounded-full text-gray-600 hover:bg-gray-200 transition-colors"
+            >
+              {showValues ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => setMobileOpen(o => !o)}
+              className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+              aria-label="開啟導覽選單"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* 手機側欄遮罩 */}
       {mobileOpen && (
@@ -270,6 +307,14 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
           >
             <Settings className="w-5 h-5" />
             個人資訊設定
+          </Link>
+          <Link
+            href="/review"
+            onClick={() => setMobileOpen(false)}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            <CalendarRange className="w-5 h-5" />
+            年度回顧
           </Link>
           <button
             onClick={() => { onToggleValues(); setMobileOpen(false); }}

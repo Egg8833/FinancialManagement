@@ -80,6 +80,24 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
     setMounted(true);
   }, []);
 
+  // 列印(匯出 PDF)時一律用淺色,印完再恢復
+  useEffect(() => {
+    let wasDark = false;
+    const before = () => {
+      wasDark = document.documentElement.classList.contains('dark');
+      if (wasDark) document.documentElement.classList.remove('dark');
+    };
+    const after = () => {
+      if (wasDark) document.documentElement.classList.add('dark');
+    };
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
+
   // 全局快捷鍵 Alt + P 切換隱私模式
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -123,7 +141,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
       <Navbar showValues={showValues} onToggleValues={() => setShowValues(!showValues)} />
       <BackupBanner />
       {!isLegalPage && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 flex justify-end gap-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 flex justify-end gap-2 no-print">
           <EmailReportSender />
           <DataManager />
         </div>
@@ -131,7 +149,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
       <main key={pathname} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-16 md:pb-5 page-enter">
         {children}
       </main>
-      <SiteFooter />
+      <div className="no-print"><SiteFooter /></div>
       {!isLegalPage && <OnboardingWizard />}
       {!isLegalPage && <ImportPromptModal />}
       <BottomTabBar />

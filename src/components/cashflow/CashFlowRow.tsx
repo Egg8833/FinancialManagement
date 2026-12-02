@@ -3,7 +3,6 @@ import { useState, memo } from 'react';
 import { Pencil, Trash2, Check, X } from 'lucide-react';
 import type { CashFlowItem } from '../../types';
 import { getCategoryColor } from '../../lib/categoryUtils';
-import { ConfirmDialog } from '../ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 
 interface Props {
@@ -17,7 +16,6 @@ interface Props {
 
 export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onDelete, showValues, customCategories }: Props) {
   const [isEditing, setIsEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [name, setName] = useState(item.name);
   const [amount, setAmount] = useState(item.amount.toString());
   const [customCategory, setCustomCategory] = useState<string | undefined>(item.customCategory);
@@ -31,7 +29,6 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
 
   const handleDelete = () => {
     onDelete();
-    toast(`已刪除「${item.name}」`, 'info');
   };
 
   if (isEditing) {
@@ -102,7 +99,7 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
               <Pencil className="w-3.5 h-3.5" />
             </button>
             <button
-              onClick={() => setConfirmDelete(true)}
+              onClick={handleDelete}
               className="p-1.5 rounded text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -110,13 +107,6 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
           </div>
         </div>
       </div>
-      {confirmDelete && (
-        <ConfirmDialog
-          message={`確定要刪除「${item.name}」嗎？`}
-          onConfirm={handleDelete}
-          onCancel={() => setConfirmDelete(false)}
-        />
-      )}
     </div>
   );
 });

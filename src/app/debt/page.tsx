@@ -8,7 +8,7 @@ import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import type { StakingItem, LoanItem } from '../../types';
 import { PledgeAlertBanner } from '../../components/PledgeAlertBanner';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { removeById, restoreInto } from '../../lib/undo';
 import { useToast } from '../../context/ToastContext';
 import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
@@ -36,9 +36,8 @@ export default function BorrowingPage() {
   const { stockItems, stockQuotes } = useStockContext();
   const { loans, setLoans, recordLoanPayment, stakingItems, setStakingItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
   const { assetsLoading } = usePortfolioSummary();
-  const { toast } = useToast();
+  const { toast, undoToast } = useToast();
 
-  const [deleteTarget, setDeleteTarget] = useState<{ label: string; action: () => void } | null>(null);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
 
   const installmentLoans = loans.filter(l => l.loanType === 'installment');
@@ -108,15 +107,23 @@ export default function BorrowingPage() {
   const minRatio = pledgeAlert?.ratio ?? 0;
   const minPlatform = pledgeAlert?.platform ?? '';
 
-  const handleDeleteLoan = (id: string, name: string) =>
-    setDeleteTarget({ label: name, action: () => { setLoans(prev => prev.filter(l => l.id !== id)); toast(`已刪除「${name}」`, 'info'); } });
+  const handleDeleteLoan = (id: string, name: string) => {
+    const { removed, index } = removeById(loans, id);
+    if (!removed) return;
+    setLoans(prev => prev.filter(l => l.id !== id));
+    undoToast(`已刪除「${name}」`, () => setLoans(prev => restoreInto(prev, removed, index)));
+  };
   const handleUpdateLoan = (id: string, data: Partial<LoanItem>) =>
     setLoans(prev => prev.map(l => l.id === id ? { ...l, ...data } : l));
   const handleAddLoan = (loan: Omit<LoanItem, 'id'>) =>
     setLoans(prev => [...prev, { ...loan, id: Date.now().toString() }]);
 
-  const handleDeleteStaking = (id: string, name: string) =>
-    setDeleteTarget({ label: name, action: () => { setStakingItems(prev => prev.filter(i => i.id !== id)); toast(`已刪除「${name}」`, 'info'); } });
+  const handleDeleteStaking = (id: string, name: string) => {
+    const { removed, index } = removeById(stakingItems, id);
+    if (!removed) return;
+    setStakingItems(prev => prev.filter(i => i.id !== id));
+    undoToast(`已刪除「${name}」`, () => setStakingItems(prev => restoreInto(prev, removed, index)));
+  };
   const handleUpdateStaking = (id: string, data: Partial<StakingItem>) =>
     setStakingItems(prev => prev.map(i => i.id === id ? { ...i, ...data } : i));
   const handleAddStaking = (item: Omit<StakingItem, 'id'>) =>
@@ -232,14 +239,6 @@ export default function BorrowingPage() {
         onUpdate={handleUpdateStaking}
         onDelete={handleDeleteStaking}
       />
-
-      {deleteTarget && (
-        <ConfirmDialog
-          message={`確定要刪除「${deleteTarget.label}」嗎？`}
-          onConfirm={() => { deleteTarget.action(); setDeleteTarget(null); }}
-          onCancel={() => setDeleteTarget(null)}
-        />
-      )}
       {showPaymentDialog && dueLoans.length > 0 && (
         <PaymentDueDialog
           loans={dueLoans}
