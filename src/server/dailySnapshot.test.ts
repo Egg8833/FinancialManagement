@@ -89,3 +89,38 @@ describe('runDailySnapshot', () => {
     expect(summary.failures).toEqual([{ userId: 'u1', error: 'quote_failed' }]);
   });
 });
+
+describe('runDailySnapshot 效能與時間預算', () => {
+  it('預先批次查好的報價會傳給每位使用者的計算', async () => {
+    await createTestUser(db, 'u1');
+    await createTestUser(db, 'u2');
+    const quotes = { '0050.TW': { price: 100, changePercent: 0, currency: 'TWD' } };
+    const prefetchQuotes = vi.fn(async () => quotes);
+    const compute = vi.fn(async (_d: Db, _u: string, opts: { date: string; quotes?: unknown }) => snap(`s-${_u}`, opts.date));
+
+    await runDailySnapshot({ getDb: () => db, computeUserSnapshot: compute, prefetchQuotes, now });
+
+    expect(prefetchQuotes).toHaveBeenCalledTimes(1);
+    expect(compute.mock.calls.map(c => c[2].quotes)).toEqual([quotes, quotes]);
+  });
+
+  it('批次查價失敗不中斷,改由個別使用者自行查價', async () => {
+    await createTestUser(db, 'u1');
+    const compute = vi.fn(async (_d: Db, _u: string, opts: { date: string; quotes?: unknown }) => snap('s', opts.date));
+    const summary = await runDailySnapshot({
+      getDb: () => db, computeUserSnapshot: compute, now,
+      prefetchQuotes: async () => { throw new Error('yahoo down'); },
+    });
+    expect(summary.created).toBe(1);
+    expect(compute.mock.calls[0][2].quotes).toBeUndefined();
+  });
+
+  it('時間預算用完就停止,回報沒輪到的人數', async () => {
+    for (const id of ['u1', 'u2', 'u3']) await createTestUser(db, id);
+    const compute = vi.fn();
+    const summary = await runDailySnapshot({ getDb: () => db, computeUserSnapshot: compute, now, timeBudgetMs: -1 });
+    expect(summary.processed).toBe(0);
+    expect(summary.notProcessed).toBe(3);
+    expect(compute).not.toHaveBeenCalled();
+  });
+});

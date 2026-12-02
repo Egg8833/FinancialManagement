@@ -40,7 +40,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, failures: [] });
+    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] });
   });
 
   it('reportSchedule=weekly 且今天是週一時寄送報表,並把 lastReportSent 寫回 appState', async () => {
@@ -55,7 +55,7 @@ describe('runDailyCheck', () => {
       computeUserReport: async () => baseReport({ reportSchedule: 'weekly' }),
     });
 
-    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].to).toBe('u1@test.local');
 
@@ -107,7 +107,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db2, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).not.toHaveBeenCalled();
   });
 

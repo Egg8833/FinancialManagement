@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../../../../db/client', () => ({ getDb: vi.fn() }));
-vi.mock('../../../../server/reportEngine', () => ({ computeUserSnapshot: vi.fn() }));
+vi.mock('../../../../server/reportEngine', () => ({ computeUserSnapshot: vi.fn(), prefetchAllQuotes: vi.fn() }));
 vi.mock('../../../../server/dailySnapshot', () => ({ runDailySnapshot: vi.fn() }));
 
 import { GET } from './route';
@@ -12,7 +12,7 @@ const originalSecret = process.env.CRON_SECRET;
 beforeEach(() => {
   vi.mocked(runDailySnapshot).mockReset();
   vi.mocked(runDailySnapshot).mockResolvedValue({
-    date: '2026-12-02', processed: 0, created: 0, skippedExisting: 0, skippedEmpty: 0, failures: [],
+    date: '2026-12-02', processed: 0, created: 0, skippedExisting: 0, skippedEmpty: 0, notProcessed: 0, failures: [],
   });
 });
 

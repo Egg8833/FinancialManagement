@@ -7,6 +7,7 @@ vi.mock('../../../../db/client', () => ({
 }));
 vi.mock('../../../../server/reportEngine', () => ({
   computeUserReport: vi.fn(),
+  prefetchAllQuotes: vi.fn(),
 }));
 vi.mock('../../../../lib/mail', () => ({
   sendEmail: vi.fn(),
@@ -25,7 +26,7 @@ const originalSecret = process.env.CRON_SECRET;
 
 beforeEach(() => {
   vi.mocked(runDailyCheck).mockReset();
-  vi.mocked(runDailyCheck).mockResolvedValue({ processed: 0, reportsSent: 0, alertsSent: 0, failures: [] });
+  vi.mocked(runDailyCheck).mockResolvedValue({ processed: 0, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] });
 });
 
 afterEach(() => {
@@ -72,6 +73,6 @@ describe('GET /api/cron/daily-check', () => {
     expect(res.status).toBe(200);
     expect(runDailyCheck).toHaveBeenCalledTimes(1);
     const body = await res.json();
-    expect(body).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, failures: [] });
+    expect(body).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] });
   });
 });

@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { assets, liabilities, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
@@ -9,6 +10,7 @@ import { monthKey } from '../lib/utils';
 import { checkPriceAlert, toTWDRate } from '../lib/stockCalc';
 import type { ReportPayload } from '../lib/mail';
 import { parseFinancialState } from './appStateParse';
+import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import type {
@@ -67,11 +69,55 @@ export interface UserReportResult {
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
 }
 
-async function loadQuotes(stockItems: StockItem[]): Promise<Record<string, StockQuote>> {
+export type QuoteMap = Record<string, StockQuote>;
+
+/** 一次向 Yahoo 查詢的代號數上限 */
+const QUOTE_BATCH_SIZE = 100;
+
+/**
+ * 每日排程用:先收集「所有使用者」持有的股票代號,去重後分批一次查好,讓每位使用者共用。
+ * 否則每個人持股組合不同、快取對不上,500 人就要打 500 次 Yahoo(慢且容易被限流)。
+ * 某批查詢失敗不中斷,缺的代號之後由個別使用者計算時補查。
+ */
+export async function prefetchAllQuotes(db: Db): Promise<QuoteMap> {
+  const rows = await db.select({ data: appState.data }).from(appState).where(eq(appState.id, 'stockItems'));
+  const symbols = new Set<string>();
+  for (const row of rows) {
+    const value = (row.data as { value?: unknown } | null)?.value;
+    if (!Array.isArray(value)) continue;
+    for (const item of value) {
+      const sym = (item as { symbol?: unknown } | null)?.symbol;
+      if (typeof sym === 'string' && isValidSymbol(sym)) symbols.add(sym);
+    }
+  }
+  const list = [...symbols].sort();
+  const result: QuoteMap = {};
+  for (let i = 0; i < list.length; i += QUOTE_BATCH_SIZE) {
+    try {
+      const { data } = await getQuotes(list.slice(i, i + QUOTE_BATCH_SIZE));
+      Object.assign(result, data);
+    } catch (e) {
+      console.error('[prefetchAllQuotes] batch failed:', e instanceof Error ? e.message : 'unknown');
+    }
+  }
+  return result;
+}
+
+/** 取這位使用者需要的報價:優先用預先批次查好的,缺的才另外查 */
+async function loadQuotes(stockItems: StockItem[], prefetched?: QuoteMap): Promise<QuoteMap> {
   const symbols = Array.from(new Set(stockItems.map(s => s.symbol)));
   if (symbols.length === 0) return {};
-  const { data } = await getQuotes(symbols);
-  return data;
+  const result: QuoteMap = {};
+  const missing: string[] = [];
+  for (const sym of symbols) {
+    if (prefetched?.[sym]) result[sym] = prefetched[sym];
+    else missing.push(sym);
+  }
+  if (missing.length > 0) {
+    const { data } = await getQuotes(missing);
+    Object.assign(result, data);
+  }
+  return result;
 }
 
 /**
@@ -116,10 +162,10 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
  * 使用者沒有任何資產資料時回傳 null(不建立空白快照)。
  */
 export async function computeUserSnapshot(
-  db: Db, userId: string, opts: { date: string; history: AssetSnapshot[] },
+  db: Db, userId: string, opts: { date: string; history: AssetSnapshot[]; quotes?: QuoteMap },
 ): Promise<AssetSnapshot | null> {
   const fin = await loadUserFinancialData(db, userId);
-  const stockQuotes = await loadQuotes(fin.stockItems);
+  const stockQuotes = await loadQuotes(fin.stockItems, opts.quotes);
   const pf = computePortfolio(fin, stockQuotes, opts.date.slice(0, 7));
   if (pf.totalAssets === 0 && pf.netWorth === 0) return null;
   return buildSnapshot({
@@ -146,9 +192,9 @@ export async function computeUserSnapshot(
   });
 }
 
-export async function computeUserReport(db: Db, userId: string): Promise<UserReportResult> {
+export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMap): Promise<UserReportResult> {
   const fin = await loadUserFinancialData(db, userId);
-  const stockQuotes = await loadQuotes(fin.stockItems);
+  const stockQuotes = await loadQuotes(fin.stockItems, quotes);
   const {
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,

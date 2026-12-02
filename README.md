@@ -59,11 +59,16 @@ npm run skills:link
    - Publishing status 由 **Testing** 改為 **In production**。Testing 模式最多 100 位測試使用者，而且 token 7 天就會失效。
    - 只使用 `openid`、`email`、`profile` 範圍，不需要 Google 審查。
 4. **法律文件**：`src/app/privacy` 和 `src/app/terms` 是草稿，正式公開前請律師審閱。
-5. **每日排程（Vercel Cron，設定在 `vercel.json`）**：需在 Vercel 環境變數設定 `CRON_SECRET`，否則排程端點會回 500。
-   - `/api/cron/daily-check`：每天 UTC 01:00（台灣 09:00）寄送資產報表與質押警示。
-   - `/api/cron/daily-snapshot`：每天 UTC 06:30（台灣 14:30，台股收盤後）替登入使用者自動記錄資產快照（含細項）；當天已有紀錄則略過。未登入的訪客資料只在瀏覽器中，無法由伺服器記錄。
+5. **Vercel 環境變數**：`.env.local` 不會隨部署上傳，以下變數都要在 Vercel 專案 → Settings → Environment Variables 另外設定（勾選 Production），設定後需重新部署才生效。完整清單見 `.env.example`。
+   - `DATABASE_URL`、`AUTH_SECRET`、`AUTH_GOOGLE_ID`、`AUTH_GOOGLE_SECRET`
+   - **寄信**：`EMAIL_SERVER_HOST`、`EMAIL_SERVER_PORT`、`EMAIL_SERVER_USER`、`EMAIL_SERVER_PASSWORD`、`EMAIL_FROM`。缺少時按「寄送報表」會出現「伺服器尚未設定 SMTP 郵件服務」，排程也寄不出報表與質押警示。
+   - **排程**：`CRON_SECRET`（自行產生的隨機字串）。缺少時排程端點回 500、不會執行。
+6. **每日排程（Vercel Cron，設定在 `vercel.json`）**：
+   - `/api/cron/daily-check`：每天 UTC 01:00（台灣 09:00）寄送資產報表與質押警示；UTC 04:00（台灣 12:00）補跑一次。
+   - `/api/cron/daily-snapshot`：每天 UTC 06:30（台灣 14:30，台股收盤後）替登入使用者自動記錄資產快照（含細項）；UTC 12:30（台灣 20:30）補跑一次。未登入的訪客資料只在瀏覽器中，無法由伺服器記錄。
+   - 每次執行會先批次查好所有人的股價，再同時處理 15 位使用者；超過 50 秒就停止接新的使用者並在回應的 `notProcessed` 回報人數，由補跑處理。兩個排程都可安全重複執行（快照當天已有就略過；報表與警示記錄了當天是否已寄送）。
    - Hobby 方案的排程只保證在指定的那個小時內觸發。
-6. **方案**：Vercel Hobby 方案禁止商業用途；如果要收費或放廣告，請升級 Pro。如果商業化，也要改用有授權的報價來源。
+7. **方案**：Vercel Hobby 方案禁止商業用途；如果要收費或放廣告，請升級 Pro。如果商業化，也要改用有授權的報價來源。
 
 ## 🗺️ 未來開發路線圖 (Roadmap)
 

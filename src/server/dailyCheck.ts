@@ -4,22 +4,30 @@ import { createEntityStore } from './entityStore';
 import { generateAssetReportHtml, buildPledgeAlertHtml } from '../lib/mail';
 import type { UserReportResult } from './reportEngine';
 import { forEachWithConcurrency } from '../lib/concurrency';
+import { CRON_CONCURRENCY, CRON_TIME_BUDGET_MS } from './cronConfig';
+import type { StockQuote } from '../types';
 
-/** 同時處理的使用者數(每位使用者要查 DB + 報價 + 寄信;序列處理在使用者變多時會超過 cron 的 60 秒上限) */
-const DAILY_CHECK_CONCURRENCY = 5;
+type QuoteMap = Record<string, StockQuote>;
 
 const appStateStore = createEntityStore(appState);
 
 export interface DailyCheckDeps {
   getDb: () => Db;
-  computeUserReport: (db: Db, userId: string) => Promise<UserReportResult>;
+  computeUserReport: (db: Db, userId: string, quotes?: QuoteMap) => Promise<UserReportResult>;
   sendEmail: (args: { to: string; subject: string; html: string }) => Promise<unknown>;
+  /** 預先批次查好所有人持股的報價(省略時由個別使用者各自查) */
+  prefetchQuotes?: (db: Db) => Promise<QuoteMap>;
+  /** 時間預算(毫秒);用完就不再開始處理新的使用者 */
+  timeBudgetMs?: number;
+  concurrency?: number;
 }
 
 export interface DailyCheckSummary {
   processed: number;
   reportsSent: number;
   alertsSent: number;
+  /** 時間預算用完、這次沒輪到的使用者數(會由補跑排程處理) */
+  notProcessed: number;
   failures: { userId: string; error: string }[];
 }
 
@@ -46,20 +54,33 @@ function isReportDue(
 }
 
 export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSummary> {
+  const startedAt = Date.now();
+  const budget = deps.timeBudgetMs ?? CRON_TIME_BUDGET_MS;
   const db = deps.getDb();
   const today = new Date();
   const todayStr = today.toISOString().split('T')[0];
 
   const allUsers = await db.select({ id: users.id, email: users.email }).from(users);
 
-  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, failures: [] };
+  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, notProcessed: 0, failures: [] };
+  if (allUsers.length === 0) return summary;
 
-  await forEachWithConcurrency(allUsers, DAILY_CHECK_CONCURRENCY, async (user) => {
+  let quotes: QuoteMap | undefined;
+  if (deps.prefetchQuotes) {
+    try {
+      quotes = await deps.prefetchQuotes(db);
+    } catch (e) {
+      // 批次查價失敗不中斷:改由個別使用者各自查
+      console.error('[daily-check] prefetch quotes failed:', e instanceof Error ? e.message : 'unknown');
+    }
+  }
+
+  const { notStarted } = await forEachWithConcurrency(allUsers, deps.concurrency ?? CRON_CONCURRENCY, async (user) => {
     summary.processed += 1;
     if (!user.email) return;
 
     try {
-      const result = await deps.computeUserReport(db, user.id);
+      const result = await deps.computeUserReport(db, user.id, quotes);
 
       if (isReportDue(result.reportSchedule, result.lastReportSent, today, todayStr)) {
         const html = generateAssetReportHtml(result.reportPayload);
@@ -96,7 +117,11 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
       console.error(`[daily-check] user ${user.id} failed`, error);
       summary.failures.push({ userId: user.id, error: error.message });
     }
-  });
+  }, { shouldStop: () => Date.now() - startedAt > budget });
 
+  summary.notProcessed = notStarted;
+  if (notStarted > 0) {
+    console.warn(`[daily-check] time budget exhausted, ${notStarted} users left for the catch-up run`);
+  }
   return summary;
 }

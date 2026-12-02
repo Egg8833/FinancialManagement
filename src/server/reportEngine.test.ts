@@ -15,7 +15,7 @@ import type { Db } from '../db/client';
 import { assets, liabilities, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
 import { getQuotes } from '../lib/quoteService';
-import { computeUserReport, computeUserSnapshot } from './reportEngine';
+import { computeUserReport, computeUserSnapshot, prefetchAllQuotes } from './reportEngine';
 
 const assetsStore = createEntityStore(assets);
 const liabilitiesStore = createEntityStore(liabilities);
@@ -149,5 +149,55 @@ describe('computeUserSnapshot', () => {
     expect(snap.detail?.st).toEqual([{ k: 's1', n: '0050', a: 100000 }]);
     expect(snap.detail?.ex).toEqual([{ k: 'e1', n: '房租', a: 20000 }]);
     expect(snap.detail?.inc).toBe(60000);
+  });
+});
+
+describe('prefetchAllQuotes', () => {
+  it('收集所有人的持股代號,去重、略過無效代號後一次查詢', async () => {
+    await createTestUser(db, 'u2');
+    await appStateStore.create(db, 'u1', 'stockItems', {
+      id: 'stockItems', value: [{ symbol: '0050.TW' }, { symbol: 'AAPL' }, { symbol: 'bad symbol!' }],
+    });
+    await appStateStore.create(db, 'u2', 'stockItems', { id: 'stockItems', value: [{ symbol: 'AAPL' }, { symbol: '2330.TW' }] });
+    await appStateStore.create(db, 'u2', 'loans', { id: 'loans', value: [{ symbol: 'NOT_A_STOCK' }] });
+    vi.mocked(getQuotes).mockImplementation(async (syms: string[]) =>
+      ({ data: Object.fromEntries(syms.map(s => [s, { price: 1, changePercent: 0, currency: 'TWD' }])), stale: false }));
+
+    const quotes = await prefetchAllQuotes(db);
+
+    expect(getQuotes).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getQuotes).mock.calls[0][0]).toEqual(['0050.TW', '2330.TW', 'AAPL']);
+    expect(Object.keys(quotes).sort()).toEqual(['0050.TW', '2330.TW', 'AAPL']);
+  });
+
+  it('超過 100 檔時分批查詢,某批失敗不影響其他批', async () => {
+    const value = Array.from({ length: 150 }, (_, i) => ({ symbol: `${String(1000 + i)}.TW` }));
+    await appStateStore.create(db, 'u1', 'stockItems', { id: 'stockItems', value });
+    let call = 0;
+    vi.mocked(getQuotes).mockImplementation(async (syms: string[]) => {
+      call++;
+      if (call === 1) throw new Error('rate limited');
+      return { data: Object.fromEntries(syms.map(s => [s, { price: 1, changePercent: 0, currency: 'TWD' }])), stale: false };
+    });
+
+    const quotes = await prefetchAllQuotes(db);
+
+    expect(getQuotes).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(getQuotes).mock.calls.map(c => c[0].length)).toEqual([100, 50]);
+    expect(Object.keys(quotes)).toHaveLength(50);
+  });
+
+  it('計算快照時已有預抓報價就不再個別查詢', async () => {
+    await assetsStore.create(db, 'u1', 'investment', {
+      id: 'investment', title: '投資', description: '', colorClass: '', bgClass: '', updatedAt: '', items: [],
+    });
+    await appStateStore.create(db, 'u1', 'stockItems', {
+      id: 'stockItems', value: [{ id: 's1', symbol: '0050.TW', shares: 10, avgCost: 100 }],
+    });
+    const snap = await computeUserSnapshot(db, 'u1', {
+      date: '2026-12-02', history: [], quotes: { '0050.TW': { price: 50, changePercent: 0, currency: 'TWD' } },
+    });
+    expect(getQuotes).not.toHaveBeenCalled();
+    expect(snap?.totalAssets).toBe(500);
   });
 });
