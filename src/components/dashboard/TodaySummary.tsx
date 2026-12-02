@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { TrendingUp, TrendingDown, LineChart, CalendarClock, Coins, Sparkles } from 'lucide-react';
+import { TrendingUp, TrendingDown, LineChart, CalendarClock, Coins, Sparkles, CalendarRange, ChevronRight } from 'lucide-react';
 import { useAssetContext } from '../../context/AssetContext';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
@@ -70,6 +70,9 @@ export function TodaySummary() {
   if (assetsLoading) return null;
 
   const payDays = pay ? daysBetween(today, pay.date) : null;
+  // 12 月看今年、1 月看去年的年度回顧
+  const month = Number(today.slice(5, 7));
+  const reviewYear = month === 12 ? Number(today.slice(0, 4)) : month === 1 ? Number(today.slice(0, 4)) - 1 : null;
   const divTotal = divs.reduce((s, d) => s + d.amountTWD, 0);
 
   return (
@@ -79,6 +82,17 @@ export function TodaySummary() {
         <h2 className="text-sm font-bold text-gray-700">今日變化</h2>
         <span className="text-xs text-gray-400">{shortDate(today)}</span>
       </div>
+      {reviewYear && (
+        <Link
+          href="/review"
+          className="keep-white mb-3 flex items-center gap-3 rounded-2xl px-4 py-3 text-white shadow-sm hover:brightness-110 transition"
+          style={{ background: 'linear-gradient(90deg, #4f46e5, #7c3aed)' }}
+        >
+          <CalendarRange className="w-5 h-5 shrink-0" />
+          <span className="text-sm font-semibold flex-1">{reviewYear} 年度回顧出爐了:淨資產成長、最賺的持股、全年股利一次看</span>
+          <ChevronRight className="w-4 h-4 shrink-0" />
+        </Link>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Tile
           href="#section-networth"
