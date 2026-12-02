@@ -21,3 +21,28 @@ jobs:
         run: npm run lint
       - name: Test
         run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: check
+    env:
+      # 訪客模式畫面測試:不連真的資料庫,只需讓 auth 能初始化
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AUTH_SECRET: ci-only-not-a-real-secret
+      AUTH_TRUST_HOST: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: E2E
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7

@@ -23,9 +23,10 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `npx next dev -p ${PORT}`,
+    // CI 跑正式建置版;本機沿用開發伺服器
+    command: process.env.CI ? `npm run build && npx next start -p ${PORT}` : `npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
-    timeout: 180_000,
+    reuseExistingServer: !process.env.CI,
+    timeout: 300_000,
   },
 });
