@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "./styles/dark-palette.css";
+
+/* 深色模式:html 加上 .dark(見 src/lib/theme.ts)。色票對應在 dark-palette.css,
+   元件不需加 dark: class;真的需要個別調整時仍可用 dark: 變體。 */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: 'Inter', 'Roboto', sans-serif;
@@ -45,4 +50,54 @@ body {
 
 .page-enter {
   animation: pageEnter 0.22s ease-out both;
+}
+
+/* ── 深色模式補丁 ─────────────────────────────────────────────
+   --color-white 在深色模式代表「卡片底色」,但按鈕上的白字仍要是白色 */
+html.dark .text-white,
+html.dark .hover\:text-white:hover,
+html.dark .group:hover .group-hover\:text-white {
+  color: #fff;
+}
+
+html.dark ::placeholder {
+  color: var(--color-gray-400);
+}
+
+/* Recharts:圖表元件以 hex 寫死淺色格線/提示框,在深色模式統一改色 */
+html.dark .recharts-cartesian-grid line,
+html.dark .recharts-cartesian-axis-line,
+html.dark .recharts-cartesian-axis-tick-line {
+  stroke: var(--color-gray-200);
+}
+html.dark .recharts-cartesian-axis-tick-value,
+html.dark .recharts-cartesian-axis-tick-value tspan,
+html.dark .recharts-label,
+html.dark .recharts-legend-item-text {
+  fill: var(--color-gray-500);
+}
+html.dark .recharts-default-tooltip {
+  background-color: var(--color-white) !important;
+  border-color: var(--color-gray-200) !important;
+  color: var(--color-gray-800);
+}
+html.dark .recharts-tooltip-cursor {
+  fill: var(--color-gray-100);
+}
+html.dark .recharts-sector,
+html.dark .recharts-pie-sector path {
+  stroke: var(--color-white);
+}
+
+/* 切換主題時避免整頁轉場閃爍 */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/* 列印(年度回顧匯出 PDF):一律淺色、隱藏導覽 */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
 }

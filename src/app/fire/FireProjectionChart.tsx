@@ -66,7 +66,7 @@ export function FireProjectionChart({ result, yearsToNeutralFire, extraMonthly, 
         <h2 className="font-bold text-gray-900 mb-4">資產複利成長曲線</h2>
         <ResponsiveContainer width="100%" height={320}>
           <LineChart data={result.projectionData} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-100, #f1f5f9)" />
             <XAxis dataKey="year" tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={v => String(v)} />
             <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={v => formatTWD(v as number)} width={60} />
             <Tooltip

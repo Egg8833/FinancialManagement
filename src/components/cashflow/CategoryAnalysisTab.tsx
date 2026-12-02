@@ -127,7 +127,7 @@ export function CategoryAnalysisTab({
               <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 text-center">近 12 個月趨勢</p>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={categoryMonthData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }} barCategoryGap="30%">
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-gray-100, #f1f5f9)" />
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} interval="preserveStartEnd" />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => showValues ? `${(v / 1000).toFixed(0)}K` : ''} width={35} />
                   <Tooltip

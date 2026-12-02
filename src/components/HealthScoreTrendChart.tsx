@@ -10,7 +10,7 @@ export function HealthScoreTrendChart({ data }: { data: { date: string; score: n
   return (
     <ResponsiveContainer width="100%" height={180}>
       <LineChart data={scoreTrend} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-100, #f1f5f9)" />
         <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94a3b8' }} />
         <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#94a3b8' }} />
         <Tooltip

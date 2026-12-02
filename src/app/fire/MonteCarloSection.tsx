@@ -46,7 +46,7 @@ export function MonteCarloSection({ mcResult }: MonteCarloSectionProps) {
         <p className="text-xs text-gray-400 mb-4">灰色區域為 10–90 百分位，深色為 25–75 百分位，線條為中位數（第50百分位）</p>
         <ResponsiveContainer width="100%" height={300}>
           <AreaChart data={mcResult.byYear} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-100, #f1f5f9)" />
             <XAxis dataKey="year" tick={{ fontSize: 10, fill: '#94a3b8' }} />
             <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => formatTWD(Number(v))} width={65} />
             <Tooltip
@@ -59,10 +59,10 @@ export function MonteCarloSection({ mcResult }: MonteCarloSectionProps) {
               contentStyle={{ borderRadius: 10, fontSize: 11, border: '1px solid #e2e8f0' }}
             />
             <ReferenceLine y={mcResult.fireNumber} stroke="#ef4444" strokeDasharray="6 3" label={{ value: 'FIRE', position: 'insideTopRight', fontSize: 10, fill: '#ef4444' }} />
-            <Area type="monotone" dataKey="p90" stroke="none" fill="#e0e7ff" fillOpacity={0.5} />
-            <Area type="monotone" dataKey="p75" stroke="none" fill="#c7d2fe" fillOpacity={0.6} />
-            <Area type="monotone" dataKey="p25" stroke="none" fill="#c7d2fe" fillOpacity={0} />
-            <Area type="monotone" dataKey="p10" stroke="none" fill="#e0e7ff" fillOpacity={0} />
+            <Area type="monotone" dataKey="p90" stroke="none" fill="var(--color-indigo-100, #e0e7ff)" fillOpacity={0.5} />
+            <Area type="monotone" dataKey="p75" stroke="none" fill="var(--color-indigo-200, #c7d2fe)" fillOpacity={0.6} />
+            <Area type="monotone" dataKey="p25" stroke="none" fill="var(--color-indigo-200, #c7d2fe)" fillOpacity={0} />
+            <Area type="monotone" dataKey="p10" stroke="none" fill="var(--color-indigo-100, #e0e7ff)" fillOpacity={0} />
             <Line type="monotone" dataKey="p50" stroke="#6366f1" strokeWidth={2.5} dot={false} />
           </AreaChart>
         </ResponsiveContainer>
@@ -74,13 +74,13 @@ export function MonteCarloSection({ mcResult }: MonteCarloSectionProps) {
         <p className="text-xs text-gray-400 mb-4">在各年份前達成 FIRE 的模擬次數比例（500 次模擬）</p>
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart data={mcResult.byYear} margin={{ top: 5, right: 20, left: 10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-100, #f1f5f9)" />
             <XAxis dataKey="year" tick={{ fontSize: 10, fill: '#94a3b8' }} />
             <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => `${v}%`} width={40} />
             <Tooltip formatter={(v: unknown) => [`${(v as number).toFixed(1)}%`, '達成機率']} labelFormatter={l => `${l} 年`} contentStyle={{ borderRadius: 10, fontSize: 11 }} />
             <ReferenceLine y={50} stroke="#6366f1" strokeDasharray="4 2" label={{ value: '50%', position: 'insideTopRight', fontSize: 9, fill: '#6366f1' }} />
             <ReferenceLine y={80} stroke="#10b981" strokeDasharray="4 2" label={{ value: '80%', position: 'insideTopRight', fontSize: 9, fill: '#10b981' }} />
-            <Area type="monotone" dataKey="successRate" stroke="#6366f1" strokeWidth={2} fill="#e0e7ff" fillOpacity={0.6} dot={false} />
+            <Area type="monotone" dataKey="successRate" stroke="#6366f1" strokeWidth={2} fill="var(--color-indigo-100, #e0e7ff)" fillOpacity={0.6} dot={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

@@ -16,7 +16,7 @@ const tabs = [
 export default function BottomTabBar() {
   const pathname = usePathname()
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 flex md:hidden safe-area-inset-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 flex md:hidden safe-area-inset-bottom no-print">
       {tabs.map(({ href, icon: Icon, label }) => {
         const isActive = pathname === href || (href !== '/' && pathname.startsWith(href))
         return (

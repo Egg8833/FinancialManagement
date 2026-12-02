@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
-import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Bell, Cloud, GraduationCap, RotateCcw } from 'lucide-react';
+import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Bell, Cloud, GraduationCap, RotateCcw, Palette } from 'lucide-react';
+import { ThemeSegmented } from '../../components/ThemeToggle';
 import { useAssetContext } from '../../context/AssetContext';
 import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useLoanContext } from '../../context/LoanContext';
@@ -317,6 +318,20 @@ export default function SettingsPage() {
               onChange={handleImport}
               className="hidden"
             />
+          </div>
+        </div>
+
+        {/* Appearance Card */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <Palette className="w-5 h-5 text-indigo-600" />
+              <h3 className="text-base font-bold text-gray-900">外觀</h3>
+            </div>
+            <p className="text-sm text-gray-500 mt-1">深色模式適合晚上查看。此設定只套用在這台裝置。</p>
+          </div>
+          <div className="p-6">
+            <ThemeSegmented />
           </div>
         </div>
 

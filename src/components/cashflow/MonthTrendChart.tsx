@@ -28,7 +28,7 @@ export function MonthTrendChart({ data, showValues, formatCurrency }: Props) {
       <p className="text-xs text-gray-400 mb-5">每月固定收支 + 年度一次性項目（獎金、股利、臨時支出）</p>
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={data} margin={{ top: 5, right: 5, left: 0, bottom: 0 }} barCategoryGap="30%">
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-gray-100, #f1f5f9)" />
           <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94a3b8' }} />
           <YAxis
             axisLine={false} tickLine={false}
@@ -41,7 +41,7 @@ export function MonthTrendChart({ data, showValues, formatCurrency }: Props) {
             contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }}
           />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-          <ReferenceLine y={0} stroke="#e2e8f0" />
+          <ReferenceLine y={0} stroke="var(--color-gray-200, #e2e8f0)" />
           <Bar dataKey="income"  name="收入"   fill="#10b981" radius={[3, 3, 0, 0]} />
           <Bar dataKey="expense" name="支出"   fill="#f43f5e" radius={[3, 3, 0, 0]} />
           <Bar dataKey="net"     name="淨盈餘" fill="#6366f1" radius={[3, 3, 0, 0]} />

@@ -196,7 +196,7 @@ export function CompareView() {
         <p className="text-xs text-gray-400 mb-4">情境 A（靛藍）vs 情境 B（琥珀），各自以中性報酬率假設計算</p>
         <ResponsiveContainer width="100%" height={320}>
           <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-100, #f1f5f9)" />
             <XAxis dataKey="year" tick={{ fontSize: 11, fill: '#94a3b8' }} />
             <YAxis
               tick={{ fontSize: 11, fill: '#94a3b8' }}
