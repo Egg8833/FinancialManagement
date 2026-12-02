@@ -193,8 +193,8 @@ export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: Stoc
                 width={55}
               />
               <Tooltip
-                formatter={(v: number) => [`NT$${Math.round(v).toLocaleString()}`, '投資組合市值']}
-                labelFormatter={(label: string) => label}
+                formatter={(v) => [`NT${Math.round(Number(v)).toLocaleString()}`, '投資組合市值']}
+                labelFormatter={(label) => String(label)}
                 contentStyle={{
                   borderRadius: '8px',
                   border: '1px solid #e5e7eb',

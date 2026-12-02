@@ -66,8 +66,8 @@ export function AssetAllocationChart({ combinedAssets, totalAssets, showValues }
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => [
-                    `NT$ ${Math.round(value).toLocaleString('en-US')}`,
+                  formatter={(value) => [
+                    `NT$ ${Math.round(Number(value)).toLocaleString('en-US')}`,
                     '',
                   ]}
                   contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}

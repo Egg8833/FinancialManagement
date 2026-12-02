@@ -37,7 +37,7 @@ export function MonthTrendChart({ data, showValues, formatCurrency }: Props) {
             width={38}
           />
           <Tooltip
-            formatter={(v: number, name: string) => [formatCurrency(v), name]}
+            formatter={(v, name) => [formatCurrency(Number(v)), String(name)]}
             contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }}
           />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />

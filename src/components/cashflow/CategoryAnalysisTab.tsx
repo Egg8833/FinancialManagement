@@ -107,7 +107,7 @@ export function CategoryAnalysisTab({
                     })}
                   </Pie>
                   <Tooltip
-                    formatter={(v: number, name: string) => [showValues ? `NT$${v.toLocaleString()}` : '****', name]}
+                    formatter={(v, name) => [showValues ? `NT$${Number(v).toLocaleString()}` : '****', String(name)]}
                     contentStyle={{ borderRadius: 8, fontSize: 11 }}
                   />
                   <Legend
@@ -130,7 +130,7 @@ export function CategoryAnalysisTab({
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} interval="preserveStartEnd" />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => showValues ? `${(v / 1000).toFixed(0)}K` : ''} width={35} />
                   <Tooltip
-                    formatter={(v: number, name: string) => [showValues ? `NT$${v.toLocaleString()}` : '****', name]}
+                    formatter={(v, name) => [showValues ? `NT$${Number(v).toLocaleString()}` : '****', String(name)]}
                     contentStyle={{ borderRadius: 8, fontSize: 11 }}
                   />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />

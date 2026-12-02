@@ -48,9 +48,10 @@ export function MonteCarloSection({ mcResult }: MonteCarloSectionProps) {
           <AreaChart data={mcResult.byYear} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
             <XAxis dataKey="year" tick={{ fontSize: 10, fill: '#94a3b8' }} />
-            <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => formatTWD(v as number)} width={65} />
+            <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => formatTWD(Number(v))} width={65} />
             <Tooltip
-              formatter={(v: unknown, name: string) => {
+              formatter={(v, rawName) => {
+                const name = String(rawName);
                 const labels: Record<string, string> = { p90: '90%', p75: '75%', p50: '中位數', p25: '25%', p10: '10%' };
                 return [formatTWD(v as number), labels[name] ?? name];
               }}

@@ -202,8 +202,8 @@ export function CompareView() {
               width={60}
             />
             <Tooltip
-              formatter={(value: unknown, name: string) => [
-                formatAmount(value as number),
+              formatter={(value, name) => [
+                formatAmount(Number(value)),
                 name === 'neutralA' ? '情境 A' : '情境 B',
               ]}
               labelFormatter={label => `${label} 年`}
