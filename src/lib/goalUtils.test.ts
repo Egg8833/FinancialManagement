@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveCurrentAmount, getLinkedItemIds } from './goalUtils';
+import { resolveCurrentAmount, getLinkedItemIds, getLinkedStockIds } from './goalUtils';
 import type { FinancialGoal } from '../types';
 import type { AssetCategory } from '../types';
 
@@ -68,5 +68,24 @@ describe('getLinkedItemIds', () => {
   it('returns empty set when no goals have links', () => {
     const goals = [mkGoal({ id: 'g1' })];
     expect(getLinkedItemIds(goals)).toEqual(new Set());
+  });
+});
+
+describe('連結持股', () => {
+  it('持股市值與資產金額加總', () => {
+    const goal = mkGoal({ linkedAssetItemIds: ['a1'], linkedStockIds: ['s1', 's2'] });
+    expect(resolveCurrentAmount(goal, mkAssets(), { s1: 1000, s2: 500 })).toBe(301500);
+  });
+  it('只連結持股時忽略手動金額', () => {
+    const goal = mkGoal({ currentAmount: 99, linkedStockIds: ['s1'] });
+    expect(resolveCurrentAmount(goal, mkAssets(), { s1: 1000 })).toBe(1000);
+  });
+  it('持股已賣出(找不到市值)時以 0 計', () => {
+    const goal = mkGoal({ linkedStockIds: ['gone'] });
+    expect(resolveCurrentAmount(goal, mkAssets(), {})).toBe(0);
+  });
+  it('getLinkedStockIds 排除自己', () => {
+    const goals = [mkGoal({ id: 'g1', linkedStockIds: ['s1'] }), mkGoal({ id: 'g2', linkedStockIds: ['s2'] })];
+    expect(getLinkedStockIds(goals, 'g1')).toEqual(new Set(['s2']));
   });
 });

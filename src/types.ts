@@ -98,6 +98,8 @@ export type FinancialGoal = {
   color: string;
   icon: 'home' | 'car' | 'travel' | 'emergency' | 'retirement' | 'education' | 'other';
   linkedAssetItemIds?: string[];
+  /** 連結的股票持股(StockItem.id):以即時市值計入進度,股利再投入加碼後也會自動反映 */
+  linkedStockIds?: string[];
 };
 
 export type StockSector =

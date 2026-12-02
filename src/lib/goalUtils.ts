@@ -1,13 +1,27 @@
-import type { FinancialGoal } from '../types';
-import type { AssetCategory } from '../types';
+import type { FinancialGoal, AssetCategory } from '../types';
 
-export function resolveCurrentAmount(goal: FinancialGoal, assets: AssetCategory[]): number {
-  if (!goal.linkedAssetItemIds?.length) return goal.currentAmount;
+/** 目標是否有連結任何資產或持股(有連結時「目前已存」改為自動計算) */
+export function hasLinks(goal: Pick<FinancialGoal, 'linkedAssetItemIds' | 'linkedStockIds'>): boolean {
+  return !!(goal.linkedAssetItemIds?.length || goal.linkedStockIds?.length);
+}
+
+/**
+ * 目標目前金額:有連結時 = 連結資產金額 + 連結持股市值(TWD);否則為手動填的 currentAmount。
+ * stockValues 為 StockItem.id → 市值(TWD)。
+ */
+export function resolveCurrentAmount(
+  goal: Pick<FinancialGoal, 'currentAmount' | 'linkedAssetItemIds' | 'linkedStockIds'>,
+  assets: AssetCategory[],
+  stockValues: Record<string, number> = {},
+): number {
+  if (!hasLinks(goal)) return goal.currentAmount;
   const allItems = assets.flatMap(cat => cat.items);
-  return goal.linkedAssetItemIds.reduce((sum, id) => {
+  const assetSum = (goal.linkedAssetItemIds ?? []).reduce((sum, id) => {
     const item = allItems.find(i => i.id === id);
     return sum + (item?.amount ?? 0);
   }, 0);
+  const stockSum = (goal.linkedStockIds ?? []).reduce((sum, id) => sum + (stockValues[id] ?? 0), 0);
+  return assetSum + stockSum;
 }
 
 export function getLinkedItemIds(goals: FinancialGoal[], excludeGoalId?: string): Set<string> {
@@ -15,5 +29,14 @@ export function getLinkedItemIds(goals: FinancialGoal[], excludeGoalId?: string)
     goals
       .filter(g => g.id !== excludeGoalId)
       .flatMap(g => g.linkedAssetItemIds ?? [])
+  );
+}
+
+/** 已被其他目標連結的持股(一檔持股只計入一個目標,避免重複計算) */
+export function getLinkedStockIds(goals: FinancialGoal[], excludeGoalId?: string): Set<string> {
+  return new Set(
+    goals
+      .filter(g => g.id !== excludeGoalId)
+      .flatMap(g => g.linkedStockIds ?? [])
   );
 }
