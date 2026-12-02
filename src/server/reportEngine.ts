@@ -8,6 +8,7 @@ import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type
 import { monthKey } from '../lib/utils';
 import { checkPriceAlert, toTWDRate } from '../lib/stockCalc';
 import type { ReportPayload } from '../lib/mail';
+import { parseFinancialState } from './appStateParse';
 import type {
   AssetCategory, LiabilityItem, StockItem, StakingItem, LoanItem,
   CashflowTemplate, MonthRecord, StockQuote,
@@ -51,15 +52,8 @@ async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinanc
   return {
     assets: assetRows.map(r => r.data as AssetCategory),
     liabilities: liabilityRows.map(r => r.data as LiabilityItem),
-    stockItems: (state.stockItems as StockItem[]) ?? [],
-    stakingItems: (state.stakingItems as StakingItem[]) ?? [],
-    loans: (state.loans as LoanItem[]) ?? [],
-    cashflowTemplate: (state.cashflowTemplate as CashflowTemplate) ?? { income: [], expense: [] },
-    monthlyRecords: (state.monthlyRecords as Record<string, MonthRecord>) ?? {},
-    usdToTwd: (state.usdToTwd as number) ?? 32,
-    reportSchedule: (state.reportSchedule as 'none' | 'weekly' | 'monthly') ?? 'none',
-    lastReportSent: (state.lastReportSent as string) ?? '',
-    pledgeAlertLastSent: (state.pledgeAlertLastSent as Record<'warning' | 'danger', string>) ?? { warning: '', danger: '' },
+    // app_state 為任意 JSON(可能是舊格式或損壞資料),逐欄寬鬆驗證後再計算
+    ...parseFinancialState(state),
   };
 }
 
