@@ -25,6 +25,7 @@ import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { formatCurrency as _fmt } from '../lib/utils';
 import { CashflowSummaryBar } from '../components/dashboard/CashflowSummaryBar';
+import { TodaySummary } from '../components/dashboard/TodaySummary';
 import { SnapshotTable } from '../components/dashboard/SnapshotTable';
 import Link from 'next/link';
 import { GettingStartedGuide } from '../components/dashboard/GettingStartedGuide';
@@ -241,6 +242,8 @@ export default function DashboardPage() {
           ))}
         </div>
       )}
+
+      <TodaySummary />
 
       <div className="mb-6 flex flex-wrap gap-4">
         <CashflowSummaryBar
