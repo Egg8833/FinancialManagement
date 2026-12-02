@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
   CalendarRange, Download, FileText, TrendingUp, TrendingDown, PiggyBank, Coins, Receipt,
   Trophy, ThumbsDown, Target, HeartPulse, Sparkles, ChevronLeft, ChevronRight,
+  Scale,
 } from 'lucide-react';
 import { useAssetContext } from '../../context/AssetContext';
 import { usePortfolioSummary, useGoals } from '../../context/AppContext';
@@ -24,6 +25,8 @@ import {
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { downloadShareImage, type ShareImageInput } from '../../components/review/shareImage';
 import { StatCard, Section } from '../../components/review/ReviewParts';
+import { useIncomeEntries } from '../../hooks/useIncomeEntries';
+import { annualDebtCost } from '../../lib/annualDebtCost';
 
 const ReviewNetWorthChart = dynamic(
   () => import('../../components/review/ReviewNetWorthChart').then(m => ({ default: m.ReviewNetWorthChart })),
@@ -52,8 +55,9 @@ export default function AnnualReviewPage() {
   const { netWorth, assetsLoading } = usePortfolioSummary();
   const { goals } = useGoals();
   const { stockItems, stockQuotes, dividendRecords, soldStocks } = useStockContext();
-  const { stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
+  const { stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments, allStakingItems, allLoans } = useLoanContext();
   const { monthlyRecords, cashflowTemplate, annualEntries } = useCashFlowContext();
+  const incomeEntries = useIncomeEntries();
   const { toast } = useToast();
 
   const today = localDateStr();
@@ -78,11 +82,19 @@ export default function AnnualReviewPage() {
     [snapshots, year, netWorth, today],
   );
   const cf = useMemo(() => cashflowForYear({
-    year, today, monthlyRecords, template: cashflowTemplate, annualEntries,
+    year, today, monthlyRecords, template: cashflowTemplate, annualEntries: incomeEntries,
     stakingEarnIncome, stakingBorrowCost: stakingBorrowInterest, totalLoanPayments: totalLoanMonthlyPayments,
-  }), [year, today, monthlyRecords, cashflowTemplate, annualEntries, stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments]);
+  }), [year, today, monthlyRecords, cashflowTemplate, incomeEntries, stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments]);
   const div = useMemo(() => dividendsForYear(dividendRecords, year, usdToTwd), [dividendRecords, year, usdToTwd]);
   const realized = useMemo(() => realizedForYear(soldStocks, year, usdToTwd), [soldStocks, year, usdToTwd]);
+  // 借款利息:今年用「截至今天」,與已除息的股利同一基準;往年用全年
+  const interest = useMemo(() => {
+    const c = annualDebtCost(allStakingItems, allLoans, year, today);
+    const isNow = year === Number(today.slice(0, 4));
+    const pledge = isNow ? c.pledgeInterestToDate : c.pledgeInterest;
+    const loan = isNow ? c.loanInterestToDate : c.loanInterest;
+    return { pledge, loan, total: pledge + loan, any: c.pledge.length + c.loans.length > 0 };
+  }, [allStakingItems, allLoans, year, today]);
 
   // 持股年度表現:抓年初(與過去年度的年底)收盤價
   const [prices, setPrices] = useState<{ year: number; start: Record<string, number>; end?: Record<string, number> } | null>(null);
@@ -373,6 +385,23 @@ export default function AnnualReviewPage() {
                   ))}
                 </ul>
               ) : <p className="text-sm text-gray-400">今年還沒有股利紀錄</p>}
+            </Section>
+
+            <Section title="股利 vs 借款利息" icon={<Scale className="w-4 h-4 text-indigo-500" />}>
+              {interest.any || div.total > 0 ? (
+                <div className="space-y-2 text-sm tabular-nums">
+                  <div className="flex justify-between"><span className="text-gray-600">股利收入</span><span className="font-semibold text-emerald-600">{fmt(div.total)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">質押利息</span><span className="font-semibold text-rose-600">−{fmt(interest.pledge)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">信貸利息</span><span className="font-semibold text-rose-600">−{fmt(interest.loan)}</span></div>
+                  <div className="flex justify-between border-t border-gray-100 pt-2">
+                    <span className="font-bold text-gray-900">股利扣除利息</span>
+                    <span className={`font-bold ${div.total - interest.total >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{signed(div.total - interest.total)}</span>
+                  </div>
+                  <p className="text-[11px] text-gray-400">
+                    {year === thisYear ? '利息算到今天,' : ''}不含本金。股利大於利息,代表借錢投資的現金流打平還有剩。
+                  </p>
+                </div>
+              ) : <p className="text-sm text-gray-400">今年沒有股利與借款紀錄</p>}
             </Section>
 
             <Section title="支出最多的類別" icon={<Receipt className="w-4 h-4 text-sky-500" />}>

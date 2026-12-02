@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Plus, X, Trash2, RotateCcw, Pencil } from 'lucide-react';
 import type { AnnualEntry } from '../../types';
+import { isAutoEntry } from '../../lib/dividendIncome';
 
 interface CellModalProps {
   year: number; month: number; label: string;
@@ -52,12 +53,17 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
               <span className="text-sm font-bold text-gray-900 shrink-0">
                 {e.amount.toLocaleString('en-US')}
               </span>
-              <button
-                onClick={() => onDelete(e.id)}
-                className="p-0.5 text-gray-300 hover:text-rose-500 transition-colors shrink-0"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              {isAutoEntry(e) ? (
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-600 shrink-0" title="依股票頁的股利紀錄自動計入">自動</span>
+              ) : (
+                <button
+                  onClick={() => onDelete(e.id)}
+                  className="p-0.5 text-gray-300 hover:text-rose-500 transition-colors shrink-0"
+                  aria-label="刪除"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           ))}
         </div>

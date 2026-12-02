@@ -7,6 +7,7 @@ import { useSettingsContext } from '../context/SettingsContext';
 import type { AnnualEntryCategory } from '../types';
 import { useStickyState } from '../hooks/useStickyState';
 import { CellModal, EditableFixedCell, ClickableCell } from './annual/AnnualCells';
+import { useIncomeEntries } from '../hooks/useIncomeEntries';
 
 type MonthlyOverrides = Record<string, { fixedIncome?: number; fixedExpense?: number }>;
 
@@ -24,7 +25,7 @@ const ONE_TIME_INCOME_CATS: { key: AnnualEntryCategory; label: string; color: st
 
 export function AnnualTracker() {
   const { showValues } = useSettingsContext();
-  const { annualEntries, setAnnualEntries, cashflowTemplate } = useCashFlowContext();
+  const { setAnnualEntries, cashflowTemplate } = useCashFlowContext();
 
   const [monthlyOverrides, setMonthlyOverrides] = useStickyState<MonthlyOverrides>({}, 'app-monthly-overrides-v1');
 
@@ -59,7 +60,9 @@ export function AnnualTracker() {
   };
 
   // one-time entries
-  const yearEntries = useMemo(() => annualEntries.filter(e => e.year === year), [annualEntries, year]);
+  // 含股票頁自動算出的股利收入
+  const incomeEntries = useIncomeEntries();
+  const yearEntries = useMemo(() => incomeEntries.filter(e => e.year === year), [incomeEntries, year]);
   const getEntries = (m: number, cat: AnnualEntryCategory) => yearEntries.filter(e => e.month === m && e.category === cat);
   const getTotal   = (m: number, cat: AnnualEntryCategory) => getEntries(m, cat).reduce((s, e) => s + e.amount, 0);
 

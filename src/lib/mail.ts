@@ -3,6 +3,7 @@ import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf } from './pledgeCa
 import { INVESTMENT_DISCLAIMER, QUOTE_SOURCE_NOTICE } from './siteInfo';
 import { dateStrInTimeZone } from './dateUtils';
 import type { DividendOutlook, DividendOutlookItem } from './dividendOutlook';
+import type { PriceAlertHit } from './priceAlertNotify';
 
 let _transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
@@ -564,6 +565,55 @@ export function buildDividendReminderHtml(items: DividendOutlookItem[]): string 
   <div style="padding:16px 28px;border-top:1px solid #e5e7eb;">
     <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由資產羅盤自動產生 · 可在「設定」關閉除息提醒</p>
     <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">除息資料取自證交所／櫃買中心／Yahoo Finance，「預估」為依去年同期推算，實際以公司公告為準。</p>
+  </div>
+</div>
+</body>
+</html>`;
+}
+
+/** 到價提醒信 */
+export function priceAlertSubject(hits: PriceAlertHit[]): string {
+  const first = hits[0];
+  const name = first.name ?? first.symbol;
+  const what = first.hit === 'above' ? '達到目標價' : '跌破停損價';
+  return hits.length === 1 ? `[到價提醒] ${name} ${what} ${first.target}` : `[到價提醒] ${name} 等 ${hits.length} 檔觸發`;
+}
+
+export function buildPriceAlertHtml(hits: PriceAlertHit[]): string {
+  const dateStr = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const price = (n: number, c: string) => `${c === 'USD' ? '$' : 'NT$'}${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  const rows = hits.map(h => `
+    <tr>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${esc(h.name ?? h.symbol)} <span style="color:#9ca3af;">${esc(h.symbol)}</span></td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;font-weight:700;color:${h.hit === 'above' ? '#dc2626' : '#059669'};">${h.hit === 'above' ? '達到目標價' : '跌破停損價'}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;">${price(h.target, h.currency)}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;">${price(h.price, h.currency)}</td>
+    </tr>`).join('');
+  return `<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;">
+<div style="max-width:600px;margin:20px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+  <div style="background:#fffbeb;border-bottom:3px solid #fde68a;padding:24px 28px;">
+    <div style="font-size:20px;font-weight:700;color:#b45309;">🔔 到價提醒</div>
+    <p style="margin:6px 0 0;font-size:13px;color:#6b7280;">${dateStr}</p>
+  </div>
+  <div style="padding:24px 28px;">
+    <p style="font-size:14px;color:#374151;margin:0 0 16px;">以下持股觸及您設定的目標價或停損價：</p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr style="background:#f9fafb;">
+        <th style="padding:8px 6px;text-align:left;color:#6b7280;font-weight:600;">標的</th>
+        <th style="padding:8px 6px;text-align:left;color:#6b7280;font-weight:600;">狀態</th>
+        <th style="padding:8px 6px;text-align:right;color:#6b7280;font-weight:600;">設定價</th>
+        <th style="padding:8px 6px;text-align:right;color:#6b7280;font-weight:600;">目前價</th>
+      </tr>
+      ${rows}
+    </table>
+    <p style="font-size:12px;color:#6b7280;margin:16px 0 0;">同一個價位只會通知一次；價格回到區間外後再次觸發會重新通知。</p>
+  </div>
+  <div style="padding:16px 28px;border-top:1px solid #e5e7eb;">
+    <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由資產羅盤自動產生 · 可在「設定」關閉到價提醒</p>
+    <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">每日排程檢查一次，價格可能延遲，請以券商報價為準。${esc(QUOTE_SOURCE_NOTICE)}</p>
   </div>
 </div>
 </body>

@@ -16,6 +16,8 @@ describe('parseFinancialState', () => {
       dividendRecords: [],
       dividendReminder: false,
       dividendReminderSent: [],
+      priceAlertEmail: false,
+      priceAlertSent: [],
     });
   });
 

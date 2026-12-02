@@ -38,6 +38,8 @@ interface UserFinancialData {
   dividendRecords: DividendRecord[];
   dividendReminder: boolean;
   dividendReminderSent: string[];
+  priceAlertEmail: boolean;
+  priceAlertSent: string[];
 }
 
 async function loadAppState(db: Db, userId: string): Promise<Record<string, unknown>> {
@@ -80,6 +82,8 @@ export interface UserReportResult {
   dividendInput: Omit<DividendOutlookInput, 'data' | 'today' | 'upcomingDays'>;
   dividendReminder: boolean;
   dividendReminderSent: string[];
+  priceAlertEmail: boolean;
+  priceAlertSent: string[];
 }
 
 export type QuoteMap = Record<string, StockQuote>;
@@ -274,5 +278,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
     },
     dividendReminder: fin.dividendReminder,
     dividendReminderSent: fin.dividendReminderSent,
+    priceAlertEmail: fin.priceAlertEmail,
+    priceAlertSent: fin.priceAlertSent,
   };
 }

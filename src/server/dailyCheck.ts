@@ -3,8 +3,9 @@ import { users, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
 import {
   generateAssetReportHtml, buildPledgeAlertHtml, reportSubject,
-  buildDividendReminderHtml, dividendReminderSubject,
+  buildDividendReminderHtml, dividendReminderSubject, buildPriceAlertHtml, priceAlertSubject,
 } from '../lib/mail';
+import { planPriceAlerts, priceAlertHits } from '../lib/priceAlertNotify';
 import { dueReminders, markReminded } from '../lib/dividendOutlook';
 import { computeDividendOutlook, type GetUpcomingDividendData } from './reportDividends';
 import type { UserReportResult } from './reportEngine';
@@ -34,6 +35,7 @@ export interface DailyCheckSummary {
   reportsSent: number;
   alertsSent: number;
   dividendRemindersSent: number;
+  priceAlertsSent: number;
   /** 時間預算用完、這次沒輪到的使用者數(會由補跑排程處理) */
   notProcessed: number;
   failures: { userId: string; error: string }[];
@@ -70,7 +72,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
 
   const allUsers = await db.select({ id: users.id, email: users.email }).from(users);
 
-  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, notProcessed: 0, failures: [] };
+  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] };
   if (allUsers.length === 0) return summary;
 
   let quotes: QuoteMap | undefined;
@@ -132,6 +134,18 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
           await deps.sendEmail({ to: user.email, subject: dividendReminderSubject(due), html: buildDividendReminderHtml(due) });
           await setAppStateValue(db, user.id, 'dividendReminderSent', markReminded(result.dividendReminderSent, due, todayStr));
           summary.dividendRemindersSent += 1;
+        }
+      }
+
+      if (result.priceAlertEmail) {
+        const { due, nextSent } = planPriceAlerts(priceAlertHits(result.reportPayload.stockItems), result.priceAlertSent);
+        if (due.length > 0) {
+          await deps.sendEmail({ to: user.email, subject: priceAlertSubject(due), html: buildPriceAlertHtml(due) });
+          summary.priceAlertsSent += 1;
+        }
+        // 紀錄只保留仍觸發中的(離開後再觸發會重新通知);有變動才寫回
+        if (nextSent.join('|') !== result.priceAlertSent.join('|')) {
+          await setAppStateValue(db, user.id, 'priceAlertSent', nextSent);
         }
       }
     } catch (e: unknown) {
