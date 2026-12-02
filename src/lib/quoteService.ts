@@ -1,8 +1,7 @@
-import YahooFinance from 'yahoo-finance2';
+import { yf } from '../server/yahoo';
 import { getStockNameMap } from './twse-names';
 import { createTtlCache } from './ttlCache';
 
-const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 export type QuoteResult = Record<string, { price: number; changePercent: number; currency: string; shortName?: string }>;
 

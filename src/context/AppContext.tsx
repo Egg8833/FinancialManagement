@@ -23,6 +23,7 @@ import { useAppStateContext } from './AppStateContext';
 import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import { getMarket, normalizeCollateralShares } from '../lib/stockUtils';
+import { toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, type DemoPersonaKey } from '../lib/demoData';
 import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
 import { localDateStr } from '../lib/dateUtils';
@@ -121,10 +122,10 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     return stockItems.reduce((sum, item) => {
       const collateral = normalizeCollateralShares(item.collateralShares ?? 0, item.shares, getMarket(item.symbol));
       if (!collateral) return sum;
+      // 擔保品維持率需要市價:無報價者不計(保守),不以成本代替
       const quote = stockQuotes[item.symbol];
       if (!quote) return sum;
-      const value = quote.price * collateral;
-      return sum + (quote.currency === 'USD' ? value * usdToTwd : value);
+      return sum + quote.price * collateral * toTWDRate(item.symbol, quote, usdToTwd);
     }, 0);
   }, [stockItems, stockQuotes, usdToTwd]);
 
@@ -337,14 +338,10 @@ function AppProviderInner({ children }: { children: ReactNode }) {
   const { stockItems, stockQuotes } = useStockContext();
 
   // 跨 domain 計算（需要 stockQuotes + usdToTwd + stakingItems）
-  const totalStockValueTWD = useMemo(() => {
-    return stockItems.reduce((total, item) => {
-      const quote = stockQuotes[item.symbol];
-      if (!quote) return total;
-      const value = quote.price * item.shares;
-      return total + (quote.currency === 'USD' ? value * usdToTwd : value);
-    }, 0);
-  }, [stockItems, stockQuotes, usdToTwd]);
+  const totalStockValueTWD = useMemo(
+    () => calcTotalStockValueTWD(stockItems, stockQuotes, usdToTwd),
+    [stockItems, stockQuotes, usdToTwd],
+  );
 
   const borrowItems = useMemo(
     () => stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'borrow'),

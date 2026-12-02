@@ -6,6 +6,9 @@ import { Pencil, Check, X } from 'lucide-react';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
 import type { StockSector } from '../types';
+import { positionTWD } from '../lib/stockCalc';
+import { getMarket } from '../lib/stockUtils';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 const SECTORS: StockSector[] = [
   '科技', '金融', '醫療', '消費', '工業',
@@ -29,18 +32,26 @@ const SECTOR_COLORS: Record<StockSector, string> = {
 export function StockSectorChart() {
   const { usdToTwd } = useSettingsContext();
   const { stockItems, setStockItems, stockQuotes } = useStockContext();
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const f = useMoneyFormat();
+  const [editingSymbol, setEditingSymbol] = useState<string | null>(null);
   const [editSector, setEditSector] = useState<StockSector>('其他');
 
-  const itemsWithValue = useMemo(() => stockItems.map(item => {
-    const quote = stockQuotes[item.symbol];
-    const value = quote
-      ? quote.currency === 'USD'
-        ? quote.price * item.shares * usdToTwd
-        : quote.price * item.shares
-      : 0;
-    return { ...item, value, displayName: quote?.shortName ?? item.symbol };
-  }), [stockItems, stockQuotes, usdToTwd]);
+  // 同代號(分散在多個證券戶)合併成一筆:市值加總,板塊取任一已設定者
+  const itemsWithValue = useMemo(() => {
+    const bySymbol = new Map<string, { symbol: string; value: number; sector?: StockSector; displayName: string }>();
+    for (const item of stockItems) {
+      const quote = stockQuotes[item.symbol];
+      const value = positionTWD(item, quote, usdToTwd).valueTWD;
+      const g = bySymbol.get(item.symbol);
+      if (g) {
+        g.value += value;
+        g.sector ??= item.sector;
+      } else {
+        bySymbol.set(item.symbol, { symbol: item.symbol, value, sector: item.sector, displayName: quote?.shortName ?? item.symbol });
+      }
+    }
+    return [...bySymbol.values()].sort((a, b) => b.value - a.value);
+  }, [stockItems, stockQuotes, usdToTwd]);
 
   const totalValue = itemsWithValue.reduce((s, i) => s + i.value, 0);
 
@@ -57,8 +68,8 @@ export function StockSectorChart() {
   }, [itemsWithValue, totalValue]);
 
   const geoData = useMemo(() => {
-    const tw = itemsWithValue.filter(i => i.symbol.endsWith('.TW') || i.symbol.endsWith('.TWO')).reduce((s, i) => s + i.value, 0);
-    const us = itemsWithValue.filter(i => !i.symbol.endsWith('.TW') && !i.symbol.endsWith('.TWO')).reduce((s, i) => s + i.value, 0);
+    const tw = itemsWithValue.filter(i => getMarket(i.symbol) === '台股').reduce((s, i) => s + i.value, 0);
+    const us = itemsWithValue.filter(i => getMarket(i.symbol) !== '台股').reduce((s, i) => s + i.value, 0);
     return [
       { name: '台股', value: tw, pct: totalValue > 0 ? (tw / totalValue) * 100 : 0 },
       { name: '美股/其他', value: us, pct: totalValue > 0 ? (us / totalValue) * 100 : 0 },
@@ -67,9 +78,10 @@ export function StockSectorChart() {
 
   const untaggedCount = itemsWithValue.filter(i => !i.sector).length;
 
-  const handleSaveSector = (id: string) => {
-    setStockItems(prev => prev.map(s => s.id === id ? { ...s, sector: editSector } : s));
-    setEditingId(null);
+  // 套用到該代號的所有持股(各證券戶)
+  const handleSaveSector = (symbol: string) => {
+    setStockItems(prev => prev.map(s => s.symbol === symbol ? { ...s, sector: editSector } : s));
+    setEditingSymbol(null);
   };
 
   if (stockItems.length === 0) return null;
@@ -81,7 +93,7 @@ export function StockSectorChart() {
           <h3 className="font-bold text-gray-900">板塊 & 地區配置</h3>
           {untaggedCount > 0 && (
             <p className="text-xs text-amber-600 mt-0.5">
-              {untaggedCount} 筆股票尚未設定板塊，請在下方標記
+              {untaggedCount} 檔股票尚未設定板塊，請在下方標記
             </p>
           )}
         </div>
@@ -99,7 +111,7 @@ export function StockSectorChart() {
                     <Cell key={entry.name} fill={SECTOR_COLORS[entry.name as StockSector] ?? '#94a3b8'} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(v: unknown) => [(v as number).toLocaleString(), '市值']} contentStyle={{ borderRadius: 8, fontSize: 11 }} />
+                <Tooltip formatter={(v: unknown) => [f.num(v as number), '市值']} contentStyle={{ borderRadius: 8, fontSize: 11 }} />
                 <Legend formatter={name => {
                   const d = sectorData.find(s => s.name === name);
                   return `${name} ${d ? d.pct.toFixed(0) + '%' : ''}`;
@@ -121,7 +133,7 @@ export function StockSectorChart() {
                   <Cell key={entry.name} fill={i === 0 ? '#10b981' : '#6366f1'} />
                 ))}
               </Pie>
-              <Tooltip formatter={(v: unknown) => [(v as number).toLocaleString(), '市值']} contentStyle={{ borderRadius: 8, fontSize: 11 }} />
+              <Tooltip formatter={(v: unknown) => [f.num(v as number), '市值']} contentStyle={{ borderRadius: 8, fontSize: 11 }} />
               <Legend formatter={name => {
                 const d = geoData.find(g => g.name === name);
                 return `${name} ${d ? d.pct.toFixed(0) + '%' : ''}`;
@@ -136,12 +148,12 @@ export function StockSectorChart() {
         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">板塊標記</p>
         <div className="space-y-2">
           {itemsWithValue.map(item => (
-            <div key={item.id} className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
+            <div key={item.symbol} className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-medium text-gray-800 truncate">{item.displayName}</span>
                 <span className="text-xs text-gray-400 ml-2">{item.symbol}</span>
               </div>
-              {editingId === item.id ? (
+              {editingSymbol === item.symbol ? (
                 <div className="flex items-center gap-2 flex-wrap">
                   <select
                     value={editSector}
@@ -150,8 +162,8 @@ export function StockSectorChart() {
                   >
                     {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
-                  <button onClick={() => handleSaveSector(item.id)} className="text-indigo-600 hover:text-indigo-800"><Check className="w-3.5 h-3.5" /></button>
-                  <button onClick={() => setEditingId(null)} className="text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => handleSaveSector(item.symbol)} className="text-indigo-600 hover:text-indigo-800"><Check className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => setEditingSymbol(null)} className="text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
@@ -163,7 +175,7 @@ export function StockSectorChart() {
                     <span className="text-xs text-gray-300 italic">未設定</span>
                   )}
                   <button
-                    onClick={() => { setEditingId(item.id); setEditSector(item.sector ?? '其他'); }}
+                    onClick={() => { setEditingSymbol(item.symbol); setEditSector(item.sector ?? '其他'); }}
                     className="text-gray-300 hover:text-indigo-500"
                   >
                     <Pencil className="w-3 h-3" />

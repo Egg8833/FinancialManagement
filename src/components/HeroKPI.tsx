@@ -59,7 +59,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
         <p className="text-sm font-medium text-gray-500 mb-2">我的淨資產 (TWD)</p>
         <h2 className="text-4xl font-bold text-gray-900 mb-2">{formatCurrency(netWorth)}</h2>
         {momDelta !== null && (
-          <div className={`inline-flex items-center gap-1 text-xs font-semibold mb-3 px-2.5 py-1 rounded-full ${momDelta >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+          <div className={`inline-flex items-center gap-1 text-xs font-semibold mb-3 px-2.5 py-1 rounded-full ${momDelta >= 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}>
             {momDelta >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
             {showValues
               ? `${momDelta >= 0 ? '+' : ''}${(momDelta / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬（較上月）`

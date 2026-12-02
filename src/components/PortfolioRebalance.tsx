@@ -6,6 +6,8 @@ import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
 import type { StockSector } from '../types';
 import { useStickyState } from '../hooks/useStickyState';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
+import { positionTWD } from '../lib/stockCalc';
 
 const SECTORS: StockSector[] = [
   '科技','金融','醫療','消費','工業',
@@ -30,6 +32,7 @@ const THRESHOLD = 2; // only show deviations > 2 percentage points
 
 export function PortfolioRebalance() {
   const { usdToTwd } = useSettingsContext();
+  const f = useMoneyFormat();
   const { stockItems, stockQuotes } = useStockContext();
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -41,11 +44,7 @@ export function PortfolioRebalance() {
     const sectorMap: Record<string, number> = {};
     let portfolioTotal = 0;
     for (const item of stockItems) {
-      const quote = stockQuotes[item.symbol];
-      if (!quote) continue;
-      const value = quote.currency === 'USD'
-        ? quote.price * item.shares * usdToTwd
-        : quote.price * item.shares;
+      const value = positionTWD(item, stockQuotes[item.symbol], usdToTwd).valueTWD;
       const sector = item.sector ?? '其他';
       sectorMap[sector] = (sectorMap[sector] ?? 0) + value;
       portfolioTotal += value;
@@ -219,7 +218,7 @@ export function PortfolioRebalance() {
                       ) : (
                         <>
                           <p className={`text-xs font-black ${isUnder ? 'text-indigo-600' : 'text-amber-600'}`}>
-                            {isUnder ? '買入' : '減持'} NT${Math.abs(Math.round(diffValue)).toLocaleString()}
+                            {isUnder ? '買入' : '減持'} NT${f.num(Math.abs(diffValue))}
                           </p>
                           <p className="text-[10px] text-gray-400">
                             {isUnder ? '+' : ''}{diffPct.toFixed(1)}%

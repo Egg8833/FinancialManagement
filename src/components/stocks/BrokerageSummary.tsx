@@ -6,6 +6,8 @@ import type { StockItem, StockQuote } from '../../types';
 import { getMarket, MARKET_BADGE, LOT_SIZE, type Market } from '../../lib/stockUtils';
 import { positionTWD, formatQty, downloadCSV } from '../../lib/stockCalc';
 import { localDateStr } from '../../lib/dateUtils';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { MASK } from '../../lib/moneyFormat';
 
 /** 單檔占總市值超過此比例時標示集中風險（與績效分析頁一致） */
 const CONCENTRATION_PCT = 30;
@@ -41,8 +43,6 @@ type MergedStock = {
   platforms: { platform: string; shares: number }[];
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString();
-const signed = (n: number) => `${n >= 0 ? '+' : ''}${fmt(n)}`;
 const pct = (profit: number, cost: number) => (cost > 0 ? (profit / cost) * 100 : 0);
 const signedPct = (p: number, digits = 2) => `${p >= 0 ? '+' : ''}${p.toFixed(digits)}%`;
 const tone = (n: number) => (n >= 0 ? 'text-rose-600' : 'text-emerald-600');
@@ -60,6 +60,10 @@ export function BrokerageSummary({
   /** 各持倉分攤到的已收現金股利（TWD），key 為 StockItem.id */
   dividendByItem: Map<string, number>;
 }) {
+  const f = useMoneyFormat();
+  const fmt = f.num;
+  const signed = f.signed;
+  const qty = (n: number, m: Market) => (f.show ? formatQty(n, m) : MASK);
   const [view, setView] = useState<'account' | 'stock'>('account');
   if (stockItems.length === 0) return null;
 
@@ -239,16 +243,16 @@ export function BrokerageSummary({
                         {s.name && <p className="text-xs text-gray-400 mt-0.5">{s.name}</p>}
                       </td>
                       <td className="px-3 py-4 text-right">
-                        <p className="font-semibold text-gray-900 tabular-nums">{formatQty(s.shares, s.market)}</p>
+                        <p className="font-semibold text-gray-900 tabular-nums">{qty(s.shares, s.market)}</p>
                         {s.market === '台股' && (
-                          <p className="text-xs text-gray-400 mt-0.5 tabular-nums">{s.shares.toLocaleString()} 股</p>
+                          <p className="text-xs text-gray-400 mt-0.5 tabular-nums">{f.qty(s.shares)} 股</p>
                         )}
                       </td>
                       <td className="px-3 py-4">
                         <div className="flex flex-wrap gap-1">
                           {s.platforms.map(p => (
                             <span key={p.platform} className="text-xs px-1.5 py-0.5 rounded bg-gray-50 border border-gray-100 text-gray-600">
-                              {p.platform} <span className="text-gray-400 tabular-nums">{formatQty(p.shares, s.market)}</span>
+                              {p.platform} <span className="text-gray-400 tabular-nums">{qty(p.shares, s.market)}</span>
                             </span>
                           ))}
                         </div>
@@ -280,7 +284,7 @@ export function BrokerageSummary({
                 <tr className="bg-indigo-50/60 font-semibold">
                   <td className="px-6 py-4 text-gray-900">合計 {stocks.length} 檔</td>
                   <td className="px-3 py-4 text-right text-xs text-gray-600 font-normal tabular-nums">
-                    {twShares > 0 && <>台股共 {(twShares / LOT_SIZE).toLocaleString(undefined, { maximumFractionDigits: 3 })} 張</>}
+                    {twShares > 0 && <>台股共 {f.show ? (twShares / LOT_SIZE).toLocaleString(undefined, { maximumFractionDigits: 3 }) : MASK} 張</>}
                   </td>
                   <td className="px-3 py-4" />
                   <td className="px-3 py-4" />
@@ -359,7 +363,7 @@ export function BrokerageSummary({
                             return (
                               <span
                                 key={h.symbol}
-                                title={`${formatQty(h.shares, market)} · 成本 ${fmt(h.costTWD)} · 市值 ${fmt(h.valueTWD)} · 損益 ${signed(hp)}`}
+                                title={`${qty(h.shares, market)} · 成本 ${fmt(h.costTWD)} · 市值 ${fmt(h.valueTWD)} · 損益 ${signed(hp)}`}
                                 className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-gray-50 border border-gray-100"
                               >
                                 <span className={`text-[9px] px-1 rounded font-semibold ${MARKET_BADGE[market]}`}>{market}</span>

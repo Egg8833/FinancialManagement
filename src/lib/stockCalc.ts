@@ -31,6 +31,16 @@ export function positionTWD(item: StockItem, quote: StockQuote | undefined, usdT
   return { costTWD, valueTWD, hasQuote: !!quote, rate };
 }
 
+/**
+ * 持股總市值（TWD）。首頁淨資產、每日報表、股票頁共用：
+ * 查不到報價的部位以成本計（避免報價暫時失敗時淨資產驟降）。
+ */
+export function totalStockValueTWD(
+  items: StockItem[], quotes: Record<string, StockQuote | undefined>, usdToTwd: number,
+): number {
+  return items.reduce((sum, item) => sum + positionTWD(item, quotes[item.symbol], usdToTwd).valueTWD, 0);
+}
+
 // ─── 賣出稅費（台股） ────────────────────────────────────────────────────────
 
 export const TW_FEE_RATE = 0.001425;   // 手續費 0.1425%（未折扣）
@@ -161,6 +171,61 @@ export function cashDividendsBySymbolTWD(records: DividendRecord[], usdToTwd: nu
     map.set(r.symbol, (map.get(r.symbol) ?? 0) + amt);
   }
   return map;
+}
+
+/** 持股或已賣出的部位(已賣出者帶 removedDate) */
+export type DividendPosition = Pick<StockItem, 'symbol' | 'shares' | 'purchaseDate' | 'trades'> & {
+  removedDate?: string;
+};
+
+/**
+ * 除息日當天有權領息的股數：除息日「之前」買進、除息日當天或之後才賣出。
+ * 有買入紀錄時依紀錄累計；部分賣出後雙方仍帶著原始買入紀錄,故依「目前股數 / 紀錄總股數」比例分攤。
+ * 沒有任何日期資訊時回傳 0(無法判斷是否有權領息)。
+ */
+export function sharesHeldOn(pos: DividendPosition, exDate: string): number {
+  if (pos.shares <= 0) return 0;
+  if (pos.removedDate && pos.removedDate.slice(0, 10) < exDate) return 0;
+  const trades = (pos.trades ?? []).filter(t => t.shares > 0 && t.date);
+  const total = trades.reduce((s, t) => s + t.shares, 0);
+  if (total > 0) {
+    const before = trades.filter(t => t.date < exDate).reduce((s, t) => s + t.shares, 0);
+    return Math.round((before / total) * pos.shares * 10000) / 10000;
+  }
+  if (!pos.purchaseDate) return 0;
+  return pos.purchaseDate < exDate ? pos.shares : 0;
+}
+
+/** 該部位最早的買入日(查詢除息資料的起點);無日期資訊回傳 null */
+export function earliestBuyDate(pos: DividendPosition): string | null {
+  const dates = [pos.purchaseDate, ...(pos.trades ?? []).map(t => t.date)].filter((d): d is string => !!d);
+  return dates.length ? dates.sort()[0] : null;
+}
+
+/**
+ * 由除息資料(每股配息)與持有部位換算自動股利紀錄:同代號所有證券戶、已賣出部位一起加總除息日當天的股數。
+ * 每個代號 + 除息日一筆;當天沒有持股的除息不產生紀錄。
+ */
+export function buildAutoDividendRecords(
+  symbol: string,
+  exDividends: { date: string; dividendPerShare: number }[],
+  positions: DividendPosition[],
+  currency: 'TWD' | 'USD',
+): DividendRecord[] {
+  const own = positions.filter(p => p.symbol === symbol);
+  const out: DividendRecord[] = [];
+  for (const d of exDividends) {
+    const shares = own.reduce((s, p) => s + sharesHeldOn(p, d.date), 0);
+    if (shares <= 0) continue;
+    out.push({
+      id: `auto-${symbol}-${d.date}`,
+      symbol, date: d.date,
+      dividendPerShare: d.dividendPerShare,
+      shares,
+      currency, source: 'auto', type: 'cash',
+    });
+  }
+  return out;
 }
 
 /** 同代號分散在多個證券戶時，依股數比例分攤股利 */

@@ -4,8 +4,10 @@ import { Pencil, ChevronDown, ChevronUp, ShieldCheck, BellRing } from 'lucide-re
 import type { StockItem, StockQuote } from '../../types';
 import { StockAvatar } from './StockAvatar';
 import { MARKET_BADGE, getMarket, sharesToUnit } from '../../lib/stockUtils';
-import { estimateSell, weightedHoldingDays, annualize, formatQty, type AlertHit, type SellInput, type BuyInput } from '../../lib/stockCalc';
-import { money, signed, tone } from './stockFormat';
+import { isUSDPosition, estimateSell, weightedHoldingDays, annualize, formatQty, type AlertHit, type SellInput, type BuyInput } from '../../lib/stockCalc';
+import { money, tone } from './stockFormat';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { MASK } from '../../lib/moneyFormat';
 import { SellPanel, BuyPanel } from './TradePanels';
 import { StockEditForm } from './StockEditForm';
 import { StockRowDetails } from './StockRowDetails';
@@ -41,9 +43,10 @@ export const StockRow = memo(function StockRow({
 }) {
   const [mode, setMode] = useState<Mode>('view');
   const [isExpanded, setIsExpanded] = useState(false);
+  const f = useMoneyFormat();
 
   const currentPrice = quote?.price || 0;
-  const isUSD = quote ? quote.currency === 'USD' : getMarket(item.symbol) !== '台股';
+  const isUSD = isUSDPosition(item.symbol, quote);
   const rate = isUSD ? usdToTwd : 1;
   const currencySymbol = isUSD ? '$' : 'NT$';
 
@@ -96,7 +99,7 @@ export const StockRow = memo(function StockRow({
               {enablePledgeTracking && !!item.collateralShares && (
                 <span className="flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-100 text-amber-700">
                   <ShieldCheck className="w-2.5 h-2.5" />
-                  擔保品 {sharesToUnit(item.collateralShares, market).value.toLocaleString()} {sharesToUnit(item.collateralShares, market).unit}
+                  擔保品 {f.show ? `${sharesToUnit(item.collateralShares, market).value.toLocaleString()} ${sharesToUnit(item.collateralShares, market).unit}` : MASK}
                 </span>
               )}
               {alertHit && (
@@ -116,7 +119,7 @@ export const StockRow = memo(function StockRow({
                   <span className="text-xs text-gray-300">|</span>
                 </>
               )}
-              <span className="text-xs text-gray-500">{formatQty(item.shares, market)}</span>
+              <span className="text-xs text-gray-500">{f.show ? formatQty(item.shares, market) : MASK}</span>
             </div>
           </div>
         </div>
@@ -142,7 +145,7 @@ export const StockRow = memo(function StockRow({
 
           <div>
             <p className="text-xs text-gray-400 mb-1">成本 (TWD)</p>
-            <p className="text-base font-semibold text-gray-900 tabular-nums">{Math.round(costTWD).toLocaleString()}</p>
+            <p className="text-base font-semibold text-gray-900 tabular-nums">{f.num(costTWD)}</p>
             <p className="text-sm text-gray-400 mt-0.5 tabular-nums">
               均價 {currencySymbol}{money(avgPricePerShare, 2)}
             </p>
@@ -150,7 +153,7 @@ export const StockRow = memo(function StockRow({
 
           <div>
             <p className="text-xs text-gray-400 mb-1">總市值 (TWD)</p>
-            <p className="text-base font-semibold text-gray-900 tabular-nums">{Math.round(valueTWD).toLocaleString()}</p>
+            <p className="text-base font-semibold text-gray-900 tabular-nums">{f.num(valueTWD)}</p>
             <p className="text-sm text-gray-400 mt-0.5 tabular-nums">{portfolioWeight.toFixed(1)}%</p>
           </div>
 
@@ -158,7 +161,7 @@ export const StockRow = memo(function StockRow({
             <p className="text-xs text-gray-400 mb-1">未實現損益</p>
             {quote ? (
               <>
-                <p className={`text-base font-bold tabular-nums ${tone(profit)}`}>{signed(profit * rate)}</p>
+                <p className={`text-base font-bold tabular-nums ${tone(profit)}`}>{f.signed(profit * rate)}</p>
                 <p className={`text-sm font-medium mt-0.5 tabular-nums ${profitPercent >= 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
                   {profitPercent >= 0 ? '+' : ''}{profitPercent.toFixed(2)}%
                   {dividendTWD > 0 && (

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { CalendarClock, ChevronDown, ChevronUp, Coins, Layers } from 'lucide-react';
 import { useStockContext } from '../context/StockContext';
 import type { DividendRecord } from '../types';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 type SymbolGroup = {
   symbol: string;
@@ -15,6 +16,7 @@ type SymbolGroup = {
 
 export function DividendSchedule() {
   const { dividendRecords } = useStockContext();
+  const f = useMoneyFormat();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const groups = useMemo<SymbolGroup[]>(() => {
@@ -43,9 +45,9 @@ export function DividendSchedule() {
     <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
       <div className="flex items-center gap-2 mb-1">
         <CalendarClock className="w-5 h-5 text-indigo-500" />
-        <h3 className="font-bold text-gray-900">股利發放日期一覽</h3>
+        <h3 className="font-bold text-gray-900">除息紀錄一覽</h3>
       </div>
-      <p className="text-xs text-gray-400 mb-4">每檔股票的現金股利／股票股利發放日期紀錄</p>
+      <p className="text-xs text-gray-400 mb-4">每檔股票的現金股利／股票股利紀錄（日期為除息日，實際入帳通常晚約一個月）</p>
 
       <div className="space-y-2">
         {groups.map(g => {
@@ -82,11 +84,11 @@ export function DividendSchedule() {
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${r.type === 'stock' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-600'}`}>
                         {r.type === 'stock' ? '股票股利' : '現金股利'}
                       </span>
-                      <span className="text-gray-500">每股 {r.dividendPerShare} · {r.shares.toLocaleString()} 股</span>
+                      <span className="text-gray-500">每股 {r.dividendPerShare} · {f.qty(r.shares)} 股</span>
                       <span className="font-medium text-emerald-600">
                         {r.type === 'stock'
-                          ? `配 ${(r.dividendPerShare * r.shares).toLocaleString()} 股`
-                          : `${(r.dividendPerShare * r.shares).toLocaleString()} ${r.currency}`}
+                          ? `配 ${f.qty(r.dividendPerShare * r.shares)} 股`
+                          : `${f.num(r.dividendPerShare * r.shares)} ${r.currency}`}
                       </span>
                     </div>
                   ))}

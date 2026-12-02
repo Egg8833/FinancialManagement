@@ -3,7 +3,9 @@ import { ShieldCheck, FileText, Bell } from 'lucide-react';
 import type { StockItem, StockQuote } from '../../types';
 import { type Market, sharesToUnit, unitToShares, maxCollateralUnits, normalizeCollateralShares } from '../../lib/stockUtils';
 import { formatQty, type estimateSell } from '../../lib/stockCalc';
-import { money, signed, tone } from './stockFormat';
+import { money, tone } from './stockFormat';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { MASK } from '../../lib/moneyFormat';
 
 /** 持倉列展開後的詳情:成本拆解、含息報酬、擔保品、到價提醒、買入紀錄 */
 export function StockRowDetails({
@@ -25,6 +27,8 @@ export function StockRowDetails({
   enablePledgeTracking: boolean;
   onUpdate: (data: Partial<StockItem>) => void;
 }) {
+  const f = useMoneyFormat();
+  const qty = (n: number) => (f.show ? formatQty(n, market) : MASK);
   return (
     <div className="px-4 sm:px-6 pb-5 bg-gray-50/60 border-t border-gray-100">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-4">
@@ -34,11 +38,11 @@ export function StockRowDetails({
         </div>
         <div>
           <p className="text-xs text-gray-400 mb-1">總成本</p>
-          <p className="text-sm font-semibold text-gray-800">{currencySymbol}{item.avgCost.toLocaleString()}</p>
+          <p className="text-sm font-semibold text-gray-800">{currencySymbol}{f.num(item.avgCost)}</p>
         </div>
         <div>
           <p className="text-xs text-gray-400 mb-1">持股張/股數</p>
-          <p className="text-sm font-semibold text-gray-800">{formatQty(item.shares, market)}</p>
+          <p className="text-sm font-semibold text-gray-800">{qty(item.shares)}</p>
         </div>
         <div>
           <p className="text-xs text-gray-400 mb-1">市場 / 平台</p>
@@ -51,22 +55,22 @@ export function StockRowDetails({
           <div>
             <p className="text-xs text-gray-400 mb-1">若現在全部賣出</p>
             <p className={`text-sm font-semibold ${tone(sellEst.netProfit)}`}>
-              淨損益 {currencySymbol}{signed(sellEst.netProfit)}
+              淨損益 {currencySymbol}{f.signed(sellEst.netProfit)}
             </p>
             <p className="text-[11px] text-gray-400 mt-0.5">
-              手續費 {money(sellEst.fee)} + 證交稅 {money(sellEst.tax)}
+              手續費 {f.num(sellEst.fee)} + 證交稅 {f.num(sellEst.tax)}
             </p>
           </div>
         )}
         <div>
           <p className="text-xs text-gray-400 mb-1">已收股利 (TWD)</p>
-          <p className="text-sm font-semibold text-emerald-600">{dividendTWD > 0 ? Math.round(dividendTWD).toLocaleString() : '—'}</p>
+          <p className="text-sm font-semibold text-emerald-600">{dividendTWD > 0 ? f.num(dividendTWD) : '—'}</p>
         </div>
         {quote && (
           <div>
             <p className="text-xs text-gray-400 mb-1">含息總報酬 (TWD)</p>
             <p className={`text-sm font-semibold ${tone(totalReturnTWD)}`}>
-              {signed(totalReturnTWD)} <span className="text-xs">({totalReturnPct >= 0 ? '+' : ''}{totalReturnPct.toFixed(2)}%)</span>
+              {f.signed(totalReturnTWD)} <span className="text-xs">({totalReturnPct >= 0 ? '+' : ''}{totalReturnPct.toFixed(2)}%)</span>
             </p>
           </div>
         )}
@@ -99,12 +103,12 @@ export function StockRowDetails({
               />
               <span className="text-xs text-gray-500">{sharesToUnit(0, market).unit}</span>
               <span className="text-xs text-gray-400">
-                / {sharesToUnit(item.shares, market).value.toLocaleString()} {sharesToUnit(item.shares, market).unit}
+                / {f.show ? `${sharesToUnit(item.shares, market).value.toLocaleString()} ${sharesToUnit(item.shares, market).unit}` : MASK}
               </span>
             </div>
             {!!item.collateralShares && item.collateralShares < item.shares && (
               <p className="text-[10px] text-amber-600 mt-1">
-                非擔保品: {sharesToUnit(item.shares - item.collateralShares, market).value.toLocaleString()} {sharesToUnit(0, market).unit}
+                非擔保品: {f.show ? `${sharesToUnit(item.shares - item.collateralShares, market).value.toLocaleString()} ${sharesToUnit(0, market).unit}` : MASK}
               </p>
             )}
           </div>
@@ -170,10 +174,10 @@ export function StockRowDetails({
                 {item.trades.map(t => (
                   <tr key={t.id} className="border-t border-gray-100 text-gray-700 tabular-nums">
                     <td className="py-1.5 pr-3">{t.date}</td>
-                    <td className="text-right py-1.5 px-3">{formatQty(t.shares, market)}</td>
+                    <td className="text-right py-1.5 px-3">{qty(t.shares)}</td>
                     <td className="text-right py-1.5 px-3">{currencySymbol}{money(t.price, 2)}</td>
-                    <td className="text-right py-1.5 px-3">{money(t.fee)}</td>
-                    <td className="text-right py-1.5 pl-3">{currencySymbol}{money(t.shares * t.price + t.fee)}</td>
+                    <td className="text-right py-1.5 px-3">{f.num(t.fee)}</td>
+                    <td className="text-right py-1.5 pl-3">{currencySymbol}{f.num(t.shares * t.price + t.fee)}</td>
                   </tr>
                 ))}
               </tbody>

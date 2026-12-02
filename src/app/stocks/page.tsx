@@ -25,6 +25,8 @@ import { PlatformDatalist } from '../../components/stocks/PlatformDatalist';
 import { QUOTE_SOURCE_NOTICE } from '../../lib/siteInfo';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { useDividendSync } from '../../hooks/useDividendSync';
 
 
 const StocksPerformanceTab = dynamic(
@@ -67,6 +69,9 @@ const PLATFORM_COLORS = [
 
 export default function StocksPage() {
   const { usdToTwd, enablePledgeTracking } = useSettingsContext();
+  const f = useMoneyFormat();
+  // 進股票頁就在背景同步股利,持倉的已收股利、含息報酬不必先開「績效」分頁
+  useDividendSync({ auto: true });
   const {
     stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords,
     soldStocks, setSoldStocks,
@@ -402,10 +407,10 @@ export default function StocksPage() {
                       <span className={`text-xs font-semibold ${color.text} tracking-wide`}>{platform}</span>
                     </div>
                     <div className="flex items-center gap-6 text-xs tabular-nums">
-                      <span className="text-gray-500">市值 <span className="font-semibold text-gray-700">{Math.round(gValueTWD).toLocaleString()}</span></span>
-                      <span className="text-gray-500">成本 <span className="font-semibold text-gray-700">{Math.round(gCostTWD).toLocaleString()}</span></span>
+                      <span className="text-gray-500">市值 <span className="font-semibold text-gray-700">{f.num(gValueTWD)}</span></span>
+                      <span className="text-gray-500">成本 <span className="font-semibold text-gray-700">{f.num(gCostTWD)}</span></span>
                       <span className={`font-semibold ${gProfit >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                        {gProfit >= 0 ? '+' : ''}{Math.round(gProfit).toLocaleString()}
+                        {f.signed(gProfit)}
                         <span className="ml-1 font-medium opacity-75">({gProfit >= 0 ? '+' : ''}{gProfitPct.toFixed(1)}%)</span>
                       </span>
                     </div>
