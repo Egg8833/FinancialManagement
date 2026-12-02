@@ -16,8 +16,9 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
   formatCurrency: (v: number) => string;
 }) {
   return (
-    <div className="flex-1 bg-white border border-gray-100 rounded-2xl p-4 flex items-center justify-between shadow-sm">
-      <div className="flex items-center gap-3">
+    // 手機 2×2 格,平板以上一列;避免四欄在窄螢幕撐出水平捲動
+    <div className="w-full lg:w-auto lg:flex-1 min-w-0 bg-white border border-gray-100 rounded-2xl p-4 grid grid-cols-2 gap-4 md:flex md:items-center md:justify-between shadow-sm">
+      <div className="flex items-center gap-3 min-w-0">
         <div className="bg-rose-50 p-2 rounded-lg text-rose-600">
           <TrendingUp className="w-5 h-5" />
         </div>
@@ -26,8 +27,8 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
           <p className="font-bold text-gray-900">{formatCurrency(totalMonthlyIncome)}</p>
         </div>
       </div>
-      <div className="h-8 w-px bg-gray-100" />
-      <div className="flex items-center gap-3">
+      <div className="hidden md:block h-8 w-px bg-gray-100" />
+      <div className="flex items-center gap-3 min-w-0">
         <div className="bg-emerald-50 p-2 rounded-lg text-emerald-600">
           <TrendingDown className="w-5 h-5" />
         </div>
@@ -36,8 +37,8 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
           <p className="font-bold text-gray-900">{formatCurrency(totalMonthlyExpense)}</p>
         </div>
       </div>
-      <div className="h-8 w-px bg-gray-100" />
-      <div className="flex items-center gap-3">
+      <div className="hidden md:block h-8 w-px bg-gray-100" />
+      <div className="flex items-center gap-3 min-w-0">
         <div className={`p-2 rounded-lg ${monthlyNetCashFlow >= 0 ? 'bg-indigo-50 text-indigo-600' : 'bg-rose-50 text-rose-600'}`}>
           <Wallet className="w-5 h-5" />
         </div>
@@ -46,8 +47,8 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
           <p className={`font-bold ${monthlyNetCashFlow >= 0 ? 'text-indigo-600' : 'text-rose-600'}`}>{formatCurrency(monthlyNetCashFlow)}</p>
         </div>
       </div>
-      <div className="h-8 w-px bg-gray-100" />
-      <div className="flex items-center gap-3">
+      <div className="hidden md:block h-8 w-px bg-gray-100" />
+      <div className="flex items-center gap-3 min-w-0">
         <div className={`p-2 rounded-lg ${
           runwayMonths === null ? 'bg-gray-50 text-gray-400'
           : runwayMonths >= 6 ? 'bg-emerald-50 text-emerald-600'
