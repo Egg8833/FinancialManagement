@@ -21,6 +21,7 @@ import { useAssetContext, AssetProvider } from './AssetContext';
 import { useRepositories } from './RepositoryContext';
 import { useAppStateContext } from './AppStateContext';
 import { buildSnapshot } from '../lib/snapshotUtils';
+import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import { getMarket, normalizeCollateralShares } from '../lib/stockUtils';
 import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, type DemoPersonaKey } from '../lib/demoData';
 import { computeMonthlyIncome, computeMonthlyExpense } from '../lib/cashflowCalc';
@@ -102,7 +103,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   } = useStockContext();
   const {
     assets, liabilities, snapshots, assetsLoading: assetsDomainLoading,
-    combinedAssets, totalAssets, totalLiabilities,
+    combinedAssets, combinedLiabilities, totalAssets, totalLiabilities,
     saveSnapshot, replaceAssets, replaceLiabilities, replaceSnapshots, clearAssetData,
   } = useAssetContext();
   const { sessionStatus, mode } = useRepositories();
@@ -154,15 +155,25 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     return netWorth - lastMonthSnap.netWorth;
   }, [snapshots, netWorth]);
 
+  // 快照細項:每個資產/負債項目、個股市值、當月支出,供「每日資產紀錄」明細彈窗比對漲跌
+  const makeDetail = useCallback(() => buildSnapshotDetail({
+    combinedAssets, combinedLiabilities,
+    stocks: stockItems, quotes: stockQuotes, usdToTwd,
+    expenseItems: (monthlyRecords[currentMonthKey] ?? cashflowTemplate).expense,
+    totalMonthlyIncome, totalMonthlyExpense,
+  }), [combinedAssets, combinedLiabilities, stockItems, stockQuotes, usdToTwd,
+      monthlyRecords, currentMonthKey, cashflowTemplate, totalMonthlyIncome, totalMonthlyExpense]);
+
   const takeSnapshot = useCallback(() => {
     if (totalAssets === 0 && netWorth === 0) return;
     const snap = buildSnapshot({
       assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
       totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots,
+      detail: makeDetail(),
     });
     saveSnapshot(snap);
   }, [assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
-      totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, saveSnapshot]);
+      totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, saveSnapshot, makeDetail]);
 
   // 登入 Google 後，姓名/Email 全站一律以 Google 帳號為準（不依賴使用者是否造訪過設定頁）；
   // 登出後 Google 帶入的資料不留存——還原成登入前本機 localStorage 原有的值（沒有就清空）
@@ -206,6 +217,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     const snap = buildSnapshot({
       assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
       totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots,
+      detail: makeDetail(),
     });
     saveSnapshot(snap);
   }, [lastUpdated, totalAssets, totalLiabilities, netWorth, assetsLoading, sessionStatus]); // eslint-disable-line react-hooks/exhaustive-deps

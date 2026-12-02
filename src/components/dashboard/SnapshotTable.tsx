@@ -1,6 +1,7 @@
 "use client";
-import { Camera, Trash2, ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { Camera, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { SnapshotDetailDialog } from './SnapshotDetailDialog';
 import { ConfirmDialog } from '../ConfirmDialog';
 import type { AssetSnapshot } from '../../types';
 
@@ -18,6 +19,13 @@ export function SnapshotTable({
   loading?: boolean;
 }) {
   const [toDelete, setToDelete] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  // 新到舊排列,並算出與前一筆(較舊)的淨資產差
+  const rows = useMemo(() => {
+    const asc = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
+    return asc.map((s, i) => ({ snap: s, delta: i > 0 ? s.netWorth - asc[i - 1].netWorth : null })).reverse();
+  }, [snapshots]);
 
   return (
     <div className="mt-6">
@@ -25,6 +33,7 @@ export function SnapshotTable({
         <summary className="flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-500 hover:text-gray-700 select-none list-none">
           <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
           每日資產紀錄（{loading ? '載入中…' : `${snapshots.length} 筆`}）
+          {!loading && snapshots.length > 0 && <span className="text-xs font-normal text-gray-400">點任一天看細項</span>}
           <button
             onClick={e => { e.preventDefault(); takeSnapshot(); }}
             disabled={loading}
@@ -47,13 +56,24 @@ export function SnapshotTable({
                   <th className="px-4 py-2 text-right text-gray-500 font-medium">總資產</th>
                   <th className="px-4 py-2 text-right text-gray-500 font-medium">總負債</th>
                   <th className="px-4 py-2 text-right text-gray-500 font-medium">淨資產</th>
+                  <th className="px-4 py-2 text-right text-gray-500 font-medium hidden sm:table-cell">較前一筆</th>
                   <th className="px-4 py-2 text-right" />
                 </tr>
               </thead>
               <tbody>
-                {[...snapshots].reverse().map(snap => (
-                  <tr key={snap.id} className="border-t border-gray-50 hover:bg-gray-50">
-                    <td className="px-4 py-2 text-gray-700">{snap.date}</td>
+                {rows.map(({ snap, delta }) => (
+                  <tr
+                    key={snap.id}
+                    onClick={() => setOpenId(snap.id)}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(snap.id); } }}
+                    tabIndex={0}
+                    title="點擊查看當天細項明細"
+                    className="group/row border-t border-gray-50 hover:bg-indigo-50/60 cursor-pointer focus:outline-none focus-visible:bg-indigo-50"
+                  >
+                    <td className="px-4 py-2 text-gray-700 whitespace-nowrap">
+                      {snap.date}
+                      {snap.detail && <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-indigo-400 align-middle" title="含細項" />}
+                    </td>
                     <td className="px-4 py-2 text-right font-mono text-gray-800">
                       {showValues ? `NT$${snap.totalAssets.toLocaleString()}` : '●●●●●'}
                     </td>
@@ -63,13 +83,20 @@ export function SnapshotTable({
                     <td className="px-4 py-2 text-right font-mono text-indigo-600">
                       {showValues ? `NT$${snap.netWorth.toLocaleString()}` : '●●●●●'}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className={`px-4 py-2 text-right font-mono hidden sm:table-cell ${
+                      delta === null || delta === 0 ? 'text-gray-400' : delta > 0 ? 'text-emerald-600' : 'text-rose-600'
+                    }`}>
+                      {delta === null ? '—' : delta === 0 ? '±0' : `${delta > 0 ? '▲' : '▼'}${showValues ? ` ${Math.abs(Math.round(delta)).toLocaleString()}` : ''}`}
+                    </td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">
                       <button
-                        onClick={() => setToDelete(snap.id)}
-                        className="text-red-400 hover:text-red-600 transition-colors"
+                        onClick={e => { e.stopPropagation(); setToDelete(snap.id); }}
+                        className="p-1 text-red-400 hover:text-red-600 transition-colors align-middle"
+                        aria-label={`刪除 ${snap.date} 的紀錄`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
+                      <ChevronRight className="inline w-4 h-4 ml-1 text-gray-300 group-hover/row:text-indigo-500 align-middle" />
                     </td>
                   </tr>
                 ))}
@@ -78,6 +105,16 @@ export function SnapshotTable({
           )}
         </div>
       </details>
+
+      {openId && (
+        <SnapshotDetailDialog
+          snapshots={snapshots}
+          snapshotId={openId}
+          showValues={showValues}
+          onNavigate={setOpenId}
+          onClose={() => setOpenId(null)}
+        />
+      )}
 
       {toDelete && (
         <ConfirmDialog

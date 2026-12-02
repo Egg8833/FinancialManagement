@@ -35,6 +35,24 @@ export const liabilityItemSchema = z.object({
   icon: z.enum(['building', 'creditCard']),
 });
 
+const snapshotLineSchema = z.object({
+  k: id,
+  n: shortText,
+  a: z.number(),
+  g: shortText.optional(),
+});
+const snapshotLines = z.array(snapshotLineSchema).max(300);
+
+/** 快照細項(見 types.ts SnapshotDetail) */
+export const snapshotDetailSchema = z.object({
+  as: snapshotLines,
+  li: snapshotLines,
+  st: snapshotLines,
+  ex: snapshotLines,
+  inc: z.number(),
+  exp: z.number(),
+});
+
 export const assetSnapshotSchema = z.object({
   id,
   date: dateText,
@@ -46,6 +64,7 @@ export const assetSnapshotSchema = z.object({
   investment: z.number().optional(),
   fixed: z.number().optional(),
   receivable: z.number().optional(),
+  detail: snapshotDetailSchema.optional(),
 });
 
 // 通用鍵值狀態：id 為設定鍵名，value 為任意形狀（陣列/物件/數字/字串/布林），
