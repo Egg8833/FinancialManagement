@@ -2,7 +2,7 @@ export const maxDuration = 60;
 
 import { NextResponse } from 'next/server';
 import { getDb } from '../../../../db/client';
-import { computeUserReport } from '../../../../server/reportEngine';
+import { computeUserReport, prefetchAllQuotes } from '../../../../server/reportEngine';
 import { sendEmail } from '../../../../lib/mail';
 import { runDailyCheck } from '../../../../server/dailyCheck';
 import { isAuthorizedCron } from '../../../../server/cronAuth';
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
-  const summary = await runDailyCheck({ getDb, computeUserReport, sendEmail });
+  const summary = await runDailyCheck({ getDb, computeUserReport, sendEmail, prefetchQuotes: prefetchAllQuotes });
   try {
     await purgeExpiredRateLimits(getDb());
   } catch (e) {

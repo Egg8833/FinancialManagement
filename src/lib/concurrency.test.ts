@@ -24,3 +24,22 @@ describe('forEachWithConcurrency', () => {
     expect(done.sort()).toEqual([1, 3]);
   });
 });
+
+describe('forEachWithConcurrency shouldStop', () => {
+  it('時間預算用完時不再開始新項目,並回報未處理數', async () => {
+    const done: number[] = [];
+    let stop = false;
+    const r = await forEachWithConcurrency([1, 2, 3, 4, 5, 6], 2, async (n) => {
+      done.push(n);
+      if (n === 2) stop = true;
+    }, { shouldStop: () => stop });
+    // 1、2 開始後觸發停止;已在處理的會做完,之後不再開始新的
+    expect(done.length).toBeLessThan(6);
+    expect(r.notStarted).toBe(6 - done.length);
+  });
+
+  it('未設定 shouldStop 時全部處理,notStarted 為 0', async () => {
+    const r = await forEachWithConcurrency([1, 2, 3], 2, async () => {});
+    expect(r.notStarted).toBe(0);
+  });
+});

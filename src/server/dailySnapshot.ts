@@ -4,17 +4,24 @@ import { createEntityStore } from './entityStore';
 import { forEachWithConcurrency } from '../lib/concurrency';
 import { planSnapshotSave } from '../lib/snapshotMerge';
 import { dateStrInTimeZone } from '../lib/dateUtils';
-import type { AssetSnapshot } from '../types';
-
-/** 同時處理的使用者數(每位要查 DB + 報價;序列處理在使用者變多時會超過 cron 的 60 秒上限) */
-const CONCURRENCY = 5;
+import type { AssetSnapshot, StockQuote } from '../types';
+import { CRON_CONCURRENCY, CRON_TIME_BUDGET_MS } from './cronConfig';
 
 const snapshotsStore = createEntityStore(snapshots);
 
+type QuoteMap = Record<string, StockQuote>;
+
 export interface DailySnapshotDeps {
   getDb: () => Db;
-  computeUserSnapshot: (db: Db, userId: string, opts: { date: string; history: AssetSnapshot[] }) => Promise<AssetSnapshot | null>;
+  computeUserSnapshot: (
+    db: Db, userId: string, opts: { date: string; history: AssetSnapshot[]; quotes?: QuoteMap },
+  ) => Promise<AssetSnapshot | null>;
+  /** 預先批次查好所有人持股的報價(省略時由個別使用者各自查) */
+  prefetchQuotes?: (db: Db) => Promise<QuoteMap>;
   now?: () => Date;
+  /** 時間預算(毫秒);用完就不再開始處理新的使用者 */
+  timeBudgetMs?: number;
+  concurrency?: number;
 }
 
 export interface DailySnapshotSummary {
@@ -25,24 +32,39 @@ export interface DailySnapshotSummary {
   skippedExisting: number;
   /** 沒有任何資產資料而略過 */
   skippedEmpty: number;
+  /** 時間預算用完、這次沒輪到的使用者數(會由補跑排程處理) */
+  notProcessed: number;
   failures: { userId: string; error: string }[];
 }
 
 /**
  * 每日排程:替每位登入使用者補記「今天」的資產快照,讓沒打開網頁的日子也有紀錄。
  * - 日期以台灣時區計算(伺服器在 UTC 執行)
- * - 當天已有快照就不覆蓋(使用者手動或網頁自動記錄的優先)
+ * - 當天已有快照就不覆蓋(使用者手動或網頁自動記錄的優先),因此可安全地重複執行(補跑)
  * - 與前端相同:保留最近 365 筆,超過的舊快照一併刪除
  */
 export async function runDailySnapshot(deps: DailySnapshotDeps): Promise<DailySnapshotSummary> {
+  const startedAt = Date.now();
+  const budget = deps.timeBudgetMs ?? CRON_TIME_BUDGET_MS;
   const db = deps.getDb();
   const date = dateStrInTimeZone(deps.now?.() ?? new Date());
   const allUsers = await db.select({ id: users.id }).from(users);
   const summary: DailySnapshotSummary = {
-    date, processed: 0, created: 0, skippedExisting: 0, skippedEmpty: 0, failures: [],
+    date, processed: 0, created: 0, skippedExisting: 0, skippedEmpty: 0, notProcessed: 0, failures: [],
   };
+  if (allUsers.length === 0) return summary;
 
-  await forEachWithConcurrency(allUsers, CONCURRENCY, async (user) => {
+  let quotes: QuoteMap | undefined;
+  if (deps.prefetchQuotes) {
+    try {
+      quotes = await deps.prefetchQuotes(db);
+    } catch (e) {
+      // 批次查價失敗不中斷:改由個別使用者各自查
+      console.error('[daily-snapshot] prefetch quotes failed:', e instanceof Error ? e.message : 'unknown');
+    }
+  }
+
+  const { notStarted } = await forEachWithConcurrency(allUsers, deps.concurrency ?? CRON_CONCURRENCY, async (user) => {
     summary.processed += 1;
     try {
       const rows = await snapshotsStore.getAll(db, user.id);
@@ -54,7 +76,7 @@ export async function runDailySnapshot(deps: DailySnapshotDeps): Promise<DailySn
         return;
       }
 
-      const snap = await deps.computeUserSnapshot(db, user.id, { date, history });
+      const snap = await deps.computeUserSnapshot(db, user.id, { date, history, quotes });
       if (!snap) {
         summary.skippedEmpty += 1;
         return;
@@ -71,7 +93,11 @@ export async function runDailySnapshot(deps: DailySnapshotDeps): Promise<DailySn
       console.error(`[daily-snapshot] user ${user.id} failed`, error);
       summary.failures.push({ userId: user.id, error: error.message });
     }
-  });
+  }, { shouldStop: () => Date.now() - startedAt > budget });
 
+  summary.notProcessed = notStarted;
+  if (notStarted > 0) {
+    console.warn(`[daily-snapshot] time budget exhausted, ${notStarted} users left for the catch-up run`);
+  }
   return summary;
 }

@@ -1,6 +1,8 @@
 {
   "crons": [
     { "path": "/api/cron/daily-check", "schedule": "0 1 * * *" },
-    { "path": "/api/cron/daily-snapshot", "schedule": "30 6 * * *" }
+    { "path": "/api/cron/daily-check?run=catchup", "schedule": "0 4 * * *" },
+    { "path": "/api/cron/daily-snapshot", "schedule": "30 6 * * *" },
+    { "path": "/api/cron/daily-snapshot?run=catchup", "schedule": "30 12 * * *" }
   ]
 }
