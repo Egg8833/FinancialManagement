@@ -7,7 +7,7 @@ import { useStockContext } from '../context/StockContext';
 import type { DividendRecord, StockItem, StockQuote } from '../types';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
-import { toTWDRate } from '../lib/stockCalc';
+import { toTWDRate, annualize, cashDividendsBySymbolTWD } from '../lib/stockCalc';
 
 // ─── 計算輔助 ─────────────────────────────────────────────────────────────────
 
@@ -22,15 +22,12 @@ function calcCurrentValueTWD(item: StockItem, quote: StockQuote | undefined, usd
   return quote.currency === 'USD' ? value * usdToTwd : value;
 }
 
+/** 已收現金股利(TWD);股票股利為配股,不計金額(與摘要、持倉頁一致) */
 function calcDividendsTWD(symbol: string, records: DividendRecord[], usdToTwd: number): number {
-  return records
-    .filter(r => r.symbol === symbol)
-    .reduce((sum, r) => {
-      const total = r.dividendPerShare * r.shares;
-      return sum + (r.currency === 'USD' ? total * usdToTwd : total);
-    }, 0);
+  return cashDividendsBySymbolTWD(records, usdToTwd).get(symbol) ?? 0;
 }
 
+/** 含息年化報酬;持有不足 7 天或全損時回 null(共用 stockCalc.annualize,避免負底數算出 NaN) */
 function calcAnnualizedReturn(
   costBasis: number,
   currentValue: number,
@@ -39,9 +36,8 @@ function calcAnnualizedReturn(
 ): number | null {
   if (!purchaseDate || costBasis <= 0) return null;
   const holdingDays = Math.floor((Date.now() - new Date(purchaseDate).getTime()) / 86_400_000);
-  if (holdingDays < 7) return null;
-  const totalReturn = (currentValue - costBasis + dividends) / costBasis;
-  return Math.pow(1 + totalReturn, 365 / holdingDays) - 1;
+  if (Number.isNaN(holdingDays)) return null;
+  return annualize((currentValue - costBasis + dividends) / costBasis, holdingDays);
 }
 
 function holdingPeriodBadge(purchaseDate: string | undefined): { label: string; cls: string } | null {
