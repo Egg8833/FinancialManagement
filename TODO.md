@@ -11,3 +11,13 @@ LINE Notify 已停用，改用 LINE Messaging API。
 - [ ] 實作
   - 設定頁產生綁定碼，傳給官方帳號完成綁定
   - 每日排程（dailyCheck）的提醒流程加上 LINE 管道
+
+## 高隱私模式（選用端對端加密）
+
+讓在意隱私的使用者選擇「連營運者都看不到財務資料」。規格：[docs/superpowers/specs/2026-12-07-privacy-mode-design.md](docs/superpowers/specs/2026-12-07-privacy-mode-design.md)
+
+已定案：選用制、密語 + 復原碼、預設本裝置記住密語、逐筆加密、持股代號可明文給伺服器做提醒。
+
+- [ ] 評估是否實作（代價：高隱私模式下報表只寄通知、沒開 app 的日子沒有自動快照）
+- [ ] 實作前請審查代理再審一次規格
+- [ ] 分期：P1 加密核心 → P2 最小揭露提醒 → P3 變更密語、隱私權頁等
