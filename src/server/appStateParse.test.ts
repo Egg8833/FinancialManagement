@@ -2,6 +2,16 @@ import { describe, it, expect } from 'vitest';
 import { parseFinancialState } from './appStateParse';
 
 describe('parseFinancialState', () => {
+  it('每月收支合併舊版整包鍵與依年份拆分的鍵', () => {
+    const item = { id: 'e1', amount: 100 };
+    const r = parseFinancialState({
+      monthlyRecords: { '2025-12': { income: [], expense: [item] } },
+      'monthlyRecords:2026': { '2026-01': { income: [item], expense: [] } },
+    });
+    expect(Object.keys(r.monthlyRecords).sort()).toEqual(['2025-12', '2026-01']);
+    expect(r.monthlyRecords['2026-01'].income).toEqual([item]);
+  });
+
   it('空狀態回傳預設值', () => {
     expect(parseFinancialState({})).toEqual({
       stockItems: [],

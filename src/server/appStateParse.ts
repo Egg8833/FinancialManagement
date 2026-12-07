@@ -2,6 +2,7 @@ import { z, type ZodType } from 'zod';
 import type {
   StockItem, StakingItem, LoanItem, CashFlowItem, CashflowTemplate, MonthRecord, DividendRecord, AnnualEntry,
 } from '../types';
+import { mergeMonthlyRecords } from '../lib/monthlyRecordsStorage';
 
 /**
  * 伺服器端(cron 報表、質押警示)讀取 app_state 時的寬鬆驗證。
@@ -92,7 +93,8 @@ export function parseFinancialState(state: Record<string, unknown>): FinancialSt
     stakingItems: lenientArray<StakingItem>(state.stakingItems, stakingItem),
     loans: lenientArray<LoanItem>(state.loans, loanItem),
     cashflowTemplate: parseCashFlowLists(state.cashflowTemplate) ?? { income: [], expense: [] },
-    monthlyRecords: parseMonthlyRecords(state.monthlyRecords),
+    // 舊版整包鍵 + 依年份拆分的鍵(monthlyRecords:YYYY)合併
+    monthlyRecords: parseMonthlyRecords(mergeMonthlyRecords(state)),
     dividendRecords: lenientArray<DividendRecord>(state.dividendRecords, dividendRecord),
     annualEntries: lenientArray<AnnualEntry>(state.annualEntries, annualEntry),
     ...scalarsSchema.parse(state),
