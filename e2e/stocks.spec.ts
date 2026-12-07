@@ -30,7 +30,7 @@ test.describe('股票頁', () => {
     await expect(page.getByText('960,000').first()).toBeVisible();
     expect(await hasHorizontalOverflow(page)).toBe(false);
 
-    await page.getByRole('button', { name: '績效分析' }).click();
+    await page.getByRole('button', { name: '績效與配置' }).click();
     await expect(page.getByText('含息總報酬率')).toBeVisible();
     expect(await hasHorizontalOverflow(page)).toBe(false);
 

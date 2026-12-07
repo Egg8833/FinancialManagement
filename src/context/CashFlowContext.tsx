@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, ReactNode, useMemo, useEffect, useCallback } from 'react';
+import { createContext, useContext, ReactNode, useMemo, useCallback } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import { useMonthlyRecords } from '../hooks/useMonthlyRecords';
 import { monthKey } from '../lib/utils';
@@ -55,21 +55,6 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
 
   // 固定為當月 key，加上 useMemo 避免每次 render 重算
   const currentMonthKey = useMemo(() => monthKey(new Date()), []);
-
-  // 一次性 migration：incomeItems/expenseItems → cashflowTemplate
-  useEffect(() => {
-    if (localStorage.getItem('app-cashflow-migrated-v1')) return;
-    const rawIncome  = localStorage.getItem('app-income-v1');
-    const rawExpense = localStorage.getItem('app-expense-v1');
-    if (rawIncome || rawExpense) {
-      try {
-        const income  = rawIncome  ? JSON.parse(rawIncome)  : DEFAULT_INCOME;
-        const expense = rawExpense ? JSON.parse(rawExpense) : DEFAULT_EXPENSE;
-        setCashflowTemplate({ income, expense });
-      } catch { /* fallback to default */ }
-    }
-    localStorage.setItem('app-cashflow-migrated-v1', '1');
-  }, [setCashflowTemplate]); // 只會執行一次:完成後以 localStorage 旗標略過
 
   const clearCashFlowData = useCallback(() => {
     setMonthlyRecords({});

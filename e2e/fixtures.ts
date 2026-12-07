@@ -18,8 +18,8 @@ const DIVIDENDS: Record<string, { date: string; dividendPerShare: number }[]> = 
   'AAPL': [{ date: '2026-02-09', dividendPerShare: 0.26 }, { date: '2026-05-11', dividendPerShare: 0.26 }, { date: '2026-08-10', dividendPerShare: 0.26 }, { date: '2026-11-09', dividendPerShare: 0.27 }],
 };
 
-/** 攔截外部市場資料 API,並以訪客模式塞入測試資料 */
-async function setup(page: Page) {
+/** 攔截外部市場資料 API(報價、股利、歷史股價、台股名稱),結果固定、不依賴網路 */
+export async function mockMarketApis(page: Page) {
   await page.route('**/api/quote**', route => {
     const symbols = (new URL(route.request().url()).searchParams.get('symbols') ?? '').split(',');
     route.fulfill({ json: Object.fromEntries(symbols.filter(s => s in QUOTES).map(s => [s, QUOTES[s as keyof typeof QUOTES]])) });
@@ -31,7 +31,11 @@ async function setup(page: Page) {
   });
   await page.route('**/api/history**', route => route.fulfill({ json: [] }));
   await page.route('**/api/twse-name**', route => route.fulfill({ json: {} }));
+}
 
+/** 攔截外部市場資料 API,並以訪客模式塞入測試資料 */
+async function setup(page: Page) {
+  await mockMarketApis(page);
   await page.addInitScript(stocks => {
     // 只在第一次載入時寫入,之後的操作(例如切換隱藏金額)才不會被覆蓋
     if (sessionStorage.getItem('e2e-seeded')) return;

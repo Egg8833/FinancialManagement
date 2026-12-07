@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from 'react';
-import { AlertOctagon, ShieldCheck as ShieldOk, Layers, RotateCcw, Settings2 } from 'lucide-react';
+import { AlertOctagon, ShieldCheck as ShieldOk, Layers, RotateCcw, Settings2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import {
   simulatePortfolio,
@@ -19,6 +19,8 @@ export function PortfolioDropSimulator({ accounts }: { accounts: PledgeAccount[]
   const { showValues } = useSettingsContext();
   const [dropPct, setDropPct] = useState(20);
   const [adjustments, setAdjustments] = useState<Record<string, PledgeAdjustment>>({});
+  // 試算工具預設收合,只在標題列顯示「一起跌多少會被追繳」,不把各平台的實際明細往下擠
+  const [open, setOpen] = useState(false);
 
   const result = useMemo(() => simulatePortfolio(accounts, dropPct, adjustments), [accounts, dropPct, adjustments]);
 
@@ -41,21 +43,35 @@ export function PortfolioDropSimulator({ accounts }: { accounts: PledgeAccount[]
 
   return (
     <div className="mb-8 bg-white rounded-2xl border border-indigo-100 p-5">
-      <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-        <div className="flex items-center gap-2">
+      <div className={`flex items-center justify-between gap-3 flex-wrap ${open ? 'mb-4' : ''}`}>
+        <button
+          type="button"
+          onClick={() => setOpen(v => !v)}
+          aria-expanded={open}
+          className="flex flex-1 min-w-0 items-center gap-2 flex-wrap text-left"
+        >
           <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-600">
             <Layers className="w-3.5 h-3.5" /> 多帳戶
           </span>
           <span className="text-sm font-semibold text-gray-700">同步下跌情境模擬</span>
           <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{result.accounts.length} 個平台</span>
-        </div>
-        {hasAdjustments && (
+          {!open && firstToBreak && (
+            <span className={`text-xs font-medium ${firstToBreak.dropPctToCall > 0 ? 'text-gray-500' : 'text-rose-600'}`}>
+              {firstToBreak.dropPctToCall > 0
+                ? `— 一起跌 ${Math.ceil(firstToBreak.dropPctToCall)}% 會有帳戶被追繳`
+                : `— ${firstToBreak.platform} 已低於追繳線`}
+            </span>
+          )}
+          {open ? <ChevronUp className="w-4 h-4 text-gray-400 ml-auto" /> : <ChevronDown className="w-4 h-4 text-gray-400 ml-auto" />}
+        </button>
+        {open && hasAdjustments && (
           <button onClick={() => setAdjustments({})} className="inline-flex items-center gap-1 text-[10px] text-indigo-500 hover:text-indigo-700 font-medium transition-colors">
             <RotateCcw className="w-3 h-3" /> 清除所有試算
           </button>
         )}
       </div>
 
+      {open && (<>
       {/* 共同跌幅 */}
       <div className="mb-5">
         <div className="flex items-center justify-between mb-2">
@@ -230,6 +246,7 @@ export function PortfolioDropSimulator({ accounts }: { accounts: PledgeAccount[]
           {result.worst && result.worst.after.ratio < PLEDGE_WARN_RATIO && '（已進入警戒區間）'}。
         </p>
       )}
+      </>)}
     </div>
   );
 }
