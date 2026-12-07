@@ -8,6 +8,7 @@ import { positionTWD, formatQty, downloadCSV } from '../../lib/stockCalc';
 import { localDateStr } from '../../lib/dateUtils';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { MASK } from '../../lib/moneyFormat';
+import { platformOf } from '../../lib/stockPortfolio';
 
 /** 單檔占總市值超過此比例時標示集中風險（與績效分析頁一致） */
 const CONCENTRATION_PCT = 30;
@@ -71,7 +72,7 @@ export function BrokerageSummary({
   const merged = new Map<string, MergedStock>();
 
   for (const item of stockItems) {
-    const platform = item.platform?.trim() || '未分類';
+    const platform = platformOf(item);
     const quote = stockQuotes[item.symbol];
     const { costTWD, valueTWD, rate } = positionTWD(item, quote, usdToTwd);
     const dividendTWD = dividendByItem.get(item.id) ?? 0;

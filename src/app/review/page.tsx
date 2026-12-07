@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
@@ -8,51 +8,30 @@ import {
   Trophy, ThumbsDown, Target, HeartPulse, Sparkles, ChevronLeft, ChevronRight,
   Scale,
 } from 'lucide-react';
-import { useAssetContext } from '../../context/AssetContext';
-import { usePortfolioSummary, useGoals } from '../../context/AppContext';
+import { usePortfolioSummary } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
-import { useCashflowSources } from '../../hooks/useCashflowSources';
 import { TaxHelperCard } from '../../components/review/TaxHelperCard';
-import { useLoanContext } from '../../context/LoanContext';
-import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import { formatMoney, MASK } from '../../lib/moneyFormat';
 import { localDateStr } from '../../lib/dateUtils';
-import { positionTWD } from '../../lib/stockCalc';
-import { resolveCurrentAmount } from '../../lib/goalUtils';
-import {
-  cashflowForYear, dividendsForYear, holdingsForYear, netWorthForYear, realizedForYear,
-} from '../../lib/annualReview';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
-import { downloadShareImage, type ShareImageInput } from '../../components/review/shareImage';
+import { downloadShareImage } from '../../components/review/shareImage';
 import { StatCard, Section } from '../../components/review/ReviewParts';
-import { annualDebtCost } from '../../lib/annualDebtCost';
-import { fetchHistoryBars } from '../../lib/apiClient';
+import { useAnnualReview } from '../../hooks/useAnnualReview';
+import {
+  buildShareImageInput, pctStr, reviewHighlights, shortSymbol as short, type ReviewSummary,
+} from '../../lib/annualReviewSummary';
 
 const ReviewNetWorthChart = dynamic(
   () => import('../../components/review/ReviewNetWorthChart').then(m => ({ default: m.ReviewNetWorthChart })),
   { loading: () => <ChartSkeleton height="h-56" />, ssr: false },
 );
 
-const short = (s: string) => s.replace(/\.TWO?$/, '');
-const pctStr = (n: number, digits = 1) => `${n >= 0 ? '+' : ''}${n.toFixed(digits)}%`;
-
-/** 年初(或年底)收盤價:取區間內第一筆或最後一筆 */
-async function fetchClose(symbol: string, from: string, to: string, pick: 'first' | 'last'): Promise<number | null> {
-  const bars = await fetchHistoryBars(symbol, from, to);
-  if (!bars?.length) return null;
-  return (pick === 'first' ? bars[0] : bars[bars.length - 1]).close;
-}
-
 export default function AnnualReviewPage() {
-  const { showValues, usdToTwd } = useSettingsContext();
-  const { snapshots, assets } = useAssetContext();
-  const { netWorth, assetsLoading } = usePortfolioSummary();
-  const { goals } = useGoals();
-  const { stockItems, stockQuotes, dividendRecords, soldStocks } = useStockContext();
-  const { allStakingItems, allLoans } = useLoanContext();
-  const { annualEntries } = useCashFlowContext();
+  const { showValues } = useSettingsContext();
+  const { assetsLoading } = usePortfolioSummary();
+  const { stockItems } = useStockContext();
   const { toast } = useToast();
 
   const today = localDateStr();
@@ -60,134 +39,23 @@ export default function AnnualReviewPage() {
   // 1 月時預設看剛結束的去年
   const [year, setYear] = useState(() => (Number(today.slice(5, 7)) === 1 ? thisYear - 1 : thisYear));
 
-  const firstYear = useMemo(() => {
-    const years = [
-      ...snapshots.map(s => Number(s.date.slice(0, 4))),
-      ...annualEntries.map(e => e.year),
-      ...dividendRecords.map(r => Number(r.date.slice(0, 4))),
-    ].filter(Number.isFinite);
-    return Math.min(thisYear, ...years);
-  }, [snapshots, annualEntries, dividendRecords, thisYear]);
+  const {
+    firstYear, nw, cf, div, realized, interest, holdings, winners, losers, healthChange, goalStats,
+  } = useAnnualReview(year, today);
 
   const fmt = (n: number) => (showValues ? formatMoney(n) : MASK);
-  const signed = (n: number) => (showValues ? `${n >= 0 ? '+' : '−'}${formatMoney(Math.abs(n))}` : '****');
+  const signed = (n: number) => (showValues ? `${n >= 0 ? '+' : '−'}${formatMoney(Math.abs(n))}` : MASK);
 
-  const nw = useMemo(
-    () => netWorthForYear(snapshots, year, { currentNetWorth: netWorth, today }),
-    [snapshots, year, netWorth, today],
-  );
-  const cashflowSources = useCashflowSources();
-  const cf = useMemo(() => cashflowForYear({ year, today, sources: cashflowSources }), [year, today, cashflowSources]);
-  const div = useMemo(() => dividendsForYear(dividendRecords, year, usdToTwd), [dividendRecords, year, usdToTwd]);
-  const realized = useMemo(() => realizedForYear(soldStocks, year, usdToTwd), [soldStocks, year, usdToTwd]);
-  // 借款利息:今年用「截至今天」,與已除息的股利同一基準;往年用全年
-  const debtCost = useMemo(() => annualDebtCost(allStakingItems, allLoans, year, today), [allStakingItems, allLoans, year, today]);
-  const interest = useMemo(() => {
-    const c = debtCost;
-    const isNow = year === Number(today.slice(0, 4));
-    const pledge = isNow ? c.pledgeInterestToDate : c.pledgeInterest;
-    const loan = isNow ? c.loanInterestToDate : c.loanInterest;
-    return { pledge, loan, total: pledge + loan, any: c.pledge.length + c.loans.length > 0 };
-  }, [debtCost, year, today]);
-
-
-  // 持股年度表現:抓年初(與過去年度的年底)收盤價
-  const [prices, setPrices] = useState<{ year: number; start: Record<string, number>; end?: Record<string, number> } | null>(null);
-  const symbolsKey = useMemo(() => Array.from(new Set(stockItems.map(s => s.symbol))).sort().join(','), [stockItems]);
-  useEffect(() => {
-    if (!symbolsKey) return;
-    let cancelled = false;
-    const symbols = symbolsKey.split(',');
-    const isPast = year < thisYear;
-    (async () => {
-      const start: Record<string, number> = {};
-      const end: Record<string, number> = {};
-      await Promise.all(symbols.map(async sym => {
-        const s = await fetchClose(sym, `${year}-01-01`, `${year}-01-20`, 'first');
-        if (s) start[sym] = s;
-        if (isPast) {
-          const e = await fetchClose(sym, `${year}-12-10`, `${year}-12-31`, 'last');
-          if (e) end[sym] = e;
-        }
-      }));
-      if (!cancelled) setPrices({ year, start, end: isPast ? end : undefined });
-    })();
-    return () => { cancelled = true; };
-  }, [symbolsKey, year, thisYear]);
-
-  const holdings = useMemo(() => {
-    if (!prices || prices.year !== year) return null;
-    return holdingsForYear({
-      stocks: stockItems, quotes: stockQuotes, startPrices: prices.start, endPrices: prices.end, year, usdToTwd,
-    });
-  }, [prices, year, stockItems, stockQuotes, usdToTwd]);
-  const winners = useMemo(() => holdings?.filter(h => h.pct > 0).slice(0, 3) ?? [], [holdings]);
-  const losers = holdings ? [...holdings].reverse().filter(h => h.pct < 0).slice(0, 3) : [];
-
-  const healthChange = useMemo(() => {
-    const inYear = snapshots.filter(s => s.date.startsWith(String(year)) && typeof s.healthScore === 'number')
-      .sort((a, b) => a.date.localeCompare(b.date));
-    if (inYear.length < 2) return null;
-    return { from: inYear[0].healthScore!, to: inYear[inYear.length - 1].healthScore! };
-  }, [snapshots, year]);
-
-  const goalStats = useMemo(() => {
-    const stockValues: Record<string, number> = {};
-    for (const it of stockItems) stockValues[it.id] = positionTWD(it, stockQuotes[it.symbol], usdToTwd).valueTWD;
-    const done = goals.filter(g => g.targetAmount > 0 && resolveCurrentAmount(g, assets, stockValues, netWorth) >= g.targetAmount);
-    return { total: goals.length, done };
-  }, [goals, assets, stockItems, stockQuotes, usdToTwd, netWorth]);
-
-  // 亮點文字
-  const highlights = useMemo(() => {
-    const out: string[] = [];
-    if (nw && nw.delta > 0) out.push(`淨資產成長 ${nw.pct !== null ? pctStr(nw.pct) : showValues ? formatMoney(nw.delta) : MASK}`);
-    if (nw?.bestMonth) out.push(`${nw.bestMonth.month} 月是淨資產增加最多的月份`);
-    if (cf.savingsRate !== null && cf.savingsRate >= 20) out.push(`儲蓄率 ${cf.savingsRate.toFixed(0)}%,超過建議的 20%`);
-    if (div.total > 0) out.push(`全年領到 ${div.count} 筆現金股利${div.bySymbol[0] ? `,最多來自 ${short(div.bySymbol[0].symbol)}` : ''}`);
-    if (winners[0]) out.push(`表現最好的持股是 ${short(winners[0].symbol)}(${pctStr(winners[0].pct)})`);
-    if (goalStats.done.length) out.push(`已達成 ${goalStats.done.length} 個財務目標`);
-    if (healthChange && healthChange.to > healthChange.from) out.push(`財務健康分數從 ${healthChange.from} 進步到 ${healthChange.to}`);
-    return out;
-    // 依 showValues 遮蔽金額:切換「隱藏金額」時亮點文字也要跟著重算
-  }, [nw, cf, div, winners, goalStats, healthChange, showValues]);
+  const summary: ReviewSummary = useMemo(() => ({
+    year, nw, cf, div, realized, winners, healthChange,
+    goals: { total: goalStats.total, done: goalStats.done.length },
+  }), [year, nw, cf, div, realized, winners, healthChange, goalStats]);
+  // 依 showValues 遮蔽金額:切換「隱藏金額」時亮點文字也要跟著重算
+  const highlights = useMemo(() => reviewHighlights(summary, showValues), [summary, showValues]);
 
   const handleShare = async () => {
-    const tone = (n: number) => (n > 0 ? 'up' as const : n < 0 ? 'down' as const : 'neutral' as const);
-    // 隱藏金額時分享圖只放百分比與筆數,不洩漏金額
-    const money = (n: number) => (showValues ? formatMoney(n) : '—');
-    // 主標:有淨資產資料用成長率,否則改用儲蓄率
-    const head = nw
-      ? {
-          headline: '淨資產成長',
-          headlineValue: nw.pct !== null ? pctStr(nw.pct) : showValues ? signed(nw.delta) : '—',
-          headlineTone: tone(nw.delta),
-          subline: showValues ? `${formatMoney(nw.start)} → ${formatMoney(nw.end)}` : undefined,
-        }
-      : {
-          headline: '全年儲蓄率',
-          headlineValue: cf.savingsRate !== null ? `${cf.savingsRate.toFixed(1)}%` : '—',
-          headlineTone: cf.savingsRate !== null ? tone(cf.savingsRate) : 'neutral' as const,
-          subline: cf.months ? `統計 ${cf.months} 個月的收入與支出` : undefined,
-        };
-    const input: ShareImageInput = {
-      year,
-      ...head,
-      stats: [
-        // 主標已是儲蓄率時,第一格改放全年收入,避免重複
-        nw
-          ? { label: '儲蓄率', value: cf.savingsRate !== null ? `${cf.savingsRate.toFixed(1)}%` : '—', tone: cf.savingsRate !== null ? tone(cf.savingsRate) : 'neutral' }
-          : { label: '全年收入', value: money(cf.income) },
-        { label: '全年結餘', value: money(cf.net), tone: tone(cf.net) },
-        { label: '現金股利', value: !div.count ? '—' : showValues ? money(div.total) : `${div.count} 筆` },
-        { label: '已實現損益', value: showValues ? (realized.trades.length ? signed(realized.total) : '—') : `${realized.trades.length} 筆`, tone: tone(realized.total) },
-        { label: '最佳持股', value: winners[0] ? `${short(winners[0].symbol)} ${pctStr(winners[0].pct)}` : '—' },
-        { label: '財務目標', value: `${goalStats.done.length} / ${goalStats.total} 達成` },
-      ],
-      highlights: (nw ? highlights.slice(1) : highlights).slice(0, 3),
-    };
     try {
-      await downloadShareImage(input, `compass-${year}-review.png`);
+      await downloadShareImage(buildShareImageInput(summary, showValues), `compass-${year}-review.png`);
       toast('已下載分享圖');
     } catch {
       toast('產生分享圖失敗,請再試一次', 'error');

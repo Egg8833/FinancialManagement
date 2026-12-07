@@ -14,5 +14,10 @@ export async function GET(request: Request) {
   const parsed = parseSymbols(new URL(request.url).searchParams.get('symbols') ?? '');
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-  return NextResponse.json(await getUpcomingDividendData(parsed.symbols));
+  try {
+    return NextResponse.json(await getUpcomingDividendData(parsed.symbols));
+  } catch (error: unknown) {
+    console.error('Error fetching upcoming dividends:', error instanceof Error ? error.message : String(error));
+    return NextResponse.json({ error: 'Failed to fetch upcoming dividends' }, { status: 500 });
+  }
 }
