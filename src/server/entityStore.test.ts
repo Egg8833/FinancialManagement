@@ -28,6 +28,13 @@ describe('entityStore', () => {
     expect(rows[0].version).toBe(1);
   });
 
+  it('create 寫入的 JSON 原樣保存,get 讀單筆', async () => {
+    const data = { title: '中文', nested: { n: 1, arr: [1, 'x', null] }, flag: true };
+    await store.create(db, 'userA', 'a1', data);
+    expect(await store.get(db, 'userA', 'a1')).toEqual({ id: 'a1', data, version: 1 });
+    expect(await store.get(db, 'userB', 'a1')).toBeNull();
+  });
+
   it('使用者資料互相隔離', async () => {
     await store.create(db, 'userA', 'a1', { title: 'A的' });
     const rowsB = await store.getAll(db, 'userB');
