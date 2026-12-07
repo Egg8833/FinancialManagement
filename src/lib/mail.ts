@@ -171,81 +171,79 @@ export type ReportPayload = {
 };
 
 // ── HTML Generator ──
-export function generateAssetReportHtml(data: ReportPayload): string {
-  const fmt = emailMoney;
-  const fmtPct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
-  const dateStr = emailDate(new Date(data.generatedAt || Date.now()));
+/** 信件日期:2026年12月7日 星期一 */
+function emailDate(at: Date = new Date()): string {
+  return at.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+}
 
-  // Palette
-  const C_RED = '#dc2626';
-  const C_YELLOW = '#d97706';
-  const C_GREEN = '#059669';
-  // 台灣慣例：漲 = 紅, 跌 = 綠
-  const twPnlColor = (v: number) => v >= 0 ? C_RED : C_GREEN;
-  const pledgeColor = (isRed: boolean, isYellow: boolean) => isRed ? C_RED : isYellow ? C_YELLOW : C_GREEN;
+/** 信件金額(四捨五入到元) */
+const emailMoney = (n: number) => `NT$ ${Math.round(n).toLocaleString('en-US')}`;
 
-  const cashFlowColor = data.monthlyNetCashFlow >= 0 ? '#10b981' : '#ef4444';
-  const totalStockValue = data.stockItems.reduce((s, i) => s + i.marketValueTWD, 0);
-  const totalUnrealizedPnL = data.stockItems.reduce((s, i) => s + i.unrealizedPnL, 0);
+/* ── 每週資產報表:每個區塊一個函式,沒有資料的區塊回傳空字串 ── */
 
-  const raw = `
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f3f4f6;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;">
-<div style="max-width:660px;margin:20px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+const C_RED = '#dc2626';
+const C_YELLOW = '#d97706';
+const C_GREEN = '#059669';
+/** 台灣慣例:漲 = 紅, 跌 = 綠 */
+const twPnlColor = (v: number) => (v >= 0 ? C_RED : C_GREEN);
+const fmtPct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
+const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-  <!-- Header -->
+function reportHeader(dateStr: string): string {
+  return `
   <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:32px 28px;color:#fff;">
     <div style="font-size:11px;opacity:0.7;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Compass Asset Report</div>
     <h1 style="margin:0 0 4px 0;font-size:22px;">📊 每週資產狀況報表</h1>
     <p style="margin:0;font-size:13px;opacity:0.85;">${dateStr}</p>
-  </div>
+  </div>`;
+}
 
-  <!-- KPI Summary -->
+function reportKpis(data: ReportPayload): string {
+  const tile = (label: string, value: number, bg: string, color: string) => `
+        <td style="padding:14px 16px;background:${bg};border-radius:10px;width:33%;vertical-align:top;">
+          <div style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">${label}</div>
+          <div style="font-size:20px;font-weight:700;color:${color};margin-top:4px;">${emailMoney(value)}</div>
+        </td>`;
+  return `
   <div style="padding:24px 28px 0;">
     <table style="width:100%;border-collapse:collapse;">
       <tr>
-        <td style="padding:14px 16px;background:#f0fdf4;border-radius:10px;width:33%;vertical-align:top;">
-          <div style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">總資產</div>
-          <div style="font-size:20px;font-weight:700;color:#059669;margin-top:4px;">${fmt(data.totalAssets)}</div>
-        </td>
+        ${tile('總資產', data.totalAssets, '#f0fdf4', '#059669')}
         <td style="width:8px;"></td>
-        <td style="padding:14px 16px;background:#fef2f2;border-radius:10px;width:33%;vertical-align:top;">
-          <div style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">總負債</div>
-          <div style="font-size:20px;font-weight:700;color:#dc2626;margin-top:4px;">${fmt(data.totalLiabilities)}</div>
-        </td>
+        ${tile('總負債', data.totalLiabilities, '#fef2f2', '#dc2626')}
         <td style="width:8px;"></td>
-        <td style="padding:14px 16px;background:#eef2ff;border-radius:10px;width:33%;vertical-align:top;">
-          <div style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">淨資產</div>
-          <div style="font-size:20px;font-weight:700;color:#4f46e5;margin-top:4px;">${fmt(data.netWorth)}</div>
-        </td>
+        ${tile('淨資產', data.netWorth, '#eef2ff', '#4f46e5')}
       </tr>
     </table>
-  </div>
+  </div>`;
+}
 
-  <!-- Cash Flow -->
+function reportCashflow(data: ReportPayload): string {
+  const netColor = data.monthlyNetCashFlow >= 0 ? '#10b981' : '#ef4444';
+  return `
   <div style="padding:20px 28px 0;">
     <div style="background:#fafafa;border-radius:10px;padding:16px 20px;">
       <div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:10px;">💰 每月現金流</div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <tr>
           <td style="padding:4px 0;color:#6b7280;">每月收入</td>
-          <td style="padding:4px 0;text-align:right;font-weight:600;color:#059669;">${fmt(data.totalMonthlyIncome)}</td>
+          <td style="padding:4px 0;text-align:right;font-weight:600;color:#059669;">${emailMoney(data.totalMonthlyIncome)}</td>
         </tr>
         <tr>
           <td style="padding:4px 0;color:#6b7280;">每月支出</td>
-          <td style="padding:4px 0;text-align:right;font-weight:600;color:#dc2626;">${fmt(data.totalMonthlyExpense)}</td>
+          <td style="padding:4px 0;text-align:right;font-weight:600;color:#dc2626;">${emailMoney(data.totalMonthlyExpense)}</td>
         </tr>
         <tr style="border-top:1px solid #e5e7eb;">
           <td style="padding:8px 0 0;font-weight:700;color:#374151;">月淨現金流</td>
-          <td style="padding:8px 0 0;text-align:right;font-weight:700;color:${cashFlowColor};">${fmt(data.monthlyNetCashFlow)}</td>
+          <td style="padding:8px 0 0;text-align:right;font-weight:700;color:${netColor};">${emailMoney(data.monthlyNetCashFlow)}</td>
         </tr>
       </table>
     </div>
-  </div>
+  </div>`;
+}
 
-  <!-- Assets Detail -->
+function reportAssets(data: ReportPayload): string {
+  return `
   <div style="padding:20px 28px 0;">
     <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">📦 資產明細</div>
     <table style="width:100%;border-collapse:collapse;font-size:13px;">
@@ -254,14 +252,16 @@ export function generateAssetReportHtml(data: ReportPayload): string {
         ${cat.items.map(item => `
           <tr>
             <td style="padding:6px 12px;color:#4b5563;border-bottom:1px solid #f3f4f6;">${esc(item.name)}</td>
-            <td style="padding:6px 12px;text-align:right;font-weight:600;color:#374151;border-bottom:1px solid #f3f4f6;">${fmt(item.amount)}</td>
+            <td style="padding:6px 12px;text-align:right;font-weight:600;color:#374151;border-bottom:1px solid #f3f4f6;">${emailMoney(item.amount)}</td>
           </tr>
         `).join('')}
       `).join('')}
     </table>
-  </div>
+  </div>`;
+}
 
-  <!-- Liabilities Detail -->
+function reportLiabilities(data: ReportPayload): string {
+  return `
   <div style="padding:20px 28px 0;">
     <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">📋 負債明細</div>
     <table style="width:100%;border-collapse:collapse;font-size:13px;">
@@ -271,14 +271,16 @@ export function generateAssetReportHtml(data: ReportPayload): string {
             ${esc(item.name)}
             ${item.description ? `<div style="font-size:11px;color:#9ca3af;">${esc(item.description)}</div>` : ''}
           </td>
-          <td style="padding:6px 12px;text-align:right;font-weight:600;color:#dc2626;border-bottom:1px solid #f3f4f6;">${fmt(item.amount)}</td>
+          <td style="padding:6px 12px;text-align:right;font-weight:600;color:#dc2626;border-bottom:1px solid #f3f4f6;">${emailMoney(item.amount)}</td>
         </tr>
       `).join('')}
     </table>
-  </div>
+  </div>`;
+}
 
-  <!-- Loans -->
-  ${data.loans.length > 0 ? `
+function reportLoans(data: ReportPayload): string {
+  if (data.loans.length === 0) return '';
+  return `
   <div style="padding:20px 28px 0;">
     <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">🏦 貸款進度</div>
     <table style="width:100%;border-collapse:collapse;font-size:12px;">
@@ -291,29 +293,55 @@ export function generateAssetReportHtml(data: ReportPayload): string {
       ${data.loans.map(loan => `
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;">${esc(loan.name)}（${esc(loan.bank)}）</td>
-          <td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f3f4f6;">${fmt(loan.principal)}</td>
-          <td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f3f4f6;">${fmt(loan.monthlyPayment)}</td>
+          <td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f3f4f6;">${emailMoney(loan.principal)}</td>
+          <td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f3f4f6;">${emailMoney(loan.monthlyPayment)}</td>
           <td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f3f4f6;">${loan.remainingPeriods} 期</td>
         </tr>
       `).join('')}
     </table>
-  </div>
-  ` : ''}
+  </div>`;
+}
 
-  <!-- ── 投資標的清單 ── -->
-  ${data.stockItems.length > 0 ? `
+function reportStockRow(stock: ReportStockItem): string {
+  const isTW = stock.symbol.endsWith('.TW') || stock.symbol.endsWith('.TWO');
+  const displaySymbol = isTW ? stock.symbol.replace(/\.(TW|TWO)$/, '') : stock.symbol;
+  const priceDisplay = stock.currency === 'USD'
+    ? `$${stock.currentPrice.toFixed(2)}`
+    : `${stock.currentPrice.toLocaleString('en-US')}`;
+  const sharesDisplay = isTW ? formatTwShares(stock.shares) : `${stock.shares.toLocaleString('en-US')} 股`;
+  const pnlColor = twPnlColor(stock.unrealizedPnL);
+  return `
+          <tr style="border-bottom:1px solid #f3f4f6;">
+            <td style="padding:8px 10px;">
+              <div style="font-weight:700;color:#1f2937;">${esc(displaySymbol)}</div>
+              ${stock.shortName ? `<div style="font-size:11px;color:#9ca3af;">${esc(stock.shortName)}</div>` : ''}
+              <div style="font-size:11px;color:#9ca3af;">${sharesDisplay}${stock.platform ? ` · ${esc(stock.platform)}` : ''}</div>
+              ${stock.priceAlert ? `<div style="font-size:11px;font-weight:700;color:#b45309;">🔔 ${stock.priceAlert.hit === 'above' ? '已達目標價' : '已跌破停損價'} ${esc(String(stock.priceAlert.target))}</div>` : ''}
+            </td>
+            <td style="padding:8px 10px;text-align:right;font-weight:600;color:#374151;">${priceDisplay}</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:600;color:${twPnlColor(stock.changePercent)};">${fmtPct(stock.changePercent)}</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:600;color:#374151;">${emailMoney(stock.marketValueTWD)}</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:600;color:${pnlColor};">${stock.unrealizedPnL >= 0 ? '+' : ''}${emailMoney(stock.unrealizedPnL)}</td>
+          </tr>`;
+}
+
+function reportStocks(data: ReportPayload): string {
+  if (data.stockItems.length === 0) return '';
+  const totalStockValue = data.stockItems.reduce((s, i) => s + i.marketValueTWD, 0);
+  const totalUnrealizedPnL = data.stockItems.reduce((s, i) => s + i.unrealizedPnL, 0);
+  return `
   <div style="padding:20px 28px 0;">
     <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">📈 持股資產狀況</div>
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;">
       <tr>
         <td style="padding:10px 14px;background:#f0fdf4;border-radius:8px;vertical-align:top;width:50%;">
           <div style="font-size:11px;color:#6b7280;">持股總市值</div>
-          <div style="font-size:16px;font-weight:700;color:#059669;">${fmt(totalStockValue)}</div>
+          <div style="font-size:16px;font-weight:700;color:#059669;">${emailMoney(totalStockValue)}</div>
         </td>
         <td style="width:8px;"></td>
         <td style="padding:10px 14px;background:${totalUnrealizedPnL >= 0 ? '#fef2f2' : '#f0fdf4'};border-radius:8px;vertical-align:top;width:50%;">
           <div style="font-size:11px;color:#6b7280;">未實現損益</div>
-          <div style="font-size:16px;font-weight:700;color:${twPnlColor(totalUnrealizedPnL)};">${totalUnrealizedPnL >= 0 ? '+' : ''}${fmt(totalUnrealizedPnL)}</div>
+          <div style="font-size:16px;font-weight:700;color:${twPnlColor(totalUnrealizedPnL)};">${totalUnrealizedPnL >= 0 ? '+' : ''}${emailMoney(totalUnrealizedPnL)}</div>
         </td>
       </tr>
     </table>
@@ -325,54 +353,31 @@ export function generateAssetReportHtml(data: ReportPayload): string {
         <th style="padding:8px 10px;text-align:right;color:#6b7280;font-weight:600;">市值(TWD)</th>
         <th style="padding:8px 10px;text-align:right;color:#6b7280;font-weight:600;">損益</th>
       </tr>
-      ${data.stockItems.map(stock => {
-        const isTW = stock.symbol.endsWith('.TW') || stock.symbol.endsWith('.TWO');
-        const displaySymbol = isTW ? stock.symbol.replace(/\.(TW|TWO)$/, '') : stock.symbol;
-        const priceDisplay = stock.currency === 'USD'
-          ? `$${stock.currentPrice.toFixed(2)}`
-          : `${stock.currentPrice.toLocaleString('en-US')}`;
-        const changeColor = twPnlColor(stock.changePercent);
-        const pnlColor = twPnlColor(stock.unrealizedPnL);
-        const sharesDisplay = isTW
-          ? formatTwShares(stock.shares)
-          : `${stock.shares.toLocaleString('en-US')} 股`;
-        return `
-          <tr style="border-bottom:1px solid #f3f4f6;">
-            <td style="padding:8px 10px;">
-              <div style="font-weight:700;color:#1f2937;">${esc(displaySymbol)}</div>
-              ${stock.shortName ? `<div style="font-size:11px;color:#9ca3af;">${esc(stock.shortName)}</div>` : ''}
-              <div style="font-size:11px;color:#9ca3af;">${sharesDisplay}${stock.platform ? ` · ${esc(stock.platform)}` : ''}</div>
-              ${stock.priceAlert ? `<div style="font-size:11px;font-weight:700;color:#b45309;">🔔 ${stock.priceAlert.hit === 'above' ? '已達目標價' : '已跌破停損價'} ${esc(String(stock.priceAlert.target))}</div>` : ''}
-            </td>
-            <td style="padding:8px 10px;text-align:right;font-weight:600;color:#374151;">${priceDisplay}</td>
-            <td style="padding:8px 10px;text-align:right;font-weight:600;color:${changeColor};">${fmtPct(stock.changePercent)}</td>
-            <td style="padding:8px 10px;text-align:right;font-weight:600;color:#374151;">${fmt(stock.marketValueTWD)}</td>
-            <td style="padding:8px 10px;text-align:right;font-weight:600;color:${pnlColor};">${stock.unrealizedPnL >= 0 ? '+' : ''}${fmt(stock.unrealizedPnL)}</td>
-          </tr>
-        `;
-      }).join('')}
+      ${data.stockItems.map(reportStockRow).join('')}
     </table>
-  </div>
-  ` : ''}
+  </div>`;
+}
 
-  <!-- ── 股利 ── -->
-  ${data.dividends && (data.dividends.received.length > 0 || data.dividends.upcoming.length > 0) ? `
+function reportDividends(data: ReportPayload): string {
+  const d = data.dividends;
+  if (!d || (d.received.length === 0 && d.upcoming.length === 0)) return '';
+  return `
   <div style="padding:20px 28px 0;">
     <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">💰 股利</div>
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;">
       <tr>
         <td style="padding:10px 14px;background:#f0fdf4;border-radius:8px;vertical-align:top;width:50%;">
-          <div style="font-size:11px;color:#6b7280;">本月已除息（${data.dividends.received.length} 筆）</div>
-          <div style="font-size:16px;font-weight:700;color:#059669;">${fmt(data.dividends.receivedTotal)}</div>
+          <div style="font-size:11px;color:#6b7280;">本月已除息（${d.received.length} 筆）</div>
+          <div style="font-size:16px;font-weight:700;color:#059669;">${emailMoney(d.receivedTotal)}</div>
         </td>
         <td style="width:8px;"></td>
         <td style="padding:10px 14px;background:#eef2ff;border-radius:8px;vertical-align:top;width:50%;">
-          <div style="font-size:11px;color:#6b7280;">未來 30 天預計（${data.dividends.upcoming.length} 筆）</div>
-          <div style="font-size:16px;font-weight:700;color:#4f46e5;">≈ ${fmt(data.dividends.upcomingTotal)}</div>
+          <div style="font-size:11px;color:#6b7280;">未來 30 天預計（${d.upcoming.length} 筆）</div>
+          <div style="font-size:16px;font-weight:700;color:#4f46e5;">≈ ${emailMoney(d.upcomingTotal)}</div>
         </td>
       </tr>
     </table>
-    ${data.dividends.upcoming.length > 0 ? `
+    ${d.upcoming.length > 0 ? `
     <table style="width:100%;border-collapse:collapse;font-size:12px;">
       <tr style="background:#f9fafb;">
         <th style="padding:8px 10px;text-align:left;color:#6b7280;font-weight:600;">除息日</th>
@@ -380,39 +385,39 @@ export function generateAssetReportHtml(data: ReportPayload): string {
         <th style="padding:8px 10px;text-align:right;color:#6b7280;font-weight:600;">每股</th>
         <th style="padding:8px 10px;text-align:right;color:#6b7280;font-weight:600;">預計金額</th>
       </tr>
-      ${data.dividends.upcoming.map(d => `
+      ${d.upcoming.map(u => `
         <tr>
-          <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">${esc(d.exDate)}${d.announced ? '' : ' <span style="color:#9ca3af;">(預估)</span>'}</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">${esc(d.name ?? d.symbol)} <span style="color:#9ca3af;">${esc(d.symbol)}</span></td>
-          <td style="padding:6px 10px;text-align:right;border-bottom:1px solid #f3f4f6;">${d.dividendPerShare ?? '未公告'}</td>
-          <td style="padding:6px 10px;text-align:right;border-bottom:1px solid #f3f4f6;font-weight:600;">${d.amountTWD !== null ? fmt(d.amountTWD) : '—'}</td>
+          <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">${esc(u.exDate)}${u.announced ? '' : ' <span style="color:#9ca3af;">(預估)</span>'}</td>
+          <td style="padding:6px 10px;border-bottom:1px solid #f3f4f6;">${esc(u.name ?? u.symbol)} <span style="color:#9ca3af;">${esc(u.symbol)}</span></td>
+          <td style="padding:6px 10px;text-align:right;border-bottom:1px solid #f3f4f6;">${u.dividendPerShare ?? '未公告'}</td>
+          <td style="padding:6px 10px;text-align:right;border-bottom:1px solid #f3f4f6;font-weight:600;">${u.amountTWD !== null ? emailMoney(u.amountTWD) : '—'}</td>
         </tr>
       `).join('')}
     </table>
     <p style="font-size:11px;color:#9ca3af;margin:6px 0 0;">日期為除息日，台股通常約一個月後入帳；預估依去年同期除息推算。</p>
     ` : ''}
-  </div>
-  ` : ''}
+  </div>`;
+}
 
-  <!-- ── 質押維持率 ── -->
-  ${data.pledgeRatioData && data.pledgeRatioData.length > 0 ? `
-  <div style="padding:20px 28px 0;">
-    <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">🔒 質押狀況</div>
-    ${data.pledgeRatioData.map(p => {
-      const statusText = p.isRed ? '危險' : p.isYellow ? '警戒' : '安全';
-      const statusColor = pledgeColor(p.isRed, p.isYellow);
-      const badgeBg = p.isRed ? '#fee2e2' : p.isYellow ? '#fef3c7' : '#d1fae5';
-      const borderColor = p.isRed ? '#fecaca' : p.isYellow ? '#fde68a' : '#a7f3d0';
-      const bufferColor = p.isRed ? C_RED : C_GREEN;
-      const bufferBg = p.isRed ? '#fef2f2' : '#f0fdf4';
-      const bufferLabel = p.isRed ? '追繳缺口' : '安全緩衝';
-      const bufferDesc = p.isRed
-        ? `擔保品市值低於追繳門檻的差額，需補充此金額才能回到追繳線 (${PLEDGE_CALL_RATIO}%)。`
-        : `擔保品市值跌超過此金額後，維持率將低於 ${PLEDGE_CALL_RATIO}% 並觸發追繳。數字越大代表越安全。`;
-      const bufferValue = p.isRed
-        ? `-${p.shortage.toLocaleString('en-US')}`
-        : `+${p.buffer.toLocaleString('en-US')}`;
-      return `
+function reportPledgeCard(p: ReportPledgeRatio): string {
+  const statusText = p.isRed ? '危險' : p.isYellow ? '警戒' : '安全';
+  const statusColor = p.isRed ? C_RED : p.isYellow ? C_YELLOW : C_GREEN;
+  const badgeBg = p.isRed ? '#fee2e2' : p.isYellow ? '#fef3c7' : '#d1fae5';
+  const borderColor = p.isRed ? '#fecaca' : p.isYellow ? '#fde68a' : '#a7f3d0';
+  const bufferColor = p.isRed ? C_RED : C_GREEN;
+  const bufferBg = p.isRed ? '#fef2f2' : '#f0fdf4';
+  const bufferLabel = p.isRed ? '追繳缺口' : '安全緩衝';
+  const bufferDesc = p.isRed
+    ? `擔保品市值低於追繳門檻的差額，需補充此金額才能回到追繳線 (${PLEDGE_CALL_RATIO}%)。`
+    : `擔保品市值跌超過此金額後，維持率將低於 ${PLEDGE_CALL_RATIO}% 並觸發追繳。數字越大代表越安全。`;
+  const bufferValue = p.isRed ? `-${fmtInt(p.shortage)}` : `+${fmtInt(p.buffer)}`;
+  const stat = (label: string, value: string, color: string, bg: string, extra = '') => `
+            <td style="padding:10px 12px;background:${bg};border-radius:8px;vertical-align:top;width:32%;">
+              <div style="font-size:10px;color:#9ca3af;margin-bottom:3px;">${label}</div>
+              <div style="font-size:13px;font-weight:700;color:${color};">${value}</div>
+              <div style="font-size:10px;color:#9ca3af;">TWD</div>${extra}
+            </td>`;
+  return `
       <div style="border:1px solid ${borderColor};border-radius:12px;padding:18px;margin-bottom:12px;">
         <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
           <tr>
@@ -428,33 +433,28 @@ export function generateAssetReportHtml(data: ReportPayload): string {
         </table>
         <table style="width:100%;border-collapse:collapse;">
           <tr>
-            <td style="padding:10px 12px;background:#f9fafb;border-radius:8px;vertical-align:top;width:32%;">
-              <div style="font-size:10px;color:#9ca3af;margin-bottom:3px;">擔保品市值</div>
-              <div style="font-size:13px;font-weight:700;color:#1f2937;">${p.totalCollateralValueTWD.toLocaleString('en-US')}</div>
-              <div style="font-size:10px;color:#9ca3af;">TWD</div>
-            </td>
+            ${stat('擔保品市值', fmtInt(p.totalCollateralValueTWD), '#1f2937', '#f9fafb')}
             <td style="width:8px;"></td>
-            <td style="padding:10px 12px;background:#f9fafb;border-radius:8px;vertical-align:top;width:32%;">
-              <div style="font-size:10px;color:#9ca3af;margin-bottom:3px;">融資借款</div>
-              <div style="font-size:13px;font-weight:700;color:#1f2937;">${p.totalBorrowValue.toLocaleString('en-US')}</div>
-              <div style="font-size:10px;color:#9ca3af;">TWD</div>
-            </td>
+            ${stat('融資借款', fmtInt(p.totalBorrowValue), '#1f2937', '#f9fafb')}
             <td style="width:8px;"></td>
-            <td style="padding:10px 12px;border-radius:8px;vertical-align:top;width:32%;background:${bufferBg};">
-              <div style="font-size:10px;color:#9ca3af;margin-bottom:3px;">${bufferLabel}</div>
-              <div style="font-size:13px;font-weight:700;color:${bufferColor};">${bufferValue}</div>
-              <div style="font-size:10px;color:#9ca3af;">TWD</div>
-              <div style="font-size:10px;color:#9ca3af;margin-top:4px;line-height:1.4;">${bufferDesc}</div>
-            </td>
+            ${stat(bufferLabel, bufferValue, bufferColor, bufferBg, `
+              <div style="font-size:10px;color:#9ca3af;margin-top:4px;line-height:1.4;">${bufferDesc}</div>`)}
           </tr>
         </table>
-      </div>
-      `;
-    }).join('')}
-  </div>
-  ` : ''}
+      </div>`;
+}
 
-  <!-- Footer -->
+function reportPledge(data: ReportPayload): string {
+  if (!data.pledgeRatioData?.length) return '';
+  return `
+  <div style="padding:20px 28px 0;">
+    <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:12px;">🔒 質押狀況</div>
+    ${data.pledgeRatioData.map(reportPledgeCard).join('')}
+  </div>`;
+}
+
+function reportFooter(dateStr: string): string {
+  return `
   <div style="padding:24px 28px;margin-top:16px;border-top:1px solid #e5e7eb;">
     <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">
       此信件由資產羅盤系統自動產生 · ${dateStr}
@@ -462,22 +462,35 @@ export function generateAssetReportHtml(data: ReportPayload): string {
     <p style="font-size:10px;color:#9ca3af;margin:8px 0 0;text-align:center;line-height:1.5;">
       ${esc(QUOTE_SOURCE_NOTICE)}<br>${esc(INVESTMENT_DISCLAIMER)}<br>如不想再收到報表，請至網站「設定」將自動寄送改為「不自動寄送」。
     </p>
-  </div>
+  </div>`;
+}
 
+export function generateAssetReportHtml(data: ReportPayload): string {
+  const dateStr = emailDate(new Date(data.generatedAt || Date.now()));
+  const raw = `
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;">
+<div style="max-width:660px;margin:20px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+${[
+    reportHeader(dateStr),
+    reportKpis(data),
+    reportCashflow(data),
+    reportAssets(data),
+    reportLiabilities(data),
+    reportLoans(data),
+    reportStocks(data),
+    reportDividends(data),
+    reportPledge(data),
+    reportFooter(dateStr),
+  ].join('\n')}
 </div>
 </body>
 </html>
   `.trim();
   return raw.replace(/>\s+</g, '><');
 }
-
-/** 信件日期:2026年12月7日 星期一 */
-function emailDate(at: Date = new Date()): string {
-  return at.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
-}
-
-/** 信件金額(四捨五入到元) */
-const emailMoney = (n: number) => `NT$ ${Math.round(n).toLocaleString('en-US')}`;
 
 /** 提醒表格的表頭列 */
 function alertTableHead(cols: [label: string, align: 'left' | 'right'][]): string {
