@@ -51,3 +51,16 @@ export function toReturnSeries<T extends { date: string }>(
   if (!(base > 0)) return [];
   return points.map(p => ({ date: p.date, pct: ((value(p) - base) / base) * 100 }));
 }
+
+/**
+ * 由每日收盤價推算某天的指數點數與漲跌(舊快照沒有存大盤時補顯示用)。
+ * 取該日(含)之前最後一個交易日,漲跌 = 與再前一個交易日相比;找不到時回傳 null。
+ */
+export function marketPointFromBars(
+  symbol: string, bars: { date: string; close: number }[], date: string,
+): MarketIndexPoint | null {
+  const upto = bars.filter(b => b.date <= date).sort((a, b) => a.date.localeCompare(b.date));
+  if (upto.length < 2) return null;
+  const cur = upto[upto.length - 1], prev = upto[upto.length - 2];
+  return { s: symbol, c: round2(cur.close), d: round2(cur.close - prev.close) };
+}

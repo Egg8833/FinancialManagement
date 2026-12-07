@@ -94,3 +94,40 @@ describe('快照的大盤欄位', () => {
     expect(MARKET_SYMBOLS.every(isValidSymbol)).toBe(true);
   });
 });
+
+describe('marketPointFromBars', () => {
+  const bars = [
+    { date: '2026-12-03', close: 100 },
+    { date: '2026-12-04', close: 105 },
+    { date: '2026-12-08', close: 90 },
+  ];
+  it('取當天(含)之前最後一個交易日,與再前一日比較', async () => {
+    const { marketPointFromBars } = await import('./marketIndex');
+    // 12/7 週一但資料只到 12/4:沿用 12/4 收盤
+    expect(marketPointFromBars('^TWII', bars, '2026-12-07')).toEqual({ s: '^TWII', c: 105, d: 5 });
+    expect(marketPointFromBars('^TWII', bars, '2026-12-08')).toEqual({ s: '^TWII', c: 90, d: -15 });
+  });
+  it('資料不足兩天時回傳 null', async () => {
+    const { marketPointFromBars } = await import('./marketIndex');
+    expect(marketPointFromBars('^TWII', bars, '2026-12-03')).toBeNull();
+  });
+});
+
+describe('mergeStockLines', () => {
+  it('同代號合併市值,群組標示證券戶或筆數', async () => {
+    const { mergeStockLines } = await import('./snapshotDetail');
+    const merged = mergeStockLines([
+      { k: 'a', n: '2330', a: 100, g: '國泰' },
+      { k: 'b', n: '2330', a: 200, g: '元大' },
+      { k: 'c', n: '2330', a: 50, g: '國泰' },
+      { k: 'd', n: '0050', a: 10, g: '國泰' },
+      { k: 'e', n: '0050', a: 20, g: '國泰' },
+      { k: 'f', n: 'AAPL', a: 5 },
+    ]);
+    expect(merged).toEqual([
+      { k: 'sym:2330', n: '2330', a: 350, g: '國泰、元大' },
+      { k: 'sym:0050', n: '0050', a: 30, g: '國泰・2 筆' },
+      { k: 'sym:AAPL', n: 'AAPL', a: 5 },
+    ]);
+  });
+});

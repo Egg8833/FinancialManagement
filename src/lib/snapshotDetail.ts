@@ -50,6 +50,28 @@ export type DiffRow = {
   status: 'new' | 'removed' | 'up' | 'down' | 'same';
 };
 
+/**
+ * 個股明細依代號合併:同一檔股票分在多個證券戶或多筆買進時,只顯示一列(市值加總),
+ * 群組標籤列出所在證券戶。只影響顯示,儲存的快照仍保留每一筆持股。
+ */
+export function mergeStockLines(lines: SnapshotLine[]): SnapshotLine[] {
+  const bySymbol = new Map<string, { a: number; platforms: Set<string>; count: number }>();
+  for (const l of lines) {
+    const m = bySymbol.get(l.n) ?? { a: 0, platforms: new Set<string>(), count: 0 };
+    m.a += l.a;
+    m.count++;
+    if (l.g) m.platforms.add(l.g);
+    bySymbol.set(l.n, m);
+  }
+  return [...bySymbol.entries()].map(([n, m]) => {
+    const platforms = [...m.platforms];
+    const g = platforms.length > 1 ? platforms.join('、')
+      : platforms.length === 1 ? (m.count > 1 ? `${platforms[0]}・${m.count} 筆` : platforms[0])
+      : m.count > 1 ? `${m.count} 筆` : undefined;
+    return { k: `sym:${n}`, n, a: m.a, ...(g ? { g } : {}) };
+  });
+}
+
 /** 比對兩次快照的同一組細項;prev 為 undefined 時全部視為「無前次資料」(delta 0) */
 export function diffLines(cur: SnapshotLine[], prev: SnapshotLine[] | undefined): DiffRow[] {
   if (!prev) {

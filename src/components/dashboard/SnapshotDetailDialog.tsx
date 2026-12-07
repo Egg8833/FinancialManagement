@@ -7,8 +7,9 @@ import {
   Wallet, LineChart, CreditCard, Receipt, ChevronDown, Info,
 } from 'lucide-react';
 import type { AssetSnapshot } from '../../types';
-import { diffCategories, diffLines, previousSnapshot, type DiffRow } from '../../lib/snapshotDetail';
+import { diffCategories, diffLines, mergeStockLines, previousSnapshot, type DiffRow } from '../../lib/snapshotDetail';
 import { useSnapshotDetails } from '../../hooks/useSnapshotDetails';
+import { useMarketForDate } from '../../hooks/useMarketForDate';
 import { marketIndexName, marketPointPct } from '../../lib/marketIndex';
 
 /**
@@ -181,7 +182,8 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
     if (!d) return null;
     return {
       assets: diffLines(d.as, p?.as),
-      stocks: diffLines(d.st, p?.st),
+      // 同一檔股票(多個證券戶、多筆買進)合併成一列
+      stocks: diffLines(mergeStockLines(d.st), p ? mergeStockLines(p.st) : undefined),
       liabilities: diffLines(d.li, p?.li),
       expenses: diffLines(d.ex, p?.ex),
     };
@@ -200,6 +202,11 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
   }, [sections, hasPrevDetail]);
 
   const categories = useMemo(() => (snap ? diffCategories(snap, prev) : []), [snap, prev]);
+
+  // 大盤:快照有存就用;舊快照以歷史收盤價補上
+  const hasStoredMarket = !!snap?.market?.length;
+  const fallbackMarket = useMarketForDate(snap?.date, !!snap && !hasStoredMarket);
+  const market = hasStoredMarket ? snap!.market! : fallbackMarket;
 
   if (!mounted || !snap) return null;
 
@@ -243,11 +250,14 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
             <SummaryTile label="淨資產" now={snap.netWorth} before={prev?.netWorth} tone="good-up" fmt={fmt} />
           </div>
 
-          {snap.market && snap.market.length > 0 && (
+          {market && market.length > 0 && (
             <div className="rounded-xl border border-gray-100 px-3 py-2.5">
-              <p className="text-xs font-bold text-gray-600 mb-1.5">當天大盤</p>
+              <p className="text-xs font-bold text-gray-600 mb-1.5">
+                當天大盤
+                {!hasStoredMarket && <span className="ml-1.5 font-normal text-gray-400">（依歷史收盤價補上）</span>}
+              </p>
               <ul className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1.5">
-                {snap.market.map(m => (
+                {market.map(m => (
                   <li key={m.s} className="text-xs min-w-0">
                     <span className="text-gray-500">{marketIndexName(m.s)}</span>
                     <span className="block text-sm font-semibold text-gray-900 tabular-nums">
