@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import type { DividendRecord } from '../../../types';
 import { useStickyState } from '../../../hooks/useStickyState';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
-import { AmountInput } from '../../ui/AmountInput';
+import { useTaxEstimate } from '../../../hooks/useTaxEstimate';
 import {
-  compareDividendTax, domesticDividends, TAX_BRACKET_YEAR, DIVIDEND_CREDIT_CAP, SEPARATE_RATE,
+  domesticDividends, TAX_BRACKET_YEAR, DIVIDEND_CREDIT_CAP, SEPARATE_RATE,
 } from '../../../lib/dividendTax';
 
 /** 股利所得稅:合併計稅(8.5% 抵減)與分開計稅(28%)比較 */
@@ -17,11 +17,11 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
   // 5 月報稅季之前預設試算去年(要申報的那一年)
   const [year, setYear] = useState(month <= 5 ? currentYear - 1 : currentYear);
   const [open, setOpen] = useStickyState<boolean>(false, 'compass-dividend-tax-open');
-  // 只存在這台裝置
-  const [otherIncome, setOtherIncome] = useStickyState<string>('', 'compass-tax-other-net-income');
-
-  const dividends = useMemo(() => domesticDividends(records, year), [records, year]);
-  const result = useMemo(() => compareDividendTax(Number(otherIncome) || 0, dividends), [otherIncome, dividends]);
+  // 其他所得沿用年度回顧「報稅小幫手」填的薪資與扣除額(只填一次)
+  const estimate = useTaxEstimate(year);
+  const dividends = estimate.data.dividends;
+  const result = estimate.result.dividend;
+  const ready = estimate.hasSalary;
 
   if (dividends === 0 && domesticDividends(records, currentYear) === 0 && domesticDividends(records, currentYear - 1) === 0) return null;
 
@@ -38,7 +38,7 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-gray-800">股利所得稅試算</span>
           <span className="block text-xs text-gray-500 mt-0.5">
-            {otherIncome
+            {ready
               ? <>{year} 年建議<b className="text-indigo-700">{result.better === 'combined' ? '合併計稅' : '分開計稅'}</b>，可少繳 {f.money(result.saving)}</>
               : '比較合併計稅與分開計稅，看哪個比較省'}
           </span>
@@ -56,17 +56,27 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
                 <option value={currentYear}>{currentYear} 年（至今）</option>
               </select>
             </div>
-            <div className="w-56">
-              <label className="block text-xs text-gray-500 mb-1">股利以外的綜合所得淨額</label>
-              <AmountInput value={otherIncome} onChange={setOtherIncome} className="w-full border rounded-lg p-2 text-sm text-right" />
-            </div>
+            {ready && (
+              <div>
+                <p className="text-xs text-gray-500 mb-1">股利以外的綜合所得淨額</p>
+                <p className="text-sm font-semibold py-2">{f.money(estimate.result.netIncome)}</p>
+              </div>
+            )}
             <div>
               <p className="text-xs text-gray-500 mb-1">{year} 年國內股利</p>
               <p className="text-sm font-semibold py-2">{f.money(dividends)}</p>
             </div>
           </div>
+          {!ready && (
+            <p className="text-sm text-gray-600 bg-indigo-50 rounded-lg px-3 py-2">
+              要比較兩種計稅方式，需要知道股利以外的所得。請先到
+              <Link href="/review" className="text-indigo-600 font-semibold hover:underline mx-1">年度回顧的報稅小幫手</Link>
+              填寫薪資與家庭狀況（只填一次，這裡會自動帶入）。
+            </p>
+          )}
+          {ready && (<>
           <p className="text-xs text-gray-400 -mt-2">
-            綜合所得淨額 = 薪資等所得總額 − 免稅額 − 扣除額 − 特別扣除額，可參考去年報稅的「綜合所得淨額」。只存在這台裝置。
+            綜合所得淨額依報稅小幫手的薪資、免稅額與扣除額計算，要修改請到年度回顧。
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -87,6 +97,7 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
           <p className="text-xs text-gray-500">
             股利併入後的最高邊際稅率為 <b>{(result.marginalWithDividends * 100).toFixed(0)}%</b>。一般來說邊際稅率 30% 以下選合併計稅較省，40% 時分開計稅較省；30% 級距要實際算過。
           </p>
+          </>)}
           <p className="text-[11px] text-gray-400 leading-relaxed">
             依 {TAX_BRACKET_YEAR} 年度級距估算，只計台幣計價的股利（股票股利以面額計），美股等海外股利屬海外所得，不在此試算。
             未計入二代健保補充保費、最低稅負制與其他抵減，實際稅額以財政部報稅系統為準。

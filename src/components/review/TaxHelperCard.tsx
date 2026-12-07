@@ -1,59 +1,27 @@
 "use client";
 
-import { useMemo } from 'react';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import { useStickyState } from '../../hooks/useStickyState';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { useSettingsContext } from '../../context/SettingsContext';
-import { estimateIncomeTax, looksLikeMortgage, TAX_RULES } from '../../lib/incomeTax';
-
-export interface TaxHelperLoan {
-  id: string;
-  name: string;
-  /** 該年度利息 */
-  interest: number;
-}
-
-interface Props {
-  year: number;
-  /** 該年國內股利(台幣計價,含股票股利面額) */
-  dividends: number;
-  /** 全年存款利息(估算) */
-  interestIncome: number;
-  /** 該年保單保費 */
-  insurancePremiums: number;
-  /** 該年各筆貸款利息(勾選自用住宅房貸) */
-  loans: TaxHelperLoan[];
-}
-
-type Saved = { married: boolean; dependents: string; salary: string; spouseSalary: string; otherItemized: string; mortgageIds: string[] | null };
-const EMPTY: Saved = { married: false, dependents: '0', salary: '', spouseSalary: '', otherItemized: '', mortgageIds: null };
+import { useTaxEstimate } from '../../hooks/useTaxEstimate';
+import { TAX_RULES } from '../../lib/incomeTax';
+import { localDateStr } from '../../lib/dateUtils';
 
 /**
  * 年度回顧:報稅小幫手。股利、保費、存款利息、房貸利息由網站資料帶入,
- * 薪資與家庭狀況由使用者填(只存在這台裝置),估算列舉 vs 標準扣除與應納稅額。
+ * 薪資與家庭狀況由使用者填(只存在這台裝置,與股票股利分頁共用),估算列舉 vs 標準扣除與應納稅額。
  */
-export function TaxHelperCard({ year, dividends, interestIncome, insurancePremiums, loans }: Props) {
+export function TaxHelperCard({ year }: { year: number }) {
   const f = useMoneyFormat();
   const { showValues } = useSettingsContext();
   const [open, setOpen] = useStickyState<boolean>(false, 'compass-tax-helper-open');
-  const [saved, setSaved] = useStickyState<Saved>(EMPTY, 'compass-tax-helper-v1');
-  const set = <K extends keyof Saved>(k: K, v: Saved[K]) => setSaved(prev => ({ ...prev, [k]: v }));
-
-  // 沒存過勾選時,預設勾名稱像房貸的
-  const mortgageIds = saved.mortgageIds ?? loans.filter(l => looksLikeMortgage(l.name)).map(l => l.id);
-  const mortgageInterest = loans.filter(l => mortgageIds.includes(l.id)).reduce((s, l) => s + l.interest, 0);
-
-  const result = useMemo(() => estimateIncomeTax({
-    salary: Number(saved.salary) || 0,
-    spouseSalary: Number(saved.spouseSalary) || 0,
-    married: saved.married,
-    dependents: Number(saved.dependents) || 0,
-    interestIncome, dividends, insurancePremiums, mortgageInterest,
-    otherItemized: Number(saved.otherItemized) || 0,
-  }), [saved, interestIncome, dividends, insurancePremiums, mortgageInterest]);
-
-  const hasSalary = Number(saved.salary) > 0;
+  const {
+    profile: saved, update: set, data, mortgageIds, mortgageInterest,
+    interestIncome, interestIsOverride, setInterestOverride, hasSalary, result,
+  } = useTaxEstimate(year);
+  const { dividends, insurancePremiums, loans } = data;
+  const isPastYear = year < Number(localDateStr().slice(0, 4));
   const input = 'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-right tabular-nums outline-none focus:border-indigo-400';
   const amountType = showValues ? 'number' : 'password';
 
@@ -109,7 +77,23 @@ export function TaxHelperCard({ year, dividends, interestIncome, insurancePremiu
             <p className="text-xs font-semibold text-gray-600 mb-2">從網站資料帶入</p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
               <Row label="國內股利" value={f.money(dividends)} />
-              <Row label="存款利息（以目前存款估算）" value={f.money(interestIncome)} />
+              <li className="flex justify-between items-center gap-3 border-b border-gray-50 py-1">
+                <span className="text-gray-600">
+                  存款利息
+                  <span className="block text-[11px] text-gray-400">
+                    {interestIsOverride ? '自填金額' : `以目前存款估算${isPastYear ? '（過去年度請依扣繳憑單填寫）' : ''}`}
+                  </span>
+                </span>
+                <input
+                  type={amountType}
+                  inputMode="numeric"
+                  value={interestIsOverride ? String(interestIncome) : ''}
+                  onChange={e => setInterestOverride(e.target.value)}
+                  placeholder={showValues ? data.interestEstimate.toLocaleString('en-US') : '****'}
+                  aria-label="存款利息"
+                  className="w-32 border border-gray-200 rounded-lg px-2 py-1 text-sm text-right tabular-nums outline-none focus:border-indigo-400"
+                />
+              </li>
               <Row label="保單保費" value={f.money(insurancePremiums)} />
               <Row label="自用住宅房貸利息" value={f.money(mortgageInterest)} />
             </ul>

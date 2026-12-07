@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, X, Check } from 'lucide-react';
 import { useCashFlowContext } from '../context/CashFlowContext';
 import { useToast } from '../context/ToastContext';
@@ -14,12 +14,17 @@ import type { AnnualEntryCategory } from '../types';
  */
 export function QuickEntryButton() {
   const [open, setOpen] = useState(false);
+  const hidden = useHideOnScrollDown();
   return (
     <>
       <button
         onClick={() => setOpen(true)}
         aria-label="記一筆"
-        className="md:hidden no-print fixed right-4 bottom-20 z-40 w-12 h-12 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 flex items-center justify-center active:scale-95 transition-transform"
+        aria-hidden={hidden || undefined}
+        tabIndex={hidden ? -1 : undefined}
+        className={`md:hidden no-print fixed right-4 bottom-20 z-40 w-12 h-12 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 flex items-center justify-center active:scale-95 transition-all duration-200 ${
+          hidden ? 'translate-y-24 opacity-0 pointer-events-none' : ''
+        }`}
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
         <Plus className="w-6 h-6" />
@@ -27,6 +32,25 @@ export function QuickEntryButton() {
       {open && <QuickEntryDialog onClose={() => setOpen(false)} />}
     </>
   );
+}
+
+/** 往下捲動(閱讀內容)時收起,往上捲動或回到頂端時再出現,避免浮動按鈕擋住內容 */
+function useHideOnScrollDown(): boolean {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80) setHidden(false);
+      else if (y > lastY + 8) setHidden(true);
+      else if (y < lastY - 8) setHidden(false);
+      else return;
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return hidden;
 }
 
 function QuickEntryDialog({ onClose }: { onClose: () => void }) {
