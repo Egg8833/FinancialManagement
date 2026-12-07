@@ -5,13 +5,10 @@ import { useSession } from 'next-auth/react';
 import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Cloud, GraduationCap, RotateCcw, Palette } from 'lucide-react';
 import { ThemeSegmented } from '../../components/ThemeToggle';
 import { useAssetContext } from '../../context/AssetContext';
-import { useCashFlowContext } from '../../context/CashFlowContext';
-import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
-import { useStockContext } from '../../context/StockContext';
 import { useToast } from '../../context/ToastContext';
-import { buildBackup, applyBackup } from '../../lib/backup';
-import { localDateStr } from '../../lib/dateUtils';
+import { isBackupLike } from '../../lib/backup';
+import { useBackup } from '../../hooks/useBackup';
 import Link from 'next/link';
 import { DeleteAccountCard } from '../../components/DeleteAccountCard';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -20,12 +17,9 @@ import { isDemoAssets } from '../../lib/demoData';
 import { ReportScheduleCard } from '../../components/settings/ReportScheduleCard';
 
 export default function SettingsPage() {
-  const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, netWorthGoal, setNetWorthGoal, setLastExportDate, setOnboardingDone } = useSettingsContext();
-  const { stockItems, setStockItems } = useStockContext();
-  const { allStakingItems: stakingItems, setStakingItems, allLoans: loans, setLoans, borrowingLimits, setBorrowingLimits } = useLoanContext();
-  const { monthlyRecords, setMonthlyRecords, cashflowTemplate, setCashflowTemplate, annualEntries, setAnnualEntries, customCategories, setCustomCategories } = useCashFlowContext();
-  const { assets, liabilities, snapshots, replaceAssets, replaceLiabilities, replaceSnapshots } = useAssetContext();
-  const { soldStocks, setSoldStocks } = useStockContext();
+  const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, setOnboardingDone } = useSettingsContext();
+  const { assets } = useAssetContext();
+  const { exportBackup, importBackup } = useBackup();
   const { toast } = useToast();
   const { data: session, status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated' && !!session;
@@ -36,7 +30,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // 待確認匯入的備份內容（以站內確認視窗取代瀏覽器原生 confirm）
-  const [pendingBackup, setPendingBackup] = useState<Parameters<typeof applyBackup>[0] | null>(null);
+  const [pendingBackup, setPendingBackup] = useState<Record<string, unknown> | null>(null);
 
   const handleResetGuides = () => {
     resetGuideStorage();
@@ -84,32 +78,7 @@ export default function SettingsPage() {
     parseFloat(localUsdRate) !== usdToTwd;
 
   const handleExport = () => {
-    const backup = buildBackup({
-      assets,
-      liabilities,
-      snapshots,
-      stakingItems,
-      loans,
-      stockItems,
-      soldStocks,
-      monthlyRecords,
-      cashflowTemplate,
-      annualEntries,
-      borrowingLimits,
-      customCategories,
-      netWorthGoal,
-      usdToTwd,
-      userName,
-      userEmail,
-    });
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `compass-backup-${localDateStr()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setLastExportDate(localDateStr());
+    exportBackup();
     toast('備份已下載');
   };
 
@@ -120,7 +89,7 @@ export default function SettingsPage() {
     reader.onload = async (ev) => {
       try {
         const data = JSON.parse(ev.target?.result as string);
-        if (!data.version || !data.assets) {
+        if (!isBackupLike(data)) {
           toast('無效的備份檔案');
           return;
         }
@@ -138,15 +107,12 @@ export default function SettingsPage() {
     setPendingBackup(null);
     if (!data) return;
     try {
-      const { hasCloudFailure } = await applyBackup(data, {
-        replaceAssets, replaceLiabilities, replaceSnapshots,
-        setStakingItems, setLoans, setStockItems, setSoldStocks,
-        setMonthlyRecords, setCashflowTemplate, setAnnualEntries,
-        setBorrowingLimits, setCustomCategories, setNetWorthGoal,
+      // 輸入框跟著匯入的值更新
+      const { hasCloudFailure } = await importBackup(data, {
         setUsdToTwd: (v) => { setUsdToTwd(v); setLocalUsdRate(v.toString()); },
         setUserName: (v) => { setUserName(v); setLocalName(v); },
         setUserEmail: (v) => { setUserEmail(v); setLocalEmail(v); },
-      }, { allowIdentityOverride: !isGoogleLinked });
+      });
 
       if (hasCloudFailure) {
         toast('備份已匯入，但雲端同步的部分失敗，請稍後再試', 'error');

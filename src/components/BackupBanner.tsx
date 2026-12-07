@@ -3,13 +3,9 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { ShieldCheck, ShieldAlert, Download, X } from 'lucide-react';
-import { useAssetContext } from '../context/AssetContext';
-import { useCashFlowContext } from '../context/CashFlowContext';
-import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
-import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
-import { localDateStr } from '../lib/dateUtils';
+import { useBackup } from '../hooks/useBackup';
 
 function daysSince(isoDate: string): number {
   if (!isoDate) return Infinity;
@@ -17,11 +13,8 @@ function daysSince(isoDate: string): number {
 }
 
 export function BackupBanner() {
-  const { lastExportDate, setLastExportDate } = useSettingsContext();
-  const { stockItems } = useStockContext();
-  const { borrowingLimits, allLoans: loans, allStakingItems: stakingItems } = useLoanContext();
-  const { annualEntries, cashflowTemplate, monthlyRecords } = useCashFlowContext();
-  const { assets, liabilities, snapshots } = useAssetContext();
+  const { lastExportDate } = useSettingsContext();
+  const { exportBackup } = useBackup();
   const { toast } = useToast();
   const { status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated';
@@ -34,30 +27,7 @@ export function BackupBanner() {
   if (dismissed && !isOverdue) return null;
 
   const handleExportNow = () => {
-    const data = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      assets: assets,
-      liabilities: liabilities,
-      stakingItems: stakingItems,
-      loans: loans,
-      stockItems: stockItems,
-      monthlyRecords: monthlyRecords,
-      cashflowTemplate: cashflowTemplate,
-      incomeItems: cashflowTemplate.income,
-      expenseItems: cashflowTemplate.expense,
-      annualEntries: annualEntries,
-      snapshots: snapshots,
-      borrowingLimits: borrowingLimits,
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `compass-backup-${localDateStr()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setLastExportDate(new Date().toISOString());
+    exportBackup();
     toast('資料已匯出備份');
     setDismissed(true);
   };
