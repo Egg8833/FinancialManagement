@@ -54,6 +54,37 @@ describe('getQuotes', () => {
     vi.useRealTimers();
   });
 
+  it('沒有有效價格的代號不回傳(前端改以成本計),且短時間內不重查', async () => {
+    mockQuote.mockResolvedValue({
+      DEAD: { regularMarketChangePercent: 0, currency: 'USD' },
+      ZERO: { regularMarketPrice: 0, regularMarketChangePercent: 0, currency: 'USD' },
+      GOOD: { regularMarketPrice: 10, regularMarketChangePercent: 0, currency: 'USD' },
+    });
+    const { data } = await getQuotes(['DEAD', 'ZERO', 'GOOD']);
+    expect(Object.keys(data)).toEqual(['GOOD']);
+    await getQuotes(['DEAD', 'ZERO']);
+    expect(mockQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it('每個代號各自快取:不同組合只查尚未快取的代號', async () => {
+    mockQuote.mockImplementation(async (syms: string[]) =>
+      Object.fromEntries(syms.map(s => [s, { regularMarketPrice: 1, regularMarketChangePercent: 0, currency: 'USD' }])));
+    await getQuotes(['AAA', 'BBB']);
+    const { data } = await getQuotes(['BBB', 'CCC']);
+    expect(Object.keys(data).sort()).toEqual(['BBB', 'CCC']);
+    expect(mockQuote).toHaveBeenCalledTimes(2);
+    expect(mockQuote.mock.calls[1][0]).toEqual(['CCC']);
+  });
+
+  it('同一代號同時查詢只打一次', async () => {
+    mockQuote.mockImplementation(async (syms: string[]) =>
+      Object.fromEntries(syms.map(s => [s, { regularMarketPrice: 2, regularMarketChangePercent: 0, currency: 'USD' }])));
+    const [a, b] = await Promise.all([getQuotes(['DDD']), getQuotes(['DDD'])]);
+    expect(a.data.DDD.price).toBe(2);
+    expect(b.data.DDD.price).toBe(2);
+    expect(mockQuote).toHaveBeenCalledTimes(1);
+  });
+
   it('查詢失敗且無快取時,把錯誤往外丟', async () => {
     mockQuote.mockRejectedValue(new Error('boom'));
     await expect(getQuotes(['NFLX'])).rejects.toThrow('boom');
