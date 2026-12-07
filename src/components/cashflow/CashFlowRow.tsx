@@ -63,6 +63,7 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
             onChange={setAmount}
             onEnter={handleSave}
             onEscape={handleCancel}
+            floatingHint
             className="w-32 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-right outline-none focus:border-indigo-400 bg-white"
           />
           {type === 'expense' && customCategories.length > 0 && (

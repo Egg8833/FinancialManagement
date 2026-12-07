@@ -37,6 +37,7 @@ export function AddFixedItemRow({ type, onConfirm, onCancel, customCategories }:
           onChange={setAmount}
           onEnter={submit}
           onEscape={onCancel}
+          floatingHint
           className="w-32 border border-indigo-200 rounded-lg px-3 py-1.5 text-sm text-right outline-none focus:border-indigo-400 bg-white"
         />
         {type === 'expense' && customCategories.length > 0 && (
