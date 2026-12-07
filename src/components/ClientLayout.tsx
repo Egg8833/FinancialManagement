@@ -6,6 +6,7 @@ import { SessionProvider, useSession } from 'next-auth/react';
 import { Navbar } from './Navbar';
 import { DataManager } from './DataManager';
 import { BackupBanner } from './BackupBanner';
+import { QuickEntryButton } from './QuickEntryButton';
 import { useSettingsContext } from '../context/SettingsContext';
 import { AppProvider } from '../context/AppContext';
 import { StockProvider } from '../context/StockContext';
@@ -164,6 +165,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
       <div className="no-print"><SiteFooter /></div>
       {!isLegalPage && <OnboardingWizard />}
       {!isLegalPage && <ImportPromptModal />}
+      {!isLegalPage && <QuickEntryButton />}
       <BottomTabBar />
     </div>
   );

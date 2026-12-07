@@ -17,6 +17,7 @@ import { useToast } from '../context/ToastContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { AmountInput } from './ui/AmountInput';
 import { CURRENCY_LABELS, FOREIGN_CURRENCIES, rateFor } from '../lib/fx';
+import { staleMonths } from '../lib/dateUtils';
 
 /** 新增/編輯資產項目的內容;外幣項目 amount 為換算後台幣 */
 export type AssetDraft = Pick<AssetItem, 'name' | 'amount' | 'currency' | 'foreignAmount' | 'apy'>;
@@ -305,6 +306,8 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
   const { toast } = useToast();
 
   const categoryTotal = category.items.reduce((sum, item) => sum + item.amount, 0);
+  // 有手動項目、但超過 3 個月沒修改:提醒更新(股票等自動項目不算)
+  const stale = category.items.some(i => !i.id.startsWith('auto-')) ? staleMonths(category.updatedAt) : null;
 
   // 自動同步項目（如股票市值）只在總覽計算時併入，不是真正存在於此分類的
   // 項目，不能被排序或編輯，故排除在拖曳排序清單之外，維持固定顯示在最後。
@@ -403,8 +406,23 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
       ) : (
         <div className="flex justify-between items-start mb-4">
           <div>
-            <div className={`inline-block px-3 py-1 rounded-full ${category.bgClass} text-xs font-medium text-gray-700 mb-2 border border-white/50`}>
-              {category.title}
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              <div className={`inline-block px-3 py-1 rounded-full ${category.bgClass} text-xs font-medium text-gray-700 border border-white/50`}>
+                {category.title}
+              </div>
+              {stale !== null && (
+                <button
+                  onClick={() => {
+                    onUpdateCategory?.(category.id, category.title, category.description, category.colorClass, category.bgClass);
+                    toast('已確認金額仍正確');
+                  }}
+                  disabled={!onUpdateCategory}
+                  className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-medium hover:bg-amber-100 transition-colors"
+                  title="金額可能已經變了：有變就點項目上的鉛筆更新；沒變的話點這裡確認，提醒就會消失。"
+                >
+                  {stale} 個月沒更新 · 確認仍正確
+                </button>
+              )}
             </div>
             <h4 className="font-bold text-2xl text-gray-900">{formatCurrency(categoryTotal)}</h4>
           </div>

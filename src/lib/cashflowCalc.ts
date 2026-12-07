@@ -58,6 +58,8 @@ export interface CashflowSources {
   loanPayments: number;
   /** 某月(YYYY-MM)要繳的保費;省略視為 0 */
   premiumsForMonth?: (monthKey: string) => number;
+  /** 繳費中保單的年繳保費合計(平均每月收支用);省略視為 0 */
+  annualPremiums?: number;
 }
 
 export interface MonthCashflow {
@@ -105,4 +107,32 @@ export function computeMonthCashflow(src: CashflowSources, monthKey: string, rec
     interestIncome, loanPayments, borrowInterest, premiums, autoExpense,
     income, expense, net: income - expense,
   };
+}
+
+/** 平均每月收支(長期體質,不受單月繳保費或年終影響) */
+export interface AverageMonthlyCashflow {
+  income: number;
+  expense: number;
+  net: number;
+}
+
+/**
+ * 平均每月收支:健康分數、FIRE、目標試算等「長期每月能存多少」的地方使用。
+ * = 該月固定收支 + 存款利息 + 貸款月付 + 質押利息 + 年繳保費 ÷ 12
+ *   + 最近 12 個月一次性收支(含股利、年終、旅遊)的月平均。
+ * 收支頁、首頁本月摘要仍顯示當月實際數字(computeMonthCashflow)。
+ */
+export function computeAverageMonthlyCashflow(src: CashflowSources, monthKey: string): AverageMonthlyCashflow {
+  const cf = computeMonthCashflow(src, monthKey);
+  let oneTimeIncome = 0;
+  let oneTimeExpense = 0;
+  for (let i = 0; i < 12; i++) {
+    const t = oneTimeTotals(src.entries, prevMonthKey(monthKey, i));
+    oneTimeIncome += t.income;
+    oneTimeExpense += t.expense;
+  }
+  const premiums = (src.annualPremiums ?? 0) / 12;
+  const income = Math.round(cf.fixedIncome + cf.interestIncome + oneTimeIncome / 12);
+  const expense = Math.round(cf.fixedExpense + cf.loanPayments + cf.borrowInterest + premiums + oneTimeExpense / 12);
+  return { income, expense, net: income - expense };
 }

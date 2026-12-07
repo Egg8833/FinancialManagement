@@ -72,3 +72,8 @@ export function monthlyPrincipalRepayment(
     return sum + Math.min(l.principal, Math.max(0, l.monthlyPayment - interest));
   }, 0));
 }
+
+/** 每月貸款月付合計:剩餘本金為 0 的(已還完、只是還沒按「已還清」)不計,與收支頁自動列一致 */
+export function totalMonthlyLoanPayments(loans: Pick<LoanItem, 'principal' | 'monthlyPayment' | 'closedDate'>[]): number {
+  return loans.reduce((s, l) => (l.closedDate || !(l.principal > 0) ? s : s + l.monthlyPayment), 0);
+}

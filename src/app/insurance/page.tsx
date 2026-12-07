@@ -22,7 +22,7 @@ const UPCOMING_DAYS = 60;
 
 export default function InsurancePage() {
   const { insurancePolicies: policies, setInsurancePolicies } = useBillsContext();
-  const { totalMonthlyIncome } = usePortfolioSummary();
+  const { avgMonthlyIncome: totalMonthlyIncome } = usePortfolioSummary();
   const { toast, undoToast } = useToast();
   const f = useMoneyFormat();
   const [adding, setAdding] = useState(false);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import type { DividendRecord } from '../../../types';
 import { useStickyState } from '../../../hooks/useStickyState';
@@ -47,7 +48,7 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
 
       {open && (
         <div className="px-4 pb-4 space-y-4 border-t border-gray-50 pt-4">
-          <div className="flex flex-wrap items-end gap-4">
+          <div className="flex flex-wrap items-start gap-4">
             <div>
               <label className="block text-xs text-gray-500 mb-1">所得年度</label>
               <select value={year} onChange={e => setYear(Number(e.target.value))} className="border rounded-lg p-2 text-sm bg-white">
@@ -89,6 +90,10 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
           <p className="text-[11px] text-gray-400 leading-relaxed">
             依 {TAX_BRACKET_YEAR} 年度級距估算，只計台幣計價的股利（股票股利以面額計），美股等海外股利屬海外所得，不在此試算。
             未計入二代健保補充保費、最低稅負制與其他抵減，實際稅額以財政部報稅系統為準。
+          </p>
+          <p className="text-xs">
+            <Link href="/review" className="text-indigo-600 hover:underline">到「年度回顧」的報稅小幫手</Link>
+            <span className="text-gray-400">：一併算保險費、房貸利息的列舉扣除與應納稅額。</span>
           </p>
         </div>
       )}

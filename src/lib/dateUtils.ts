@@ -30,3 +30,17 @@ export function dateStrInTimeZone(date: Date = new Date(), timeZone: string = AP
   const get = (t: string) => parts.find(p => p.type === t)!.value;
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
+
+/** 資產多久沒更新就提醒(月) */
+export const STALE_ASSET_MONTHS = 3;
+
+/**
+ * 距上次更新幾個月;未滿 STALE_ASSET_MONTHS 個月或日期無法解析(例如範例資料的「剛剛」)回 null。
+ */
+export function staleMonths(updatedAt: string | undefined, now: Date = new Date()): number | null {
+  if (!updatedAt) return null;
+  const t = Date.parse(updatedAt);
+  if (Number.isNaN(t)) return null;
+  const months = Math.floor((now.getTime() - t) / (30.44 * 86_400_000));
+  return months >= STALE_ASSET_MONTHS ? months : null;
+}

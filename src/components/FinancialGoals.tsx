@@ -18,7 +18,7 @@ import { GoalCard } from './goals/GoalCard';
 export function FinancialGoals() {
   const { showValues } = useSettingsContext();
   const { assets } = useAssetContext();
-  const { totalMonthlyExpense, netWorth } = usePortfolioSummary();
+  const { avgMonthlyExpense: totalMonthlyExpense, netWorth } = usePortfolioSummary();
   const { goals, setGoals } = useGoals();
   const { toast, undoToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);

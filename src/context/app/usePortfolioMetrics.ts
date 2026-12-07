@@ -11,7 +11,7 @@ import { buildSnapshot } from '../../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../../lib/snapshotDetail';
 import { getMarket, normalizeCollateralShares } from '../../lib/stockUtils';
 import { toTWDRate } from '../../lib/stockCalc';
-import { computeMonthCashflow } from '../../lib/cashflowCalc';
+import { computeMonthCashflow, computeAverageMonthlyCashflow } from '../../lib/cashflowCalc';
 import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
 import { useCashflowSources } from '../../hooks/useCashflowSources';
 
@@ -48,6 +48,8 @@ export function usePortfolioMetrics() {
   const currentRecord = monthCf.record;
   const totalMonthlyIncome = monthCf.income;
   const totalMonthlyExpense = monthCf.expense;
+  // 平均每月收支(健康分數、FIRE、目標試算用):保費平攤、一次性取近 12 個月平均
+  const avgMonthly = useMemo(() => computeAverageMonthlyCashflow(cashflowSources, currentMonthKey), [cashflowSources, currentMonthKey]);
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
   // 健康分數用:還本金算回儲蓄、每月債務支出算還款負擔
   const monthlyPrincipalRepaid = useMemo(() => monthlyPrincipalRepayment(loans), [loans]);
@@ -78,18 +80,20 @@ export function usePortfolioMetrics() {
     });
     saveSnapshot(buildSnapshot({
       assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
-      totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, detail,
+      totalMonthlyIncome: avgMonthly.income, totalMonthlyExpense: avgMonthly.expense,
+      monthlyNetCashFlow: avgMonthly.net, snapshots, detail,
       monthlyPrincipalRepaid, monthlyDebtPayment,
     }));
   }, [assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
       stockItems, stockQuotes, usdToTwd, currentRecord,
-      totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, saveSnapshot,
-      monthlyPrincipalRepaid, monthlyDebtPayment]);
+      totalMonthlyIncome, totalMonthlyExpense, snapshots, saveSnapshot,
+      monthlyPrincipalRepaid, monthlyDebtPayment, avgMonthly]);
 
   return {
     assetsLoading, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     monthlyPrincipalRepaid, monthlyDebtPayment,
+    avgMonthlyIncome: avgMonthly.income, avgMonthlyExpense: avgMonthly.expense, avgMonthlyNetCashFlow: avgMonthly.net,
     totalCollateralValueTWD, takeSnapshot,
   };
 }

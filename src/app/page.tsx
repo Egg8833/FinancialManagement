@@ -53,7 +53,7 @@ export default function DashboardPage() {
   const { stakingItems } = useLoanContext();
   const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
   const { undoToast } = useToast();
-  const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
+  const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, avgMonthlyExpense, avgMonthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
   const { loadDemoDataset, clearDemoData } = useDataActions();
   const { mode } = useRepositories();
   const [confirmClearDemo, setConfirmClearDemo] = useState(false);
@@ -88,7 +88,8 @@ export default function DashboardPage() {
     () => assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0,
     [assets],
   );
-  const runwayMonths = totalMonthlyExpense > 0 ? liquidAssets / totalMonthlyExpense : null;
+  // 現金彈藥看平均月支出(繳保費的月份不會突然變短)
+  const runwayMonths = avgMonthlyExpense > 0 ? liquidAssets / avgMonthlyExpense : null;
 
   const alerts = useMemo(() => {
     const result: Array<{ level: 'warn' | 'info'; message: string; href: string; cta: string }> = [];
@@ -279,7 +280,7 @@ export default function DashboardPage() {
         showValues={showValues}
         netWorthGoal={netWorthGoal}
         setNetWorthGoal={setNetWorthGoal}
-        monthlyNetCashFlow={monthlyNetCashFlow}
+        monthlyNetCashFlow={avgMonthlyNetCashFlow}
         momDelta={momDelta}
       />
       </div>

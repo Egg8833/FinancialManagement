@@ -4,8 +4,8 @@ import { assets, liabilities, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
 import { getQuotes } from '../lib/quoteService';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
-import { computeMonthCashflow } from '../lib/cashflowCalc';
-import { premiumsInMonth } from '../lib/insurance';
+import { computeMonthCashflow, computeAverageMonthlyCashflow, type CashflowSources } from '../lib/cashflowCalc';
+import { premiumsInMonth, annualPremium, isPaidUp } from '../lib/insurance';
 import { withDividendIncome } from '../lib/dividendIncome';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
 import { monthKey } from '../lib/utils';
@@ -17,7 +17,7 @@ import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import { applyFxToAssets, type FxRates } from '../lib/fx';
-import { monthlyPrincipalRepayment } from '../lib/loanUtils';
+import { monthlyPrincipalRepayment, totalMonthlyLoanPayments } from '../lib/loanUtils';
 import { monthlyInterestFromAssets } from '../lib/assetInterest';
 import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
@@ -166,7 +166,7 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
   // 利息收入:資產項目年利率 + 尚未搬移的舊版生息資產(與前端 useInterestIncome 一致)
   const stakingEarnIncome = earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0) + monthlyInterestFromAssets(fin.assets);
   const stakingBorrowInterest = borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
-  const totalLoanMonthlyPayments = fin.loans.reduce((s, l) => s + l.monthlyPayment, 0);
+  const totalLoanMonthlyPayments = totalMonthlyLoanPayments(fin.loans);
 
   // 與首頁同一套:查不到報價的部位以成本計
   const totalStockValueTWD = calcTotalStockValueTWD(fin.stockItems, stockQuotes, fin.usdToTwd);
@@ -178,7 +178,7 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
   const netWorth = totalAssets - totalLiabilities;
 
   // 當月收支:與前端收支頁、首頁同一個函式(含一次性、股利、利息、貸款、保費)
-  const monthCf = computeMonthCashflow({
+  const cashflowSources: CashflowSources = {
     monthlyRecords: fin.monthlyRecords,
     template: fin.cashflowTemplate,
     entries: withDividendIncome(fin.annualEntries, fin.dividendRecords, fin.usdToTwd),
@@ -186,7 +186,13 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
     borrowInterest: stakingBorrowInterest,
     loanPayments: totalLoanMonthlyPayments,
     premiumsForMonth: key => premiumsInMonth(fin.insurancePolicies, key),
-  }, monthKeyStr);
+    annualPremiums: fin.insurancePolicies
+      .filter(p => !isPaidUp(p, `${monthKeyStr}-01`))
+      .reduce((s, p) => s + annualPremium(p), 0),
+  };
+  const monthCf = computeMonthCashflow(cashflowSources, monthKeyStr);
+  // 健康分數用平均每月收支(與前端一致,不受單月繳保費或年終影響)
+  const avgCf = computeAverageMonthlyCashflow(cashflowSources, monthKeyStr);
   const totalMonthlyIncome = monthCf.income;
   const totalMonthlyExpense = monthCf.expense;
   const monthlyNetCashFlow = monthCf.net;
@@ -195,6 +201,7 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     expenseItems: monthCf.record.expense,
+    avgMonthly: avgCf,
     monthlyPrincipalRepaid: monthlyPrincipalRepayment(fin.loans),
     monthlyDebtPayment: totalLoanMonthlyPayments + stakingBorrowInterest,
   };
@@ -217,9 +224,10 @@ export async function computeUserSnapshot(
     totalAssets: pf.totalAssets,
     totalLiabilities: pf.totalLiabilities,
     netWorth: pf.netWorth,
-    totalMonthlyIncome: pf.totalMonthlyIncome,
-    totalMonthlyExpense: pf.totalMonthlyExpense,
-    monthlyNetCashFlow: pf.monthlyNetCashFlow,
+    // 健康分數用平均每月收支;細項(detail)仍記錄當月實際收支
+    totalMonthlyIncome: pf.avgMonthly.income,
+    totalMonthlyExpense: pf.avgMonthly.expense,
+    monthlyNetCashFlow: pf.avgMonthly.net,
     snapshots: opts.history,
     date: opts.date,
     monthlyPrincipalRepaid: pf.monthlyPrincipalRepaid,
