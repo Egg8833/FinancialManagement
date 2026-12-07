@@ -95,14 +95,6 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
         <div className="py-8 text-center text-gray-400 text-sm bg-white rounded-2xl border border-dashed border-gray-200">尚無質押借款項目</div>
       )}
 
-      <PortfolioDropSimulator
-        accounts={pledgePlatforms.map(platform => ({
-          platform,
-          borrowValue: (borrowByPlatform[platform] ?? []).reduce((s, i) => s + i.value, 0),
-          collateralValue: collateralByPlatform[platform] || 0,
-        }))}
-      />
-
       {pledgePlatforms.map(platform => {
         const items = borrowByPlatform[platform];
         const platformBorrow = items.reduce((s, i) => s + i.value, 0);
@@ -128,6 +120,15 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
           </div>
         );
       })}
+
+      {/* 情境模擬放在各平台實際明細之後:先看現況,再試算 */}
+      <PortfolioDropSimulator
+        accounts={pledgePlatforms.map(platform => ({
+          platform,
+          borrowValue: (borrowByPlatform[platform] ?? []).reduce((s, i) => s + i.value, 0),
+          collateralValue: collateralByPlatform[platform] || 0,
+        }))}
+      />
     </div>
   );
 }

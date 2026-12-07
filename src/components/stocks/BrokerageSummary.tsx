@@ -10,7 +10,7 @@ import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { MASK } from '../../lib/moneyFormat';
 import { platformOf } from '../../lib/stockPortfolio';
 
-/** 單檔占總市值超過此比例時標示集中風險（與績效分析頁一致） */
+/** 單檔占總市值超過此比例時標示集中風險（與「績效與配置」分頁一致） */
 const CONCENTRATION_PCT = 30;
 const PIE_COLORS = ['#6366f1', '#10b981', '#3b82f6', '#8b5cf6', '#f97316', '#f43f5e', '#14b8a6', '#f59e0b'];
 

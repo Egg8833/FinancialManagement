@@ -13,7 +13,7 @@ const TARGETS: { path: string; tab?: string }[] = [
   { path: '/cashflow', tab: '年度總覽' },
   { path: '/debt' },
   { path: '/stocks' },
-  { path: '/stocks', tab: '績效分析' },
+  { path: '/stocks', tab: '績效與配置' },
   { path: '/stocks', tab: '股利' },
   { path: '/insurance' },
   { path: '/fire' },
