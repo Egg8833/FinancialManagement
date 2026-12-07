@@ -16,12 +16,16 @@ interface BuildSnapshotParams {
   detail?: SnapshotDetail;
   /** 快照日期 YYYY-MM-DD;省略時用本機今天(伺服器排程需明確傳入台灣日期) */
   date?: string;
+  /** 健康分數用(見 HealthScoreInput) */
+  monthlyPrincipalRepaid?: number;
+  monthlyDebtPayment?: number;
 }
 
 export function buildSnapshot(params: BuildSnapshotParams): AssetSnapshot {
   const {
     assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, detail, date,
+    monthlyPrincipalRepaid, monthlyDebtPayment,
   } = params;
 
   const today = date ?? localDateStr();
@@ -39,6 +43,8 @@ export function buildSnapshot(params: BuildSnapshotParams): AssetSnapshot {
     liquidAssets: liquidAmt,
     investmentAssets: investmentAmt,
     snapshots,
+    monthlyPrincipalRepaid,
+    monthlyDebtPayment,
   });
 
   return {

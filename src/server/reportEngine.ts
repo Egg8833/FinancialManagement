@@ -16,6 +16,7 @@ import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import { applyFxToAssets, type FxRates } from '../lib/fx';
+import { monthlyPrincipalRepayment } from '../lib/loanUtils';
 import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
   CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry, CreditCard, InsurancePolicy,
@@ -184,6 +185,8 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     expenseItems: (monthRecord ?? fin.cashflowTemplate).expense,
+    monthlyPrincipalRepaid: monthlyPrincipalRepayment(fin.loans),
+    monthlyDebtPayment: totalLoanMonthlyPayments + stakingBorrowInterest,
   };
 }
 
@@ -209,6 +212,8 @@ export async function computeUserSnapshot(
     monthlyNetCashFlow: pf.monthlyNetCashFlow,
     snapshots: opts.history,
     date: opts.date,
+    monthlyPrincipalRepaid: pf.monthlyPrincipalRepaid,
+    monthlyDebtPayment: pf.monthlyDebtPayment,
     detail: buildSnapshotDetail({
       combinedAssets: pf.combinedAssets,
       combinedLiabilities: pf.combinedLiabilities,

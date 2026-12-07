@@ -58,3 +58,17 @@ export function isPaymentDue(nextPaymentDate: string | undefined): boolean {
   if (!nextPaymentDate) return false;
   return new Date(nextPaymentDate) <= new Date();
 }
+
+/**
+ * 每月還款中「還本金」的部分(月付 − 當月利息)。
+ * 本金是把負債變少、等同存錢,健康分數的儲蓄率會把它算回儲蓄;收支頁仍以實際付出的現金計。
+ */
+export function monthlyPrincipalRepayment(
+  loans: Pick<LoanItem, 'principal' | 'interestRate' | 'monthlyPayment' | 'closedDate'>[],
+): number {
+  return Math.round(loans.reduce((sum, l) => {
+    if (l.closedDate || !(l.principal > 0)) return sum;
+    const interest = l.principal * l.interestRate / 100 / 12;
+    return sum + Math.min(l.principal, Math.max(0, l.monthlyPayment - interest));
+  }, 0));
+}

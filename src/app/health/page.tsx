@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useAssetContext } from '../../context/AssetContext';
 import { useSettingsContext } from '../../context/SettingsContext';
-import { calculateHealthScore, HEALTH_WEIGHTS, type HealthScoreResult, type MetricResult } from '../../lib/healthScore';
+import { calculateHealthScore, HEALTH_WEIGHTS, DEBT_RATIO_GOOD, type HealthScoreResult, type MetricResult } from '../../lib/healthScore';
 import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
 import type { LucideIcon } from 'lucide-react';
 import { PageIntro } from '../../components/ui/PageIntro';
@@ -137,7 +137,7 @@ type ActionItem = {
 export default function HealthPage() {
   const { showValues } = useSettingsContext();
   const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
-  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, assetsLoading } = usePortfolioSummary();
+  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
 
   const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
@@ -145,6 +145,7 @@ export default function HealthPage() {
   const result = calculateHealthScore({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
+    monthlyPrincipalRepaid, monthlyDebtPayment,
   });
 
   const actionItems = useMemo<ActionItem[]>(() => {
@@ -169,21 +170,21 @@ export default function HealthPage() {
       });
     }
 
-    // Debt: score = toScore(ratio, 0.7, 0.2) — INVERSE; target ≤ 20%
+    // Debt:負債比與還款負擔各半(見 healthScore.calcDebt);這裡以負債比給出具體還款金額
     const debtRatio = totalAssets > 0 ? totalLiabilities / totalAssets : 0;
-    if (debtRatio > 0.20) {
-      const needed = Math.max(0, totalLiabilities - 0.20 * totalAssets);
-      const currentScore = Math.max(0, Math.min(100, Math.round(((0.7 - debtRatio) / (0.7 - 0.2)) * 100)));
-      const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.debt);
+    const debtMetric = result.metrics.find(m => m.key === 'debt');
+    if (debtMetric && debtMetric.score < 100) {
+      const needed = Math.max(0, totalLiabilities - DEBT_RATIO_GOOD * totalAssets);
+      const scoreGain = Math.round((100 - debtMetric.score) * HEALTH_WEIGHTS.debt);
       items.push({
-        key: 'debt', Icon: CreditCard, label: '負債比率',
-        current: `${(debtRatio * 100).toFixed(1)}%`,
-        target: '≤ 20%',
-        action: '還清部分債務',
+        key: 'debt', Icon: CreditCard, label: '負債狀況',
+        current: `負債比 ${(debtRatio * 100).toFixed(1)}%`,
+        target: debtMetric.benchmark,
+        action: needed > 0 ? '還清部分債務' : '降低每月還款負擔',
         amount: needed, isMonthly: false,
         scoreGain,
-        priority: debtRatio > 0.5 ? '高' : '中',
-        href: '/staking', ctaLabel: '管理負債',
+        priority: debtMetric.score < 40 ? '高' : '中',
+        href: '/debt', ctaLabel: '管理負債',
       });
     }
 
@@ -206,9 +207,11 @@ export default function HealthPage() {
     }
 
     // Savings: score = toScore(rate, 0, 0.3); target ≥ 30%
-    const savingsRate = totalMonthlyIncome > 0 ? monthlyNetCashFlow / totalMonthlyIncome : 0;
+    // 與計分一致:還貸款本金算儲蓄
+    const saved = monthlyNetCashFlow + monthlyPrincipalRepaid;
+    const savingsRate = totalMonthlyIncome > 0 ? saved / totalMonthlyIncome : 0;
     if (savingsRate < 0.30) {
-      const needed = Math.max(0, 0.30 * totalMonthlyIncome - monthlyNetCashFlow);
+      const needed = Math.max(0, 0.30 * totalMonthlyIncome - saved);
       const currentScore = Math.max(0, Math.min(100, Math.round((savingsRate / 0.3) * 100)));
       const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.savings);
       items.push({
@@ -218,7 +221,7 @@ export default function HealthPage() {
         action: '每月增加儲蓄 / 減少支出',
         amount: needed, isMonthly: true,
         scoreGain,
-        priority: savingsRate < 0 ? '高' : monthlyNetCashFlow < 0.1 * totalMonthlyIncome ? '中' : '低',
+        priority: savingsRate < 0 ? '高' : saved < 0.1 * totalMonthlyIncome ? '中' : '低',
         href: '/cashflow', ctaLabel: '管理收支',
       });
     }
@@ -227,7 +230,7 @@ export default function HealthPage() {
       const ord = { '高': 0, '中': 1, '低': 2 };
       return ord[a.priority] - ord[b.priority];
     });
-  }, [liquidAssets, totalMonthlyExpense, totalLiabilities, totalAssets, investmentAssets, totalMonthlyIncome, monthlyNetCashFlow]);
+  }, [liquidAssets, totalMonthlyExpense, totalLiabilities, totalAssets, investmentAssets, totalMonthlyIncome, monthlyNetCashFlow, monthlyPrincipalRepaid, result.metrics]);
 
   const today = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
 

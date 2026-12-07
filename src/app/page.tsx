@@ -224,7 +224,10 @@ export default function DashboardPage() {
         />
       )}
 
-      <GettingStartedGuide isDemoData={isDemoData} onClearDemo={() => setConfirmClearDemo(true)} />
+      {/* 範例資料說明還開著時先不顯示入門清單(第一步同樣是「清除範例」),一次只出現一個引導 */}
+      {!(isDemoData && !demoDismissed) && (
+        <GettingStartedGuide isDemoData={isDemoData} onClearDemo={() => setConfirmClearDemo(true)} />
+      )}
 
       {alerts.length > 0 && (
         <div className="mb-6 space-y-2">
