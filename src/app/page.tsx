@@ -19,7 +19,8 @@ const AssetAllocationChart = dynamic(
   () => import('../components/AssetAllocationChart').then(m => ({ default: m.AssetAllocationChart })),
   { loading: () => <ChartSkeleton height="h-48" />, ssr: false }
 );
-import { useDataActions, usePortfolioSummary } from '../context/AppContext';
+import { useDataActions, usePortfolioSummary, useGoals } from '../context/AppContext';
+import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 import { useAssetContext } from '../context/AssetContext';
 import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
@@ -44,7 +45,11 @@ export default function DashboardPage() {
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryDesc, setNewCategoryDesc] = useState('');
-  const { showValues, netWorthGoal, setNetWorthGoal } = useSettingsContext();
+  const { showValues } = useSettingsContext();
+  // 淨資產目標存在財務目標裡(trackNetWorth),首頁卡片可直接設定
+  const { goals, setGoals } = useGoals();
+  const netWorthGoal = netWorthGoalOf(goals)?.targetAmount ?? 0;
+  const setNetWorthGoal = (v: number) => setGoals(prev => upsertNetWorthGoal(prev, v));
   const { stakingItems } = useLoanContext();
   const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
   const { undoToast } = useToast();
@@ -416,6 +421,16 @@ export default function DashboardPage() {
           previewSnapshots={previewSnapshots}
         />
       </ErrorBoundary>
+      {/* 每日紀錄(預設收合)緊接在走勢圖下方:點任一天看細項 */}
+      <div className="mb-8 -mt-2">
+        <SnapshotTable
+          snapshots={snapshots}
+          showValues={showValues}
+          takeSnapshot={takeSnapshot}
+          onDelete={removeSnapshot}
+          loading={assetsLoading}
+        />
+      </div>
 
       <ErrorBoundary>
         <AssetAllocationChart
@@ -429,13 +444,6 @@ export default function DashboardPage() {
         <FinancialGoals />
       </div>
 
-      <SnapshotTable
-        snapshots={snapshots}
-        showValues={showValues}
-        takeSnapshot={takeSnapshot}
-        onDelete={removeSnapshot}
-        loading={assetsLoading}
-      />
     </div>
   );
 }

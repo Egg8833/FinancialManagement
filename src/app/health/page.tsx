@@ -2,17 +2,16 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Heart, PiggyBank, ShieldCheck, CreditCard, TrendingUp, Wallet, BarChart2, Target, ArrowRight } from 'lucide-react';
+import { Heart, PiggyBank, ShieldCheck, CreditCard, TrendingUp, BarChart2, Target, ArrowRight } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useAssetContext } from '../../context/AssetContext';
 import { useSettingsContext } from '../../context/SettingsContext';
-import { calculateHealthScore, type HealthScoreResult, type MetricResult } from '../../lib/healthScore';
+import { calculateHealthScore, HEALTH_WEIGHTS, type HealthScoreResult, type MetricResult } from '../../lib/healthScore';
 import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
 import type { LucideIcon } from 'lucide-react';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
-import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const HealthScoreTrendChart = dynamic(
@@ -33,7 +32,6 @@ const METRIC_ICON: Record<string, LucideIcon> = {
   liquidity: ShieldCheck,
   debt: CreditCard,
   investment: TrendingUp,
-  cashflow: Wallet,
   growth: BarChart2,
 };
 
@@ -66,14 +64,12 @@ const METRIC_ACCENT: Record<string, { iconBg: string; iconText: string; bar: str
   liquidity:  { iconBg: 'bg-sky-50',     iconText: 'text-sky-600',     bar: 'bg-sky-500',     stripe: 'bg-sky-400' },
   debt:       { iconBg: 'bg-rose-50',    iconText: 'text-rose-500',    bar: 'bg-rose-500',    stripe: 'bg-rose-400' },
   investment: { iconBg: 'bg-violet-50',  iconText: 'text-violet-600',  bar: 'bg-violet-500',  stripe: 'bg-violet-400' },
-  cashflow:   { iconBg: 'bg-amber-50',   iconText: 'text-amber-600',   bar: 'bg-amber-500',   stripe: 'bg-amber-400' },
   growth:     { iconBg: 'bg-teal-50',    iconText: 'text-teal-600',    bar: 'bg-teal-500',    stripe: 'bg-teal-400' },
 };
 
 const DEFAULT_ACCENT = { iconBg: 'bg-gray-50', iconText: 'text-gray-500', bar: 'bg-gray-400', stripe: 'bg-gray-300' };
 
 function MetricCard({ metric }: { metric: MetricResult }) {
-  const m = useMoneyFormat();
   const Icon = METRIC_ICON[metric.key] ?? Heart;
   const accent = METRIC_ACCENT[metric.key] ?? DEFAULT_ACCENT;
 
@@ -87,8 +83,7 @@ function MetricCard({ metric }: { metric: MetricResult }) {
       return `${(metric.rawValue * 100).toFixed(1)}%`;
     }
     if (metric.key === 'liquidity') return `${metric.rawValue.toFixed(1)} 個月`;
-    if (metric.key === 'cashflow') return `${m.signed(metric.rawValue)} / 月`;
-    return metric.rawValue > 0 ? `最近 ${metric.rawValue} 筆快照` : '尚無資料';
+    return metric.rawValue > 0 ? `比較最近 ${metric.rawValue} 個月` : '尚無資料';
   })();
 
   return (
@@ -161,7 +156,7 @@ export default function HealthPage() {
       const needed = Math.max(0, 6 * totalMonthlyExpense - liquidAssets);
       // score impact: from current to 100 (fully funded)
       const currentScore = Math.max(0, Math.min(100, Math.round(((liquidMonths - 1) / 5) * 100)));
-      const scoreGain = Math.round((100 - currentScore) * 0.20); // weight 0.20
+      const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.liquidity);
       items.push({
         key: 'liquidity', Icon: ShieldCheck, label: '緊急備用金',
         current: `${liquidMonths.toFixed(1)} 個月`,
@@ -179,7 +174,7 @@ export default function HealthPage() {
     if (debtRatio > 0.20) {
       const needed = Math.max(0, totalLiabilities - 0.20 * totalAssets);
       const currentScore = Math.max(0, Math.min(100, Math.round(((0.7 - debtRatio) / (0.7 - 0.2)) * 100)));
-      const scoreGain = Math.round((100 - currentScore) * 0.25); // weight 0.25
+      const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.debt);
       items.push({
         key: 'debt', Icon: CreditCard, label: '負債比率',
         current: `${(debtRatio * 100).toFixed(1)}%`,
@@ -197,7 +192,7 @@ export default function HealthPage() {
     if (investRatio < 0.40) {
       const needed = Math.max(0, 0.40 * totalAssets - investmentAssets);
       const currentScore = Math.max(0, Math.min(100, Math.round((investRatio / 0.4) * 100)));
-      const scoreGain = Math.round((100 - currentScore) * 0.15); // weight 0.15
+      const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.investment);
       items.push({
         key: 'investment', Icon: TrendingUp, label: '投資比率',
         current: `${(investRatio * 100).toFixed(1)}%`,
@@ -215,7 +210,7 @@ export default function HealthPage() {
     if (savingsRate < 0.30) {
       const needed = Math.max(0, 0.30 * totalMonthlyIncome - monthlyNetCashFlow);
       const currentScore = Math.max(0, Math.min(100, Math.round((savingsRate / 0.3) * 100)));
-      const scoreGain = Math.round((100 - currentScore) * 0.25); // weight 0.25
+      const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.savings);
       items.push({
         key: 'savings', Icon: PiggyBank, label: '儲蓄率',
         current: `${(savingsRate * 100).toFixed(1)}%`,

@@ -5,15 +5,35 @@ export function hasLinks(goal: Pick<FinancialGoal, 'linkedAssetItemIds' | 'linke
   return !!(goal.linkedAssetItemIds?.length || goal.linkedStockIds?.length);
 }
 
+/** 淨資產目標固定 id(全站只有一個) */
+export const NET_WORTH_GOAL_ID = 'goal-networth';
+
+export function netWorthGoalOf(goals: FinancialGoal[]): FinancialGoal | undefined {
+  return goals.find(g => g.trackNetWorth);
+}
+
+/** 設定淨資產目標金額:已有就改金額,沒有就新增;金額 <= 0 時移除 */
+export function upsertNetWorthGoal(goals: FinancialGoal[], targetAmount: number): FinancialGoal[] {
+  const existing = netWorthGoalOf(goals);
+  if (!(targetAmount > 0)) return existing ? goals.filter(g => g !== existing) : goals;
+  if (existing) return goals.map(g => (g === existing ? { ...g, targetAmount } : g));
+  return [{
+    id: NET_WORTH_GOAL_ID, name: '淨資產目標', targetAmount, currentAmount: 0,
+    color: '#6366f1', icon: 'retirement', trackNetWorth: true,
+  }, ...goals];
+}
+
 /**
- * 目標目前金額:有連結時 = 連結資產金額 + 連結持股市值(TWD);否則為手動填的 currentAmount。
+ * 目標目前金額:追蹤淨資產時 = 淨資產;有連結時 = 連結資產金額 + 連結持股市值(TWD);否則為手動填的 currentAmount。
  * stockValues 為 StockItem.id → 市值(TWD)。
  */
 export function resolveCurrentAmount(
-  goal: Pick<FinancialGoal, 'currentAmount' | 'linkedAssetItemIds' | 'linkedStockIds'>,
+  goal: Pick<FinancialGoal, 'currentAmount' | 'linkedAssetItemIds' | 'linkedStockIds' | 'trackNetWorth'>,
   assets: AssetCategory[],
   stockValues: Record<string, number> = {},
+  netWorth?: number,
 ): number {
+  if (goal.trackNetWorth && netWorth !== undefined) return netWorth;
   if (!hasLinks(goal)) return goal.currentAmount;
   const allItems = assets.flatMap(cat => cat.items);
   const assetSum = (goal.linkedAssetItemIds ?? []).reduce((sum, id) => {

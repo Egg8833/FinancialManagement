@@ -270,7 +270,7 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
 
   const categoryTotal = category.items.reduce((sum, item) => sum + item.amount, 0);
 
-  // 自動同步項目（如股票市值、Earn 收益）只在總覽計算時併入，不是真正存在於此分類的
+  // 自動同步項目（如股票市值、生息資產）只在總覽計算時併入，不是真正存在於此分類的
   // 項目，不能被排序或編輯，故排除在拖曳排序清單之外，維持固定顯示在最後。
   const realItems = category.items.filter(item => !item.id.startsWith('auto-'));
   const autoItems = category.items.filter(item => item.id.startsWith('auto-'));

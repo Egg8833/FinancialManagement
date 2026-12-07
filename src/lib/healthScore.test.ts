@@ -19,8 +19,8 @@ describe('calculateHealthScore', () => {
     expect(r.totalScore).toBeLessThanOrEqual(100);
   });
 
-  it('回傳 6 個 metrics', () => {
-    expect(calculateHealthScore(base).metrics).toHaveLength(6);
+  it('回傳 5 個 metrics(儲蓄率與現金流已合併)', () => {
+    expect(calculateHealthScore(base).metrics).toHaveLength(5);
   });
 
   it('grade 值在允許範圍內', () => {
@@ -99,5 +99,21 @@ describe('calculateHealthScore', () => {
       ],
     });
     expect(r.grade).toBe('優秀');
+  });
+
+  it('成長趨勢以每月最後一筆比較,不是最近 3 天', async () => {
+    const { monthEndSnapshots } = await import('./healthScore');
+    const snaps = [
+      { date: '2026-10-31', netWorth: 100 },
+      { date: '2026-11-15', netWorth: 90 },
+      { date: '2026-11-30', netWorth: 110 },
+      { date: '2026-12-05', netWorth: 130 },
+      { date: '2026-12-06', netWorth: 120 },
+      { date: '2026-12-07', netWorth: 125 },
+    ];
+    expect(monthEndSnapshots(snaps).map(s => s.date)).toEqual(['2026-10-31', '2026-11-30', '2026-12-07']);
+    // 最近 3 天是先跌後漲(會給 50 分),但 10、11、12 月月底持續上升 → 100 分
+    const r = calculateHealthScore({ ...base, snapshots: snaps });
+    expect(r.metrics.find(m => m.key === 'growth')!.score).toBe(100);
   });
 });

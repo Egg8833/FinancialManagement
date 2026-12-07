@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RefreshCw, Globe } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
@@ -13,6 +13,14 @@ export function FxRatesCard() {
   const { fxRates, setFxRates, fxUpdatedAt, setFxUpdatedAt, fxAutoUpdate, setFxAutoUpdate, usdToTwd, setUsdToTwd } = useSettingsContext();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  // 美元匯率手動輸入(關閉自動更新時才可編輯);雲端資料晚到時跟著更新
+  const [usdText, setUsdText] = useState(String(usdToTwd));
+  useEffect(() => { setUsdText(String(usdToTwd)); }, [usdToTwd]);
+  const saveUsd = () => {
+    const v = parseFloat(usdText);
+    if (!Number.isFinite(v) || v <= 0) { setUsdText(String(usdToTwd)); return; }
+    if (v !== usdToTwd) { setUsdToTwd(v); toast('美元匯率已更新'); }
+  };
 
   const refresh = async () => {
     setLoading(true);
@@ -51,13 +59,29 @@ export function FxRatesCard() {
           <span className="text-sm text-gray-700">
             每天自動更新匯率
             <span className="block text-xs text-gray-400 mt-0.5">
-              每天第一次開網頁時從 Yahoo Finance 取得最新匯率，美元匯率也會一併更新（會覆蓋上方手動輸入的 USD 匯率）。
+              每天第一次開網頁時從 Yahoo Finance 取得最新匯率。美元匯率也用於美股市值與質押擔保品換算；要自己指定美元匯率，請先關閉自動更新。
             </span>
           </span>
         </label>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {FOREIGN_CURRENCIES.map(c => {
+          {!fxAutoUpdate && (
+            <label className="rounded-xl bg-indigo-50 px-3 py-2">
+              <span className="block text-xs text-indigo-700">USD 美元（手動）</span>
+              <input
+                type="number"
+                min="1"
+                step="0.01"
+                value={usdText}
+                onChange={e => setUsdText(e.target.value)}
+                onBlur={saveUsd}
+                onKeyDown={e => { if (e.key === 'Enter') saveUsd(); }}
+                aria-label="美元對台幣匯率"
+                className="w-full bg-transparent text-sm font-semibold text-gray-900 tabular-nums outline-none"
+              />
+            </label>
+          )}
+          {FOREIGN_CURRENCIES.filter(c => fxAutoUpdate || c !== 'USD').map(c => {
             const rate = rateFor(c, fxRates, usdToTwd);
             return (
               <div key={c} className="rounded-xl bg-gray-50 px-3 py-2">

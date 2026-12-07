@@ -164,7 +164,7 @@ export default function BorrowingPage() {
 
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">負債 &amp; 生息資產</h1>
-        <p className="text-sm text-gray-500 mt-1">信貸、質押借款與活儲的統整追蹤</p>
+        <p className="text-sm text-gray-500 mt-1">貸款、信用卡、質押借款與生息資產的統整追蹤</p>
       </div>
 
       <PageIntro
@@ -203,7 +203,7 @@ export default function BorrowingPage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-2 h-7 bg-emerald-500 rounded-full" />
-            <span className="font-bold text-gray-700">活儲 / Earn</span>
+            <span className="font-bold text-gray-700">生息資產</span>
           </div>
           <p className="text-xs text-gray-500">存入資產</p>
           <p className="text-xl font-bold text-emerald-600 mb-1">{showValues ? totalEarnValue.toLocaleString('en-US') : '****'}</p>
@@ -247,7 +247,7 @@ export default function BorrowingPage() {
       <div className="my-8 border-t border-gray-100" />
 
       <StakingSection
-        title="活儲 / Earn"
+        title="生息資產"
         accentColor="bg-emerald-500"
         type="earn"
         items={earnStaking}

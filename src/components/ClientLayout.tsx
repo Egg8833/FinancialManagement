@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { SessionProvider, useSession } from 'next-auth/react';
 import { Navbar } from './Navbar';
 import { DataManager } from './DataManager';
-import { EmailReportSender } from './EmailReportSender';
 import { BackupBanner } from './BackupBanner';
 import { useSettingsContext } from '../context/SettingsContext';
 import { AppProvider } from '../context/AppContext';
@@ -156,7 +155,6 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
       <BackupBanner />
       {!isLegalPage && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 flex justify-end gap-2 no-print">
-          <EmailReportSender />
           <DataManager />
         </div>
       )}

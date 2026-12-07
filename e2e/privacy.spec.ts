@@ -14,6 +14,8 @@ const TARGETS: { path: string; tab?: string }[] = [
   { path: '/debt' },
   { path: '/stocks' },
   { path: '/stocks', tab: '績效分析' },
+  { path: '/stocks', tab: '股利' },
+  { path: '/insurance' },
   { path: '/fire' },
   { path: '/health' },
   { path: '/review' },

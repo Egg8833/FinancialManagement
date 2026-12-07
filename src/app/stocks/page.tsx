@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { Plus, RotateCcw, ArrowUpDown } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
@@ -19,6 +19,7 @@ import {
   type SellInput, type BuyInput,
 } from '../../lib/stockCalc';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
+import { StocksDividendTab } from '../../components/stocks/StocksDividendTab';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SoldStocksTable } from '../../components/stocks/SoldStocksTable';
 import { PlatformDatalist } from '../../components/stocks/PlatformDatalist';
@@ -32,14 +33,6 @@ import { useDividendSync } from '../../hooks/useDividendSync';
 const StocksPerformanceTab = dynamic(
   () => import('../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
   { loading: () => <ChartSkeleton />, ssr: false }
-);
-const DividendCalendar = dynamic(
-  () => import('../../components/DividendCalendar').then(m => ({ default: m.DividendCalendar })),
-  { loading: () => <ChartSkeleton height="h-64" />, ssr: false }
-);
-const DividendSchedule = dynamic(
-  () => import('../../components/DividendSchedule').then(m => ({ default: m.DividendSchedule })),
-  { loading: () => <ChartSkeleton height="h-64" />, ssr: false }
 );
 const PortfolioRebalance = dynamic(
   () => import('../../components/PortfolioRebalance').then(m => ({ default: m.PortfolioRebalance })),
@@ -79,7 +72,12 @@ export default function StocksPage() {
   const { toast, undoToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'holdings' | 'performance' | 'history'>('holdings');
+  const [activeTab, setActiveTab] = useState<'holdings' | 'performance' | 'dividends' | 'history'>('holdings');
+  // 支援 /stocks#dividends 這類連結直接開啟指定分頁(例如首頁「即將配息」)
+  useEffect(() => {
+    const tab = window.location.hash.slice(1);
+    if (tab === 'performance' || tab === 'dividends' || tab === 'history') setActiveTab(tab);
+  }, []);
 
   const quotesLoading = stockItems.length > 0 && lastUpdated === '';
 
@@ -293,14 +291,14 @@ export default function StocksPage() {
         points={[
           <>輸入股票代號（台股如 <code>2330.TW</code>、美股如 <code>AAPL</code>）、股數與平均成本，會自動抓即時股價算出損益。</>,
           <>持股市值會自動加總到首頁「投資」類別，美股依設定的匯率換算成台幣。</>,
-          <>可記錄加碼、部分賣出、股利，並在「績效分析」分頁看 <Term k="含息報酬" />、產業分佈與 <Term k="集中度" />。</>,
+          <>可記錄加碼、部分賣出、股利，在「績效分析」分頁看 <Term k="含息報酬" /> 與 <Term k="集中度" />，「股利」分頁看配息日曆、健保補充保費與股利所得稅試算。</>,
           <>有做 <Term k="質押" /> 的話，填入擔保股數，系統會幫你盯 <Term k="維持率" />。</>,
         ]}
         tip="按右上角「新增追蹤標的」加入第一檔股票，台股代號記得加上 .TW（例如 0050.TW）。"
       />
 
       <div className="flex gap-1 p-1 bg-gray-100 rounded-xl w-fit mb-6">
-        {(['holdings', 'performance', 'history'] as const).map(tab => (
+        {(['holdings', 'performance', 'dividends', 'history'] as const).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -308,7 +306,7 @@ export default function StocksPage() {
               activeTab === tab ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
-            {tab === 'holdings' ? '持倉' : tab === 'performance' ? '績效分析' : `歷史持有${soldStocks.length > 0 ? ` (${soldStocks.length})` : ''}`}
+            {tab === 'holdings' ? '持倉' : tab === 'performance' ? '績效分析' : tab === 'dividends' ? '股利' : `歷史持有${soldStocks.length > 0 ? ` (${soldStocks.length})` : ''}`}
           </button>
         ))}
       </div>
@@ -446,16 +444,18 @@ export default function StocksPage() {
         <ErrorBoundary>
           <PortfolioTrendChart stockItems={stockItems} usdToTwd={usdToTwd} />
         </ErrorBoundary>
+        <ErrorBoundary><StockSectorChart /></ErrorBoundary>
+        <ErrorBoundary><PortfolioRebalance /></ErrorBoundary>
       </>)}
 
       {activeTab === 'performance' && (
         <div className="space-y-6">
           <ErrorBoundary><StocksPerformanceTab /></ErrorBoundary>
-          <ErrorBoundary><StockSectorChart /></ErrorBoundary>
-          <ErrorBoundary><DividendCalendar /></ErrorBoundary>
-          <ErrorBoundary><DividendSchedule /></ErrorBoundary>
-          <ErrorBoundary><PortfolioRebalance /></ErrorBoundary>
         </div>
+      )}
+
+      {activeTab === 'dividends' && (
+        <ErrorBoundary><StocksDividendTab /></ErrorBoundary>
       )}
 
       {activeTab === 'history' && (

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
-import { User, Mail, Save, CheckCircle, DollarSign, Download, Upload, Database, Cloud, GraduationCap, RotateCcw, Palette } from 'lucide-react';
+import { User, Mail, Save, CheckCircle, Download, Upload, Database, Cloud, GraduationCap, RotateCcw, Palette } from 'lucide-react';
 import { ThemeSegmented } from '../../components/ThemeToggle';
 import { useAssetContext } from '../../context/AssetContext';
 import { useSettingsContext } from '../../context/SettingsContext';
@@ -18,7 +18,7 @@ import { ReportScheduleCard } from '../../components/settings/ReportScheduleCard
 import { FxRatesCard } from '../../components/settings/FxRatesCard';
 
 export default function SettingsPage() {
-  const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, setOnboardingDone } = useSettingsContext();
+  const { userName, setUserName, userEmail, setUserEmail, setOnboardingDone } = useSettingsContext();
   const { assets } = useAssetContext();
   const { exportBackup, importBackup } = useBackup();
   const { toast } = useToast();
@@ -27,7 +27,6 @@ export default function SettingsPage() {
 
   const [localName, setLocalName] = useState(userName);
   const [localEmail, setLocalEmail] = useState(userEmail);
-  const [localUsdRate, setLocalUsdRate] = useState(usdToTwd.toString());
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // 待確認匯入的備份內容（以站內確認視窗取代瀏覽器原生 confirm）
@@ -57,26 +56,16 @@ export default function SettingsPage() {
     setLocalEmail(userEmail);
   }, [isGoogleLinked, userName, userEmail]);
 
-  // 雲端模式下匯率在頁面掛載後才載入；輸入框要跟著 context 更新，
-  // 否則會停在預設值 32，且「儲存設定」可按，一按就把雲端的匯率蓋回 32
-  useEffect(() => {
-    setLocalUsdRate(usdToTwd.toString());
-  }, [usdToTwd]);
-
   const handleSave = () => {
     if (!isGoogleLinked) {
       setUserName(localName.trim());
       setUserEmail(localEmail.trim());
     }
-    const rate = parseFloat(localUsdRate);
-    if (!isNaN(rate) && rate > 0) setUsdToTwd(rate);
     setSaved(true);
     toast('個人資訊已儲存');
   };
 
-  const hasChanges =
-    (!isGoogleLinked && (localName !== userName || localEmail !== userEmail)) ||
-    parseFloat(localUsdRate) !== usdToTwd;
+  const hasChanges = !isGoogleLinked && (localName !== userName || localEmail !== userEmail);
 
   const handleExport = () => {
     void exportBackup().then(() => toast('備份已下載'));
@@ -109,7 +98,6 @@ export default function SettingsPage() {
     try {
       // 輸入框跟著匯入的值更新
       const { hasCloudFailure } = await importBackup(data, {
-        setUsdToTwd: (v) => { setUsdToTwd(v); setLocalUsdRate(v.toString()); },
         setUserName: (v) => { setUserName(v); setLocalName(v); },
         setUserEmail: (v) => { setUserEmail(v); setLocalEmail(v); },
       });
@@ -211,28 +199,6 @@ export default function SettingsPage() {
               <p className="text-xs text-gray-400 mt-1.5">
                 {isGoogleLinked ? '來自 Google 帳號，寄送報表時將作為收件人' : '寄送資產報表時將自動使用此信箱作為收件人'}
               </p>
-            </div>
-
-            {/* USD/TWD Rate Field */}
-            <div>
-              <label htmlFor="settings-usd-rate" className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
-                <DollarSign className="w-4 h-4 text-gray-400" />
-                USD / TWD 匯率
-              </label>
-              <div className="flex items-center gap-3">
-                <input
-                  id="settings-usd-rate"
-                  type="number"
-                  min="1"
-                  step="0.01"
-                  value={localUsdRate}
-                  onChange={e => setLocalUsdRate(e.target.value)}
-                  placeholder="32"
-                  className="w-40 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all bg-gray-50 focus:bg-white"
-                />
-                <span className="text-sm text-gray-500">1 USD = {localUsdRate || '32'} TWD</span>
-              </div>
-              <p className="text-xs text-gray-400 mt-1.5">用於換算美股市值、美元資產與質押擔保品（TWD）；開啟下方「每天自動更新匯率」時會自動更新</p>
             </div>
 
             {/* Save Button */}

@@ -7,7 +7,6 @@ import { Rocket, Check, ChevronDown, ChevronUp, X, ArrowRight, PartyPopper, Hear
 import { useGoals, usePortfolioSummary } from '../../context/AppContext';
 import { useAssetContext } from '../../context/AssetContext';
 import { useCashFlowContext } from '../../context/CashFlowContext';
-import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import { useRepositories } from '../../context/RepositoryContext';
 import { useStickyState } from '../../hooks/useStickyState';
@@ -45,7 +44,6 @@ interface GettingStartedGuideProps {
  * 讓新使用者知道下一步該做什麼、每個功能在哪裡。全部完成後顯示一次完成卡片。
  */
 export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedGuideProps) {
-  const { netWorthGoal } = useSettingsContext();
   const { stockItems } = useStockContext();
   const { cashflowTemplate, monthlyRecords } = useCashFlowContext();
   const { assets } = useAssetContext();
@@ -104,7 +102,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
         key: 'networth-goal',
         title: '設定淨資產目標',
         desc: '在淨資產卡片設定一個目標數字（例如 1000 萬），系統會依每月結餘估算還要多久達成。',
-        done: netWorthGoal > 0,
+        done: goals.some(g => g.trackNetWorth),
         cta: '去設定',
         anchor: 'section-networth',
       },
@@ -126,7 +124,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
         onClick: () => { void signIn('google'); },
       },
     ];
-  }, [isDemoData, assets, cashflowTemplate, monthlyRecords, stockItems, netWorthGoal, goals, mode, onClearDemo]);
+  }, [isDemoData, assets, cashflowTemplate, monthlyRecords, stockItems, goals, mode, onClearDemo]);
 
   const doneCount = steps.filter(s => s.done).length;
   const allDone = doneCount === steps.length;

@@ -139,9 +139,9 @@ export default function AnnualReviewPage() {
   const goalStats = useMemo(() => {
     const stockValues: Record<string, number> = {};
     for (const it of stockItems) stockValues[it.id] = positionTWD(it, stockQuotes[it.symbol], usdToTwd).valueTWD;
-    const done = goals.filter(g => g.targetAmount > 0 && resolveCurrentAmount(g, assets, stockValues) >= g.targetAmount);
+    const done = goals.filter(g => g.targetAmount > 0 && resolveCurrentAmount(g, assets, stockValues, netWorth) >= g.targetAmount);
     return { total: goals.length, done };
-  }, [goals, assets, stockItems, stockQuotes, usdToTwd]);
+  }, [goals, assets, stockItems, stockQuotes, usdToTwd, netWorth]);
 
   // 亮點文字
   const highlights = useMemo(() => {

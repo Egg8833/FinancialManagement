@@ -13,6 +13,8 @@ import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
+import { useStickyState } from '../../hooks/useStickyState';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const CompareView = dynamic(() => import('./CompareView').then(m => ({ default: m.CompareView })), {
@@ -130,8 +132,11 @@ function FireCalculator() {
     : 0;
   const coastAchieved = currentNetWorth >= coastFireNumber;
 
-  // Monte Carlo
-  const mcResult = useMemo(() => runMonteCarlo({
+  // 進階分析(Coast FIRE、里程碑、SWR 敏感度、Monte Carlo)預設收合
+  const [advancedOpen, setAdvancedOpen] = useStickyState<boolean>(false, 'compass-fire-advanced-open');
+
+  // Monte Carlo(500 次模擬,只在展開進階分析時計算)
+  const mcResult = useMemo(() => !advancedOpen ? null : runMonteCarlo({
     currentAge,
     currentNetWorth,
     monthlyInvestment: monthlyInvestment + extraMonthly,
@@ -142,7 +147,7 @@ function FireCalculator() {
     volatility: volatility / 100,
     simulations: 500,
     maxYears: 50,
-  }), [currentAge, currentNetWorth, monthlyInvestment, extraMonthly, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, volatility]);
+  }), [advancedOpen, currentAge, currentNetWorth, monthlyInvestment, extraMonthly, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, volatility]);
 
   return (
     <>
@@ -158,7 +163,7 @@ function FireCalculator() {
         points={[
           <><Term k="FIRE" /> 試算：依目前淨資產、每月可投入金額與預期報酬，估算幾歲可以財務自由。</>,
           <>退休目標金額 = 退休後年支出 ÷ <Term k="SWR" />（例如 4% 代表需要年支出的 25 倍）。</>,
-          <>可看 <Term k="Coast FIRE" />、<Term k="蒙地卡羅" /> 成功率，並用「A/B 比較」對照不同假設的差異。</>,
+          <>頁面下方「進階分析」可看 <Term k="Coast FIRE" />、<Term k="蒙地卡羅" /> 成功率；「A/B 比較」可對照不同假設的差異。</>,
           <>淨資產與每月結餘會自動從首頁與收支頁帶入，你只需要調整退休年齡與報酬假設。</>,
         ]}
         tip="不確定報酬率怎麼填？可先用保守的 5%、通膨 2%，看看大概落在哪裡。"
@@ -190,18 +195,6 @@ function FireCalculator() {
         formatAmount={formatAmount}
       />
 
-      <FireMilestones currentNetWorth={currentNetWorth} fireNumber={result.fireNumber} formatAmount={formatAmount} />
-
-      <CoastFireCard
-        currentNetWorth={currentNetWorth}
-        coastFireNumber={coastFireNumber}
-        coastFireProgress={coastFireProgress}
-        coastAchieved={coastAchieved}
-        fireNumber={result.fireNumber}
-        annualReturnRate={annualReturnRate}
-        targetRetirementAge={targetRetirementAge}
-        formatAmount={formatAmount}
-      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* 左側輸入面板 */}
@@ -234,7 +227,6 @@ function FireCalculator() {
             <SliderInput label="預期年化投資報酬率" value={annualReturnRate} onChange={setAnnualReturnRate} min={1} max={15} step={0.5} format={v => `${v}%`} />
             <SliderInput label="通膨率" value={inflationRate} onChange={setInflationRate} min={0} max={5} step={0.1} format={v => `${v}%`} />
             <SliderInput label="實質稅率 (Tax)" value={taxRate} onChange={setTaxRate} min={0} max={40} step={1} format={v => `${v}%`} />
-            <SliderInput label="年化波動率（Monte Carlo）" value={volatility} onChange={setVolatility} min={5} max={30} step={1} format={v => `${v}%`} />
             <div className="space-y-1">
               <SliderInput
                 label="安全提領率 (SWR)"
@@ -244,6 +236,7 @@ function FireCalculator() {
               />
               <p className="text-xs text-gray-400">
                 {swr === 4 ? '4% 法則（最常見）' : swr < 4 ? '保守型（資產更長壽）' : '積極型（退休花費較高）'}
+                ；FIRE 目標 = 退休年支出（通膨調整後）÷ {swr}%
               </p>
             </div>
           </div>
@@ -267,53 +260,12 @@ function FireCalculator() {
             {extraYearsSaved === 0 && extraMonthly > 0 && (
               <p className="text-xs text-indigo-500 text-center">效果有限，考慮提高報酬率或降低支出</p>
             )}
-          </div>
-
-          {/* FIRE 目標金額 */}
-          <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-5">
-            <p className="text-xs font-bold text-indigo-500 uppercase tracking-wider mb-1">
-              FIRE 目標金額（{swr}% SWR）
-            </p>
-            <p className="text-3xl font-black text-indigo-700">{formatAmount(result.fireNumber)}</p>
-            <p className="text-xs text-indigo-400 mt-1">
-              退休月支出（通膨調整後）× 12 ÷ {swr}%
+            <p className="text-xs text-indigo-700 leading-relaxed">
+              另一個方向是降低支出：退休後每月少花 <span className="font-bold" data-public-amount>5,000</span> 元，
+              目標金額就少 <span className="font-bold" data-public-amount>{formatTWD(5000 * 12 / (swr / 100))}</span>。
             </p>
           </div>
 
-          {/* 優化建議 (Insights) */}
-          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 space-y-3">
-            <h2 className="font-bold text-emerald-800 flex items-center gap-2">
-              <span className="text-lg">💡</span> 優化建議
-            </h2>
-            <div className="space-y-4">
-              <div className="bg-white/60 rounded-xl p-3">
-                <p className="text-xs text-emerald-700 font-bold mb-1">增加儲蓄動力</p>
-                <p className="text-sm text-gray-700 leading-relaxed">
-                  {/* 5,000 是固定的試算假設,不是使用者的資料,隱藏金額時不需遮罩 */}
-                  若每月額外多存 <span className="font-bold text-emerald-600" data-public-amount>5,000</span> 元，
-                  預計可提早 <span className="font-bold text-emerald-600">
-                    {(() => {
-                      const opt = calculateFire({
-                        currentAge, targetRetirementAge, currentNetWorth,
-                        monthlyInvestment: monthlyInvestment + 5000,
-                        retirementMonthlyExpense, annualReturnRate: annualReturnRate / 100,
-                        inflationRate: inflationRate / 100, safeWithdrawalRate: swr / 100,
-                        taxRate: taxRate / 100,
-                      });
-                      return (result.neutralFireYear && opt.neutralFireYear) ? result.neutralFireYear - opt.neutralFireYear : 0;
-                    })()} 年
-                  </span> 達成財務自由。
-                </p>
-              </div>
-              <div className="bg-white/60 rounded-xl p-3">
-                <p className="text-xs text-emerald-700 font-bold mb-1">降低支出效益</p>
-                <p className="text-sm text-gray-700 leading-relaxed">
-                  若退休後每月減少 <span className="font-bold text-emerald-600" data-public-amount>5,000</span> 元支出，
-                  目標金額將減少 <span className="font-bold text-emerald-600" data-public-amount>{formatTWD(5000 * 12 / (swr/100))}</span>。
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* 右側圖表 */}
@@ -324,24 +276,56 @@ function FireCalculator() {
             extraMonthly={extraMonthly}
             extraYearsSaved={extraYearsSaved}
           />
-
-          <SwrSensitivityCard
-            currentAge={currentAge}
-            targetRetirementAge={targetRetirementAge}
-            currentNetWorth={currentNetWorth}
-            monthlyInvestment={monthlyInvestment}
-            extraMonthly={extraMonthly}
-            retirementMonthlyExpense={retirementMonthlyExpense}
-            annualReturnRate={annualReturnRate}
-            inflationRate={inflationRate}
-            swr={swr}
-            onSelectSwr={setSwr}
-            formatAmount={formatAmount}
-          />
         </div>
       </div>
 
-      <MonteCarloSection mcResult={mcResult} />
+      <div className="mt-8">
+        <button
+          onClick={() => setAdvancedOpen(o => !o)}
+          aria-expanded={advancedOpen}
+          className="w-full flex items-center justify-between gap-3 bg-white border border-gray-100 rounded-2xl px-5 py-4 shadow-sm text-left hover:border-indigo-200 transition-colors"
+        >
+          <span>
+            <span className="block font-bold text-gray-900">進階分析</span>
+            <span className="block text-xs text-gray-500 mt-0.5">Coast FIRE、達成里程碑、提領率敏感度、Monte Carlo 成功率</span>
+          </span>
+          {advancedOpen ? <ChevronUp className="w-5 h-5 text-gray-400" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
+        </button>
+        {advancedOpen && (
+          <div className="mt-6 space-y-6">
+            <FireMilestones currentNetWorth={currentNetWorth} fireNumber={result.fireNumber} formatAmount={formatAmount} />
+            <CoastFireCard
+              currentNetWorth={currentNetWorth}
+              coastFireNumber={coastFireNumber}
+              coastFireProgress={coastFireProgress}
+              coastAchieved={coastAchieved}
+              fireNumber={result.fireNumber}
+              annualReturnRate={annualReturnRate}
+              targetRetirementAge={targetRetirementAge}
+              formatAmount={formatAmount}
+            />
+
+            <SwrSensitivityCard
+              currentAge={currentAge}
+              targetRetirementAge={targetRetirementAge}
+              currentNetWorth={currentNetWorth}
+              monthlyInvestment={monthlyInvestment}
+              extraMonthly={extraMonthly}
+              retirementMonthlyExpense={retirementMonthlyExpense}
+              annualReturnRate={annualReturnRate}
+              inflationRate={inflationRate}
+              swr={swr}
+              onSelectSwr={setSwr}
+              formatAmount={formatAmount}
+            />
+            <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm max-w-md">
+              <SliderInput label="年化波動率（Monte Carlo 用）" value={volatility} onChange={setVolatility} min={5} max={30} step={1} format={v => `${v}%`} />
+              <p className="text-xs text-gray-400 mt-1">股債混合約 10–12%，全股票約 15–18%。</p>
+            </div>
+            {mcResult && <MonteCarloSection mcResult={mcResult} />}
+          </div>
+        )}
+      </div>
       </>}
     </>
   );

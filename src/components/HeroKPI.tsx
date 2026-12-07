@@ -131,10 +131,6 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <span className="flex items-center bg-emerald-50 px-2 py-1 rounded-md text-sm text-emerald-600 font-medium">
-              <ArrowUpRight className="w-4 h-4 mr-1" />
-              即時計算
-            </span>
             <button
               onClick={openEdit}
               className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors"
@@ -148,10 +144,8 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
 
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">
         <p className="text-sm font-medium text-gray-500 mb-2">總資產</p>
-        <h2 className="text-3xl font-bold text-gray-900 mb-4">{formatCurrency(totalAssets)}</h2>
-        <div className="w-full bg-gray-100 rounded-full h-1.5 mb-2 overflow-hidden">
-          <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: '100%' }}></div>
-        </div>
+        <h2 className="text-3xl font-bold text-gray-900 mb-2">{formatCurrency(totalAssets)}</h2>
+        <p className="text-xs text-gray-400">含股票市值、生息資產，股價即時更新</p>
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">

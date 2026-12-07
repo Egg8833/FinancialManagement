@@ -89,3 +89,21 @@ describe('連結持股', () => {
     expect(getLinkedStockIds(goals, 'g1')).toEqual(new Set(['s2']));
   });
 });
+
+describe('淨資產目標', () => {
+  it('upsertNetWorthGoal:新增、修改、金額為 0 時移除', async () => {
+    const { upsertNetWorthGoal, netWorthGoalOf } = await import('./goalUtils');
+    const added = upsertNetWorthGoal([], 10_000_000);
+    expect(netWorthGoalOf(added)).toMatchObject({ targetAmount: 10_000_000, trackNetWorth: true });
+    const updated = upsertNetWorthGoal(added, 20_000_000);
+    expect(updated).toHaveLength(1);
+    expect(updated[0].targetAmount).toBe(20_000_000);
+    expect(upsertNetWorthGoal(updated, 0)).toEqual([]);
+  });
+
+  it('追蹤淨資產的目標,目前金額 = 淨資產', async () => {
+    const { resolveCurrentAmount } = await import('./goalUtils');
+    expect(resolveCurrentAmount({ currentAmount: 5, trackNetWorth: true }, [], {}, 1234)).toBe(1234);
+    expect(resolveCurrentAmount({ currentAmount: 5 }, [], {}, 1234)).toBe(5);
+  });
+});

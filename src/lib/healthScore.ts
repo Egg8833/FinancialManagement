@@ -1,4 +1,4 @@
-type Snapshot = { netWorth: number };
+type Snapshot = { netWorth: number; date?: string };
 
 export type HealthScoreInput = {
   totalMonthlyIncome: number;
@@ -35,14 +35,15 @@ function toScore(value: number, zeroBound: number, hundredBound: number): number
   return clamp(Math.round(((value - zeroBound) / (hundredBound - zeroBound)) * 100));
 }
 
-const WEIGHTS: Record<string, number> = {
-  savings: 0.25,
+// 儲蓄率與「月結餘 / 月收入」是同一件事,只計一次(舊版另有 cashflow 指標,已併入儲蓄率)
+export const HEALTH_WEIGHTS = {
+  savings: 0.35,
   liquidity: 0.20,
   debt: 0.25,
   investment: 0.15,
-  cashflow: 0.10,
   growth: 0.05,
-};
+} as const;
+const WEIGHTS: Record<string, number> = HEALTH_WEIGHTS;
 
 function calcSavings(input: HealthScoreInput): MetricResult {
   const rate = input.totalMonthlyIncome > 0 ? input.monthlyNetCashFlow / input.totalMonthlyIncome : 0;
@@ -50,7 +51,9 @@ function calcSavings(input: HealthScoreInput): MetricResult {
   return {
     key: 'savings', label: '儲蓄率', score, rawValue: rate,
     benchmark: '建議 ≥ 30%',
-    advice: score < 60 ? '建議減少非必要支出或增加收入，目標儲蓄率 20% 以上' : '',
+    advice: input.monthlyNetCashFlow < 0
+      ? '每月入不敷出，需立即檢視支出結構'
+      : score < 60 ? '建議減少非必要支出或增加收入，目標儲蓄率 30%' : '',
   };
 }
 
@@ -84,21 +87,19 @@ function calcInvestment(input: HealthScoreInput): MetricResult {
   };
 }
 
-function calcCashFlow(input: HealthScoreInput): MetricResult {
-  const rate = input.totalMonthlyIncome > 0 && input.monthlyNetCashFlow > 0
-    ? input.monthlyNetCashFlow / input.totalMonthlyIncome : 0;
-  const score = toScore(rate, 0, 0.2);
-  return {
-    key: 'cashflow', label: '現金流健康度', score, rawValue: input.monthlyNetCashFlow,
-    benchmark: '月盈餘 ≥ 月收入 20%',
-    advice: score < 60
-      ? (input.monthlyNetCashFlow < 0 ? '月現金流為負，需立即檢視支出結構' : '月盈餘偏低，建議提高儲蓄比例')
-      : '',
-  };
+/**
+ * 每月最後一筆快照(依日期排序);沒有日期的舊資料維持原順序。
+ * 快照是每天自動記錄的,直接取最後 3 筆只會比到最近 3 天。
+ */
+export function monthEndSnapshots<T extends Snapshot>(snapshots: T[]): T[] {
+  if (!snapshots.every(s => s.date)) return snapshots;
+  const byMonth = new Map<string, T>();
+  for (const s of [...snapshots].sort((a, b) => a.date!.localeCompare(b.date!))) byMonth.set(s.date!.slice(0, 7), s);
+  return [...byMonth.values()];
 }
 
 function calcGrowth(input: HealthScoreInput): MetricResult {
-  const recent = input.snapshots.slice(-3);
+  const recent = monthEndSnapshots(input.snapshots).slice(-3);
   let score = 50;
   if (recent.length >= 2) {
     const allUp = recent.every((s, i) => i === 0 || s.netWorth > recent[i - 1].netWorth);
@@ -127,7 +128,6 @@ export function calculateHealthScore(input: HealthScoreInput): HealthScoreResult
     calcLiquidity(input),
     calcDebt(input),
     calcInvestment(input),
-    calcCashFlow(input),
     calcGrowth(input),
   ];
   const totalScore = Math.round(
