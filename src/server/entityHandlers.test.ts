@@ -100,3 +100,47 @@ describe('entityHandlers', () => {
     expect(await store.hasAny(db, 'u1')).toBe(false);
   });
 });
+
+describe('entityHandlers 摘要與保留細項', () => {
+  const snapSchema = z.object({ id: z.string(), date: z.string(), detail: z.object({ x: z.number() }).optional() });
+  const deps = () => ({
+    ...makeDeps('u1'), schema: snapSchema,
+    summarize: (d: unknown) => {
+      const { detail, ...rest } = d as { detail?: unknown };
+      return detail ? { ...rest, hasDetail: true } : rest;
+    },
+    preserve: {
+      needsExisting: (d: unknown) => !(d as { detail?: unknown }).detail,
+      merge: (inc: unknown, ex: unknown) => ({ ...(inc as object), detail: (ex as { detail?: unknown }).detail }),
+    },
+  });
+  const get = (url: string) => new Request(url);
+  const put = (data: unknown) => new Request('http://test/api', { method: 'PUT', body: JSON.stringify({ data }) });
+
+  it('列表回傳摘要;?full=1 回傳完整;單筆 GET 回傳完整', async () => {
+    const col = createCollectionHandlers(deps());
+    const item = createItemHandlers(deps());
+    await col.POST(req({ data: { id: 's1', date: 'd', detail: { x: 1 } } }));
+    const summary = await (await col.GET(get('http://test/api'))).json();
+    expect(summary.items[0].data).toEqual({ id: 's1', date: 'd', hasDetail: true });
+    const full = await (await col.GET(get('http://test/api?full=1'))).json();
+    expect(full.items[0].data.detail).toEqual({ x: 1 });
+    const one = await (await item.GET(get('http://test/api/s1'), idCtx('s1'))).json();
+    expect(one.data.detail).toEqual({ x: 1 });
+    expect((await item.GET(get('http://test/api/nope'), idCtx('nope'))).status).toBe(404);
+  });
+
+  it('以摘要整批取代或更新時保留伺服器上的細項', async () => {
+    const col = createCollectionHandlers(deps());
+    const item = createItemHandlers(deps());
+    await col.POST(req({ data: { id: 's1', date: 'd', detail: { x: 1 } } }));
+    await col.PUT(put([{ id: 's1', date: 'd' }]));
+    let rows = await store.getAll(db, 'u1');
+    expect((rows[0].data as { detail: unknown }).detail).toEqual({ x: 1 });
+    await item.PATCH(new Request('http://test/api/s1', {
+      method: 'PATCH', body: JSON.stringify({ data: { id: 's1', date: 'd' }, version: rows[0].version }),
+    }), idCtx('s1'));
+    rows = await store.getAll(db, 'u1');
+    expect((rows[0].data as { detail: unknown }).detail).toEqual({ x: 1 });
+  });
+});

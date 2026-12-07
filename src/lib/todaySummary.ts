@@ -1,6 +1,7 @@
 import type { AssetSnapshot, LoanItem, StakingItem, StockItem, StockQuote } from '../types';
 import { toTWDRate } from './stockCalc';
 import { localDateStr } from './dateUtils';
+import { isBorrow } from './stakingType';
 
 /** 兩個 YYYY-MM-DD 相差天數(b - a),以 UTC 計算避免時區/夏令時間誤差 */
 export function daysBetween(a: string, b: string): number {
@@ -71,7 +72,7 @@ export function nextPayment(
     if (date) list.push({ name: l.name, date, amount: l.monthlyPayment, kind: 'loan' });
   }
   for (const s of staking) {
-    if ((s.stakingType ?? 'borrow') !== 'borrow' || !s.repayDate) continue;
+    if (!isBorrow(s) || !s.repayDate) continue;
     if (s.repayDate >= today) list.push({ name: s.name, date: s.repayDate, amount: s.value, kind: 'pledge' });
   }
   list.sort((a, b) => a.date.localeCompare(b.date));

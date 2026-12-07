@@ -72,7 +72,7 @@ export function SnapshotTable({
                   >
                     <td className="px-4 py-2 text-gray-700 whitespace-nowrap">
                       {snap.date}
-                      {snap.detail && <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-indigo-400 align-middle" title="含細項" />}
+                      {(snap.detail || snap.hasDetail) && <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-indigo-400 align-middle" title="含細項" />}
                     </td>
                     <td className="px-4 py-2 text-right font-mono text-gray-800">
                       {showValues ? `NT$${snap.totalAssets.toLocaleString()}` : '●●●●●'}

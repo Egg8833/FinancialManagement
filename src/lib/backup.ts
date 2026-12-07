@@ -1,9 +1,13 @@
 import type {
   AssetCategory, LiabilityItem, AssetSnapshot, StakingItem, LoanItem,
   StockItem, SoldStockItem, MonthRecord, CashflowTemplate, AnnualEntry,
+  FinancialGoal, DividendRecord, FireSettings, LifeEvent,
 } from '../types';
 
-export const BACKUP_VERSION = 1;
+/** v2:加入財務目標、股利紀錄、類別預算、FIRE 設定、人生事件與通知設定(皆為選填,v1 備份仍可匯入) */
+export const BACKUP_VERSION = 2;
+
+export type ReportSchedule = 'none' | 'weekly' | 'monthly';
 
 export interface BackupData {
   version: number;
@@ -24,6 +28,14 @@ export interface BackupData {
   usdToTwd: number;
   userName: string;
   userEmail: string;
+  goals?: FinancialGoal[];
+  dividendRecords?: DividendRecord[];
+  categoryBudgets?: Record<string, number>;
+  fireSettings?: FireSettings;
+  lifeEvents?: LifeEvent[];
+  reportSchedule?: ReportSchedule;
+  dividendReminder?: boolean;
+  priceAlertEmail?: boolean;
 }
 
 export type BuildBackupInput = Omit<BackupData, 'version' | 'exportedAt'>;
@@ -34,6 +46,13 @@ export function buildBackup(input: BuildBackupInput): BackupData {
     exportedAt: new Date().toISOString(),
     ...input,
   };
+}
+
+/** 是否像本站匯出的備份檔(有版本號,且至少含資產或負債陣列) */
+export function isBackupLike(data: unknown): data is Record<string, unknown> {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const d = data as Record<string, unknown>;
+  return typeof d.version === 'number' && (Array.isArray(d.assets) || Array.isArray(d.liabilities));
 }
 
 export interface ApplyBackupSetters {
@@ -53,6 +72,14 @@ export interface ApplyBackupSetters {
   setUsdToTwd: (v: number) => void;
   setUserName: (v: string) => void;
   setUserEmail: (v: string) => void;
+  setGoals?: (v: FinancialGoal[]) => void;
+  setDividendRecords?: (v: DividendRecord[]) => void;
+  setCategoryBudgets?: (v: Record<string, number>) => void;
+  setFireSettings?: (v: FireSettings) => void;
+  setLifeEvents?: (v: LifeEvent[]) => void;
+  setReportSchedule?: (v: ReportSchedule) => void;
+  setDividendReminder?: (v: boolean) => void;
+  setPriceAlertEmail?: (v: boolean) => void;
 }
 
 export interface ApplyBackupOptions {
@@ -65,6 +92,7 @@ export interface ApplyBackupResult {
 }
 
 const isArray = Array.isArray;
+const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /**
  * 套用一份已 JSON.parse 的備份物件（未知結構，需逐欄位防呆）。
@@ -87,10 +115,10 @@ export async function applyBackup(
   if (isArray(data.loans))        setters.setLoans(data.loans as LoanItem[]);
   if (isArray(data.stockItems))   setters.setStockItems(data.stockItems as StockItem[]);
   if (isArray(data.soldStocks))   setters.setSoldStocks(data.soldStocks as SoldStockItem[]);
-  if (data.monthlyRecords && typeof data.monthlyRecords === 'object') {
+  if (isPlainObject(data.monthlyRecords)) {
     setters.setMonthlyRecords(data.monthlyRecords as Record<string, MonthRecord>);
   }
-  if (data.cashflowTemplate) {
+  if (isPlainObject(data.cashflowTemplate)) {
     setters.setCashflowTemplate(data.cashflowTemplate as CashflowTemplate);
   } else if (isArray(data.incomeItems) && isArray(data.expenseItems)) {
     // 向後相容：舊版備份把現金流模板存成獨立的 incomeItems/expenseItems
@@ -100,10 +128,22 @@ export async function applyBackup(
     });
   }
   if (isArray(data.annualEntries)) setters.setAnnualEntries(data.annualEntries as AnnualEntry[]);
-  if (data.borrowingLimits != null) setters.setBorrowingLimits(data.borrowingLimits as Record<string, number>);
+  if (isPlainObject(data.borrowingLimits)) setters.setBorrowingLimits(data.borrowingLimits as Record<string, number>);
   if (isArray(data.customCategories)) setters.setCustomCategories(data.customCategories as string[]);
   if (typeof data.netWorthGoal === 'number') setters.setNetWorthGoal(data.netWorthGoal);
-  if (typeof data.usdToTwd === 'number') setters.setUsdToTwd(data.usdToTwd);
+  if (typeof data.usdToTwd === 'number' && data.usdToTwd > 0) setters.setUsdToTwd(data.usdToTwd);
+
+  // v2 欄位:舊版備份沒有這些欄位時維持現狀
+  if (isArray(data.goals)) setters.setGoals?.(data.goals as FinancialGoal[]);
+  if (isArray(data.dividendRecords)) setters.setDividendRecords?.(data.dividendRecords as DividendRecord[]);
+  if (isPlainObject(data.categoryBudgets)) setters.setCategoryBudgets?.(data.categoryBudgets as Record<string, number>);
+  if (isPlainObject(data.fireSettings)) setters.setFireSettings?.(data.fireSettings as FireSettings);
+  if (isArray(data.lifeEvents)) setters.setLifeEvents?.(data.lifeEvents as LifeEvent[]);
+  if (data.reportSchedule === 'none' || data.reportSchedule === 'weekly' || data.reportSchedule === 'monthly') {
+    setters.setReportSchedule?.(data.reportSchedule);
+  }
+  if (typeof data.dividendReminder === 'boolean') setters.setDividendReminder?.(data.dividendReminder);
+  if (typeof data.priceAlertEmail === 'boolean') setters.setPriceAlertEmail?.(data.priceAlertEmail);
 
   if (allowIdentityOverride) {
     if (typeof data.userName === 'string' && data.userName) setters.setUserName(data.userName);

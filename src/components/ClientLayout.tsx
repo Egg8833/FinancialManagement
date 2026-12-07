@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useState, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { SessionProvider } from 'next-auth/react';
+import { SessionProvider, useSession } from 'next-auth/react';
 import { Navbar } from './Navbar';
 import { DataManager } from './DataManager';
 import { EmailReportSender } from './EmailReportSender';
@@ -17,6 +17,7 @@ import { OnboardingWizard } from './OnboardingWizard';
 import { ImportPromptModal } from './ImportPromptModal';
 import BottomTabBar from './BottomTabBar';
 import { SiteFooter } from './SiteFooter';
+import { AppShellSkeleton } from './AppShellSkeleton';
 
 /** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
 const LEGAL_PATHS = new Set(['/privacy', '/terms']);
@@ -75,6 +76,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isLegalPage = LEGAL_PATHS.has(pathname);
   const [mounted, setMounted] = useState(false);
+  const { status: sessionStatus } = useSession();
 
   useEffect(() => {
     setMounted(true);
@@ -120,19 +122,31 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
       timer = setTimeout(() => setShowValues(false), 5 * 60 * 1000);
     };
 
-    window.addEventListener('mousemove', resetTimer);
-    window.addEventListener('keypress', resetTimer);
+    // 手機的點擊、滑動也算「有在操作」;mousemove 很頻繁,節流成每秒最多重設一次
+    const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'] as const;
+    let lastReset = 0;
+    const onMouseMove = () => {
+      const now = Date.now();
+      if (now - lastReset < 1000) return;
+      lastReset = now;
+      resetTimer();
+    };
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    ACTIVITY_EVENTS.forEach(ev => window.addEventListener(ev, resetTimer, { passive: true }));
     resetTimer();
 
     return () => {
       clearTimeout(timer);
-      window.removeEventListener('mousemove', resetTimer);
-      window.removeEventListener('keypress', resetTimer);
+      window.removeEventListener('mousemove', onMouseMove);
+      ACTIVITY_EVENTS.forEach(ev => window.removeEventListener(ev, resetTimer));
     };
   }, [showValues, setShowValues]);
 
-  if (!mounted) {
-    return <div className="min-h-screen bg-gray-50/50" />;
+  // 掛載前(伺服器輸出與首次 hydration)與登入狀態確認中:顯示靜態外框。
+  // 確認前若直接渲染,已登入的使用者會先看到訪客模式的本機/範例資料,再跳成雲端資料。
+  // 法律頁面不依賴使用者資料,直接顯示內容(不需 JS 也能閱讀)。
+  if (!mounted || sessionStatus === 'loading') {
+    return <AppShellSkeleton>{isLegalPage ? children : undefined}</AppShellSkeleton>;
   }
 
   return (

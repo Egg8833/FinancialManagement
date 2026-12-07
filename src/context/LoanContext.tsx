@@ -6,6 +6,7 @@ import type { LoanItem, StakingItem } from '../types';
 import { addMonthsToDateStr } from '../lib/dateUtils';
 import { buildDemoDataset } from '../lib/demoData';
 import { closeLoan, closeStaking, isActive, reopenLoan, reopenStaking, repayStaking } from '../lib/debtRepayment';
+import { isBorrow, isEarn } from '../lib/stakingType';
 
 interface LoanContextType {
   /** 進行中的信貸(不含已還清);目前負債、每月還款都以此計算 */
@@ -70,8 +71,8 @@ export function LoanProvider({ children }: { children: ReactNode }) {
   const reopenLoanItem = useCallback((id: string) => updateLoan(id, reopenLoan), [updateLoan]);
   const [borrowingLimits, setBorrowingLimits] = useSyncedState<Record<string, number>>('borrowingLimits', {}, 'app-borrowing-limits-v1');
 
-  const borrowItems = useMemo(() => stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'borrow'), [stakingItems]);
-  const earnItems   = useMemo(() => stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'earn'),  [stakingItems]);
+  const borrowItems = useMemo(() => stakingItems.filter(i => isBorrow(i)), [stakingItems]);
+  const earnItems   = useMemo(() => stakingItems.filter(i => isEarn(i)),  [stakingItems]);
 
   const stakingBorrowInterest    = useMemo(() => borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [borrowItems]);
   const stakingEarnTotal         = useMemo(() => earnItems.reduce((s, i) => s + i.value, 0), [earnItems]);

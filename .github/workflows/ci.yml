@@ -21,6 +21,12 @@ jobs:
         run: npm run lint
       - name: Test
         run: npm test
+      # 型別檢查與單元測試抓不到的錯誤(RSC 邊界、預先渲染失敗等)只有 build 才會出現
+      - name: Build
+        run: npm run build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          AUTH_SECRET: ci-only-not-a-real-secret
 
   e2e:
     runs-on: ubuntu-latest

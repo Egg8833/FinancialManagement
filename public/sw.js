@@ -4,8 +4,18 @@
 //   舊 HTML 引用的 JS chunk 在新部署中已不存在,導致頁面壞掉。
 // - /_next/static/ 與圖示等靜態檔:檔名含 hash、內容不變,cache-first。
 // - API 與其他請求:不經過 Service Worker。
+// - 靜態檔快取有數量上限:每次部署都會產生新檔名的 chunk,不清理會無限累積。
 // 修改快取策略時請遞增 CACHE_NAME,activate 會清掉舊快取。
 const CACHE_NAME = 'compass-v1';
+const MAX_STATIC_ENTRIES = 150;
+
+/** 超過上限時刪除最早放入的靜態檔(Cache API 的 keys() 依放入順序回傳);頁面 HTML 不刪 */
+async function trimStaticCache(cache) {
+  const keys = await cache.keys();
+  const statics = keys.filter((req) => isStaticAsset(new URL(req.url)));
+  const excess = statics.length - MAX_STATIC_ENTRIES;
+  for (let i = 0; i < excess; i++) await cache.delete(statics[i]);
+}
 const OFFLINE_FALLBACK = '/';
 
 self.addEventListener('install', (event) => {
@@ -56,7 +66,7 @@ self.addEventListener('fetch', (event) => {
         return fetch(request).then((response) => {
           if (response.ok && response.type === 'basic') {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone).then(() => trimStaticCache(cache)));
           }
           return response;
         });

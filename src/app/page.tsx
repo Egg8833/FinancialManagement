@@ -37,6 +37,7 @@ import { removeById } from '../lib/undo';
 import {
   buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
 } from '../lib/demoData';
+import { isBorrow } from '../lib/stakingType';
 
 
 export default function DashboardPage() {
@@ -96,7 +97,7 @@ export default function DashboardPage() {
       result.push({ level: 'warn', message: `現金彈藥僅剩 ${runwayMonths.toFixed(1)} 個月，建議補充流動資金`, href: '/cashflow', cta: '查看現金流' });
     }
 
-    const borrowItems = stakingItems.filter((i: { stakingType?: string }) => (i.stakingType ?? 'borrow') === 'borrow');
+    const borrowItems = stakingItems.filter(isBorrow);
     for (const item of borrowItems) {
       if (item.apy > 10) {
         result.push({ level: 'warn', message: `「${item.name}」借貸年利率 ${item.apy}%，注意資金成本`, href: '/debt', cta: '查看借貸' });

@@ -6,6 +6,7 @@ import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { originalPrincipal } from '../../lib/debtRepayment';
+import { isBorrow } from '../../lib/stakingType';
 
 type Row = {
   key: string;
@@ -27,7 +28,7 @@ export function ClosedDebtsSection() {
 
   const rows = useMemo<Row[]>(() => [
     ...allStakingItems
-      .filter(s => s.closedDate && (s.stakingType ?? 'borrow') === 'borrow')
+      .filter(s => s.closedDate && isBorrow(s))
       .map(s => ({
         key: `p-${s.id}`, kind: 'pledge' as const, id: s.id, name: s.name, sub: `質押・${s.protocol}`,
         closedDate: s.closedDate!, principal: originalPrincipal(s),

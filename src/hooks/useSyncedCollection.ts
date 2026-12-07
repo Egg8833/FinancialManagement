@@ -98,6 +98,15 @@ export function useSyncedCollection<T extends { id: string }>(
     return () => { alive = false; };
   }, [repo]);
 
+  // 訪客模式:其他分頁改了同一份資料時同步過來,避免本分頁顯示舊資料或之後以舊資料覆寫
+  useEffect(() => {
+    const key = repo.storageKey;
+    if (!key) return;
+    const onStorage = (e: StorageEvent) => { if (e.key === key) reload(); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [repo, reload]);
+
   const apply = useCallback((next: T[], persist: (repo: EntityRepository<T>) => Promise<void>) => {
     // 資料尚未屬於目前 repo(載入中/載入失敗)時拒絕寫入:
     // next 是以過期 items 算出來的,寫進去可能覆蓋掉雲端的真實資料。

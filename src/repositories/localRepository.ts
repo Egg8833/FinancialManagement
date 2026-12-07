@@ -23,5 +23,6 @@ export function createLocalRepository<T extends { id: string }>(
     async remove(id) { write(read().filter(i => i.id !== id)); },
     async replaceAll(entities) { write(entities); },
     getAllSync() { return read(); },
+    storageKey,
   };
 }

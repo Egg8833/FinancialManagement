@@ -1,106 +1,72 @@
 "use client";
 
 import { useRef, useState } from 'react';
-import { useSession } from 'next-auth/react';
 import { Download, Upload, AlertTriangle } from 'lucide-react';
-import { useAssetContext } from '../context/AssetContext';
-import { useCashFlowContext } from '../context/CashFlowContext';
-import { useLoanContext } from '../context/LoanContext';
-import { useSettingsContext } from '../context/SettingsContext';
-import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
 import { ImportModal } from './ImportModal';
-import { buildBackup, applyBackup } from '../lib/backup';
-import { localDateStr } from '../lib/dateUtils';
+import { useBackup } from '../hooks/useBackup';
+import { ConfirmDialog } from './ConfirmDialog';
+import { isBackupLike } from '../lib/backup';
 
 export function DataManager() {
-  const { netWorthGoal, setLastExportDate, setNetWorthGoal, setUsdToTwd, setUserEmail, setUserName, usdToTwd, userEmail, userName } = useSettingsContext();
-  const { setStockItems, stockItems } = useStockContext();
-  const { borrowingLimits, allLoans: loans, setBorrowingLimits, setLoans, setStakingItems, allStakingItems: stakingItems } = useLoanContext();
-  const { annualEntries, cashflowTemplate, customCategories, monthlyRecords, setAnnualEntries, setCashflowTemplate, setCustomCategories, setMonthlyRecords } = useCashFlowContext();
-  const { assets, liabilities, replaceAssets, replaceLiabilities, replaceSnapshots, snapshots } = useAssetContext();
-  const { soldStocks, setSoldStocks } = useStockContext();
-  const { status: sessionStatus } = useSession();
-  const isGoogleLinked = sessionStatus === 'authenticated';
+  const { exportBackup, importBackup } = useBackup();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  // 待確認的備份內容:匯入會覆蓋所有資料,先確認再套用
+  const [pendingBackup, setPendingBackup] = useState<Record<string, unknown> | null>(null);
 
   const handleExport = () => {
-    const data = buildBackup({
-      assets: assets,
-      liabilities: liabilities,
-      snapshots: snapshots,
-      stakingItems: stakingItems,
-      loans: loans,
-      stockItems: stockItems,
-      soldStocks,
-      monthlyRecords: monthlyRecords,
-      cashflowTemplate: cashflowTemplate,
-      annualEntries: annualEntries,
-      borrowingLimits: borrowingLimits,
-      customCategories: customCategories,
-      netWorthGoal: netWorthGoal,
-      usdToTwd: usdToTwd,
-      userName: userName,
-      userEmail: userEmail,
-    });
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `compass-backup-${localDateStr()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setLastExportDate(new Date().toISOString());
-    toast('資料已匯出');
+    void exportBackup().then(() => toast('資料已匯出'));
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImporting(true);
     const reader = new FileReader();
-    reader.onload = async (ev) => {
+    reader.onload = (ev) => {
       try {
-        const data = JSON.parse(ev.target?.result as string);
-        const { hasCloudFailure } = await applyBackup(data, {
-          replaceAssets: replaceAssets,
-          replaceLiabilities: replaceLiabilities,
-          replaceSnapshots: replaceSnapshots,
-          setStakingItems: setStakingItems,
-          setLoans: setLoans,
-          setStockItems: setStockItems,
-          setSoldStocks,
-          setMonthlyRecords: setMonthlyRecords,
-          setCashflowTemplate: setCashflowTemplate,
-          setAnnualEntries: setAnnualEntries,
-          setBorrowingLimits: setBorrowingLimits,
-          setCustomCategories: setCustomCategories,
-          setNetWorthGoal: setNetWorthGoal,
-          setUsdToTwd: setUsdToTwd,
-          setUserName: setUserName,
-          setUserEmail: setUserEmail,
-        }, { allowIdentityOverride: !isGoogleLinked });
-
-        if (hasCloudFailure) {
-          toast('資料已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
-        } else {
-          toast('資料匯入成功');
+        const data: unknown = JSON.parse(ev.target?.result as string);
+        if (!isBackupLike(data)) {
+          toast('無效的備份檔案', 'error');
+          return;
         }
+        setPendingBackup(data);
       } catch {
         toast('匯入失敗：檔案格式不正確', 'error');
       } finally {
-        setImporting(false);
         if (fileRef.current) fileRef.current.value = '';
       }
     };
     reader.readAsText(file);
   };
 
+  const confirmImport = async () => {
+    const data = pendingBackup;
+    setPendingBackup(null);
+    if (!data) return;
+    setImporting(true);
+    try {
+      const { hasCloudFailure } = await importBackup(data);
+      if (hasCloudFailure) toast('資料已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
+      else toast('資料匯入成功');
+    } catch {
+      toast('匯入備份失敗，請稍後再試', 'error');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <>
+      {pendingBackup && (
+        <ConfirmDialog
+          message="匯入備份將覆蓋目前所有資料（資產、負債、股票、貸款、收支等），此操作無法還原。確定要繼續嗎？"
+          onConfirm={() => { void confirmImport(); }}
+          onCancel={() => setPendingBackup(null)}
+        />
+      )}
       <div className="flex items-center gap-2">
         <button
           onClick={handleExport}

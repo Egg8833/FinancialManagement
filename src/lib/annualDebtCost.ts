@@ -2,6 +2,7 @@ import type { LoanItem, StakingItem } from '../types';
 import { addMonthsToDateStr } from './dateUtils';
 import { generateSchedule } from './loanUtils';
 import { principalOn } from './debtRepayment';
+import { isBorrow } from './stakingType';
 
 /**
  * 年度借款成本(推算):
@@ -154,7 +155,7 @@ export function annualDebtCost(
   stakingItems: StakingItem[], loans: LoanItem[], year: number, today: string,
 ): AnnualDebtCost {
   const pledge = stakingItems
-    .filter(s => (s.stakingType ?? 'borrow') === 'borrow' && (s.value > 0 || !!s.closedDate))
+    .filter(s => isBorrow(s) && (s.value > 0 || !!s.closedDate))
     .map(s => pledgeInterestForYear(s, year, today))
     .filter(r => r.days > 0 || r.repaid > 0);
   const loanRows = loans.map(l => loanPaymentsForYear(l, year, today)).filter(r => r.periods > 0 || r.payoff > 0);

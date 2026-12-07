@@ -112,3 +112,51 @@ describe('applyBackup', () => {
     expect(setters.setUsdToTwd).not.toHaveBeenCalled();
   });
 });
+
+describe('backup v2 欄位', () => {
+  it('還原財務目標、股利紀錄、預算、FIRE、人生事件與通知設定', async () => {
+    const setters = {
+      ...makeSetters(),
+      setGoals: vi.fn(), setDividendRecords: vi.fn(), setCategoryBudgets: vi.fn(),
+      setFireSettings: vi.fn(), setLifeEvents: vi.fn(), setReportSchedule: vi.fn(),
+      setDividendReminder: vi.fn(), setPriceAlertEmail: vi.fn(),
+    };
+    const fire = { currentAge: 30 };
+    await applyBackup({
+      version: 2, assets: [],
+      goals: [{ id: 'g1' }], dividendRecords: [{ id: 'd1' }], categoryBudgets: { 餐飲: 5000 },
+      fireSettings: fire, lifeEvents: [], reportSchedule: 'weekly',
+      dividendReminder: true, priceAlertEmail: false,
+    }, setters);
+    expect(setters.setGoals).toHaveBeenCalledWith([{ id: 'g1' }]);
+    expect(setters.setDividendRecords).toHaveBeenCalledWith([{ id: 'd1' }]);
+    expect(setters.setCategoryBudgets).toHaveBeenCalledWith({ 餐飲: 5000 });
+    expect(setters.setFireSettings).toHaveBeenCalledWith(fire);
+    expect(setters.setLifeEvents).toHaveBeenCalledWith([]);
+    expect(setters.setReportSchedule).toHaveBeenCalledWith('weekly');
+    expect(setters.setDividendReminder).toHaveBeenCalledWith(true);
+    expect(setters.setPriceAlertEmail).toHaveBeenCalledWith(false);
+  });
+
+  it('v1 備份沒有新欄位時不動現有設定;不合法的值略過', async () => {
+    const setters = { ...makeSetters(), setGoals: vi.fn(), setReportSchedule: vi.fn(), setCategoryBudgets: vi.fn() };
+    await applyBackup({ version: 1, assets: [], reportSchedule: 'daily', categoryBudgets: [1] }, setters);
+    expect(setters.setGoals).not.toHaveBeenCalled();
+    expect(setters.setReportSchedule).not.toHaveBeenCalled();
+    expect(setters.setCategoryBudgets).not.toHaveBeenCalled();
+  });
+
+  it('isBackupLike 辨識備份檔', async () => {
+    const { isBackupLike } = await import('./backup');
+    expect(isBackupLike({ version: 1, assets: [] })).toBe(true);
+    expect(isBackupLike({ version: 1 })).toBe(false);
+    expect(isBackupLike({ assets: [] })).toBe(false);
+    expect(isBackupLike([])).toBe(false);
+    expect(isBackupLike(null)).toBe(false);
+  });
+
+  it('匯出時版本為 2', () => {
+    expect(BACKUP_VERSION).toBe(2);
+    expect(buildBackup(baseInput).version).toBe(2);
+  });
+});

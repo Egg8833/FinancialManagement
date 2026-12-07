@@ -1,7 +1,7 @@
 import { z, type ZodType } from 'zod';
 import type { Db } from '../db/client';
 import type { EntityStore } from './entityStore';
-import { handleApi, readJsonBody } from './apiHelpers';
+import { ApiError, handleApi, readJsonBody } from './apiHelpers';
 
 type HandlerDeps = {
   store: EntityStore;
@@ -10,6 +10,13 @@ type HandlerDeps = {
   getUserId: () => Promise<string>;
   /** 寫入前的檢查(例如頻率限制);丟出 ApiError 即中止 */
   beforeWrite?: (db: Db, userId: string) => Promise<void>;
+  /** 列表 GET 回傳精簡版本(例如去掉大型細項);帶 ?full=1 時回傳完整資料 */
+  summarize?: (data: unknown) => unknown;
+  /**
+   * 寫入時與既有資料合併(例如前端只有精簡版本時保留伺服器上的細項)。
+   * needsExisting 為 false 時不讀既有資料,避免每次寫入多一次查詢。
+   */
+  preserve?: { needsExisting: (incoming: unknown) => boolean; merge: (incoming: unknown, existing: unknown) => unknown };
 };
 
 const idSchema = z.object({ id: z.string() });
@@ -23,13 +30,15 @@ function writeGuard({ getDb, getUserId, beforeWrite }: Pick<HandlerDeps, 'getDb'
   };
 }
 
-export function createCollectionHandlers({ store, schema, getDb, getUserId, beforeWrite }: HandlerDeps) {
+export function createCollectionHandlers({ store, schema, getDb, getUserId, beforeWrite, summarize, preserve }: HandlerDeps) {
   const writer = writeGuard({ getDb, getUserId, beforeWrite });
   return {
-    GET: (_req: Request) => handleApi(async () => {
+    GET: (req: Request) => handleApi(async () => {
       const userId = await getUserId();
       const items = await store.getAll(getDb(), userId);
-      return Response.json({ items });
+      const full = new URL(req.url).searchParams.get('full') === '1';
+      if (!summarize || full) return Response.json({ items });
+      return Response.json({ items: items.map(r => ({ ...r, data: summarize(r.data) })) });
     }),
 
     POST: (req: Request) => handleApi(async () => {
@@ -43,20 +52,38 @@ export function createCollectionHandlers({ store, schema, getDb, getUserId, befo
     PUT: (req: Request) => handleApi(async () => {
       const userId = await writer();
       const { data } = z.object({ data: z.array(schema) }).parse(await readJsonBody(req));
-      const rows = data.map(d => ({ id: idSchema.parse(d).id, data: d }));
+      let rows = data.map(d => ({ id: idSchema.parse(d).id, data: d as unknown }));
+      if (preserve && rows.some(r => preserve.needsExisting(r.data))) {
+        const existing = new Map((await store.getAll(getDb(), userId)).map(r => [r.id, r.data]));
+        rows = rows.map(r => (existing.has(r.id) ? { ...r, data: preserve.merge(r.data, existing.get(r.id)) } : r));
+      }
       await store.replaceAll(getDb(), userId, rows);
       return Response.json({ ok: true });
     }),
   };
 }
 
-export function createItemHandlers({ store, schema, getDb, getUserId, beforeWrite }: HandlerDeps) {
+export function createItemHandlers({ store, schema, getDb, getUserId, beforeWrite, preserve }: HandlerDeps) {
   const writer = writeGuard({ getDb, getUserId, beforeWrite });
   return {
+    GET: (_req: Request, ctx: { params: Promise<{ id: string }> }) => handleApi(async () => {
+      const userId = await getUserId();
+      const { id } = await ctx.params;
+      const row = await store.get(getDb(), userId, id);
+      if (!row) throw new ApiError(404, 'not_found', '資料不存在');
+      return Response.json(row);
+    }),
+
     PATCH: (req: Request, ctx: { params: Promise<{ id: string }> }) => handleApi(async () => {
       const userId = await writer();
       const { id } = await ctx.params;
-      const { data, version } = z.object({ data: schema, version: z.number().int() }).parse(await readJsonBody(req));
+      const parsed = z.object({ data: schema, version: z.number().int() }).parse(await readJsonBody(req));
+      let data: unknown = parsed.data;
+      const { version } = parsed;
+      if (preserve?.needsExisting(data)) {
+        const existing = await store.get(getDb(), userId, id);
+        if (existing) data = preserve.merge(data, existing.data);
+      }
       const newVersion = await store.update(getDb(), userId, id, data, version);
       return Response.json({ version: newVersion });
     }),

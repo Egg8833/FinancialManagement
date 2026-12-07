@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { AssetSnapshot } from '../../types';
 import { diffCategories, diffLines, previousSnapshot, type DiffRow } from '../../lib/snapshotDetail';
+import { useSnapshotDetails } from '../../hooks/useSnapshotDetails';
 
 /**
  * 顏色語意(與全站一致):一律採台股慣例「漲紅跌綠」,只看數值方向。
@@ -169,8 +170,10 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
     };
   }, [older, newer, onClose, onNavigate]);
 
-  const d = snap?.detail;
-  const p = prev?.detail;
+  // 雲端模式的快照列表只有摘要,細項於開啟時才載入
+  const { details, loading: detailLoading } = useSnapshotDetails([snap, prev]);
+  const d = snap ? details.get(snap.id) : undefined;
+  const p = prev ? details.get(prev.id) : undefined;
   const hasPrevDetail = !!p;
 
   const sections = useMemo(() => {
@@ -255,7 +258,12 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
             </div>
           )}
 
-          {sections ? (
+          {detailLoading && !sections ? (
+            <p className="flex items-center gap-1.5 text-xs text-gray-500" role="status">
+              <Info className="w-3.5 h-3.5 shrink-0" />
+              載入細項中…
+            </p>
+          ) : sections ? (
             <>
               {prev && !hasPrevDetail && (
                 <p className="flex items-start gap-1.5 text-xs text-gray-500">

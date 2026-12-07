@@ -104,6 +104,8 @@ export type AssetSnapshot = {
   receivable?: number;
   /** 當天的細項明細(2026-12 起才有;舊快照沒有) */
   detail?: SnapshotDetail;
+  /** 雲端列表只回傳摘要:伺服器上有細項但尚未載入(開啟明細時再以單筆 API 取得) */
+  hasDetail?: boolean;
 };
 
 /**

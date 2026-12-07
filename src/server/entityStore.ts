@@ -26,15 +26,32 @@ export function createEntityStore(table: EntityTable) {
       return rows.map(r => ({ id: r.id, data: r.data, version: r.version }));
     },
 
+    /**
+     * 新增一筆:一次 INSERT … SELECT 完成「筆數上限檢查 + 取下一個排序位置 + 寫入 + 重複 id 略過」,
+     * 只需一次資料庫往返(原本要 4 次)。沒有寫入時才再查一次以判斷是重複還是超過上限。
+     */
     async create(db: Db, userId: string, id: string, data: unknown): Promise<void> {
+      const limit = Number.isFinite(maxRows) ? maxRows : Number.MAX_SAFE_INTEGER;
+      const inserted = await db.insert(table).select(
+        db.select({
+          userId: sql<string>`${userId}`.as('user_id'),
+          id: sql<string>`${id}`.as('id'),
+          data: sql`${JSON.stringify(data)}::jsonb`.as('data'),
+          // insert … select 須依資料表欄位順序列出所有欄位
+          version: sql<number>`1`.as('version'),
+          position: sql<number>`coalesce(max(${table.position}), -1) + 1`.as('position'),
+          updatedAt: sql<Date>`now()`.as('updated_at'),
+        }).from(table).where(byUser(userId)).having(sql`count(*) < ${limit}`),
+      ).onConflictDoNothing().returning({ id: table.id });
+      if (inserted.length > 0) return;
       const existing = await db.select({ id: table.id }).from(table).where(byKey(userId, id));
       if (existing.length > 0) throw new ApiError(409, 'duplicate_id', '此 id 已存在');
-      const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(table).where(byUser(userId));
-      if (Number(n) >= maxRows) throw tooMany(maxRows);
-      const [{ max }] = await db
-        .select({ max: sql<number>`coalesce(max(${table.position}), -1)` })
-        .from(table).where(byUser(userId));
-      await db.insert(table).values({ userId, id, data, position: Number(max) + 1 });
+      throw tooMany(maxRows);
+    },
+
+    async get(db: Db, userId: string, id: string): Promise<EntityRow | null> {
+      const [row] = await db.select().from(table).where(byKey(userId, id));
+      return row ? { id: row.id, data: row.data, version: row.version } : null;
     },
 
     async update(db: Db, userId: string, id: string, data: unknown, version: number): Promise<number> {
