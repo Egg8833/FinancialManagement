@@ -18,7 +18,7 @@ import { GoalCard } from './goals/GoalCard';
 export function FinancialGoals() {
   const { showValues } = useSettingsContext();
   const { assets } = useAssetContext();
-  const { totalMonthlyExpense } = usePortfolioSummary();
+  const { totalMonthlyExpense, netWorth } = usePortfolioSummary();
   const { goals, setGoals } = useGoals();
   const { toast, undoToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
@@ -77,9 +77,12 @@ export function FinancialGoals() {
     undoToast(`已刪除目標「${removed.name}」`, () => setGoals(prev => restoreInto(prev, removed, index)));
   };
 
-  const totalGoalAmount = goals.reduce((s, g) => s + g.targetAmount, 0);
+  const amountOf = (g: FinancialGoal) => resolveCurrentAmount(g, assets, stockValues, netWorth);
+  // 淨資產目標已涵蓋其他目標的存款,不列入整體進度(避免重複計算)
+  const savingGoals = goals.filter(g => !g.trackNetWorth);
+  const totalGoalAmount = savingGoals.reduce((s, g) => s + g.targetAmount, 0);
   // 每個目標最多計到目標金額,避免單一目標超額讓整體進度超過 100%
-  const totalCurrentAmount = goals.reduce((s, g) => s + Math.min(resolveCurrentAmount(g, assets, stockValues), g.targetAmount), 0);
+  const totalCurrentAmount = savingGoals.reduce((s, g) => s + Math.min(Math.max(0, amountOf(g)), g.targetAmount), 0);
   const overallProgress = totalGoalAmount > 0 ? (totalCurrentAmount / totalGoalAmount) * 100 : 0;
 
   return (
@@ -89,7 +92,7 @@ export function FinancialGoals() {
           <h3 className="text-lg font-bold text-gray-900">財務目標</h3>
           {goals.length > 0 && (
             <p className="text-xs text-gray-400 mt-0.5">
-              整體進度 {overallProgress.toFixed(0)}%・{goals.filter(g => resolveCurrentAmount(g, assets, stockValues) >= g.targetAmount).length}/{goals.length} 項達成
+              整體進度 {overallProgress.toFixed(0)}%・{goals.filter(g => amountOf(g) >= g.targetAmount).length}/{goals.length} 項達成
             </p>
           )}
         </div>
@@ -224,6 +227,7 @@ export function FinancialGoals() {
             goals={goals}
             stocks={stocks}
             stockValues={stockValues}
+            netWorth={netWorth}
             onUpdate={updated => handleUpdate(goal.id, updated)}
             onDelete={() => handleDelete(goal.id)}
           />

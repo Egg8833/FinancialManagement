@@ -55,7 +55,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <div className="col-span-2 lg:col-span-1"><label className="block text-xs text-gray-500 mb-1">名稱</label><input type="text" value={eName} onChange={e => setEName(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
         <div><label className="block text-xs text-gray-500 mb-1">平台</label><input type="text" list={isBorrow ? PLATFORM_DATALIST_ID : undefined} value={eProtocol} onChange={e => setEProtocol(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">{isBorrow ? '數量（選填）' : '數量'}</label><input type="number" value={eAmount} onChange={e => setEAmount(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
+        <div><label className="block text-xs text-gray-500 mb-1">數量（選填）</label><input type="number" value={eAmount} onChange={e => setEAmount(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
         <div><label className="block text-xs text-gray-500 mb-1">{isBorrow ? '借款金額' : '存入金額'}</label><input type="number" value={eValue} onChange={e => setEValue(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
         <div><label className="block text-xs text-gray-500 mb-1">{isBorrow ? '借款利率' : '收益率'} (%)</label><input type="number" value={eApy} onChange={e => setEApy(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
         <div><label className="block text-xs text-gray-500 mb-1">{isBorrow ? '借款日' : '開始日'}</label><input type="date" value={eBorrowDate} onChange={e => setEBorrowDate(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
@@ -94,8 +94,8 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
         </div>
       </div>
       <div className="flex items-center gap-0 shrink-0">
-        {/* 股票質押的「數量」等於借款金額、沒有意義，只在加密貨幣等確實有數量時顯示 */}
-        {(!isBorrow || (item.amount > 0 && item.amount !== item.value)) && (
+        {/* 「數量」只在加密貨幣等確實有數量時顯示(一般存款、股票質押的數量等於金額,沒有意義) */}
+        {item.amount > 0 && item.amount !== item.value && (
           <div className="w-16 px-2"><p className="text-xs text-gray-500">數量</p><p className="font-medium tabular-nums">{showValues ? item.amount.toLocaleString('en-US', { maximumFractionDigits: 8 }) : '****'}</p></div>
         )}
         <div className="w-28 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款金額' : '存入金額'}</p><p className="font-medium tabular-nums">{showValues ? `${(item.value / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬` : '****'}</p></div>

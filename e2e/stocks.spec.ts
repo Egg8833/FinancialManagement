@@ -13,9 +13,9 @@ test.describe('股票頁', () => {
     await expect(page.getByText('****').first()).toBeVisible();
   });
 
-  test('績效分頁:同代號合併、顯示 0050 下次配息(半年配取去年同期)', async ({ seeded: page }) => {
-    await page.goto('/stocks');
-    await page.getByRole('button', { name: '績效分析' }).click();
+  test('股利分頁:同代號合併、顯示 0050 下次配息(半年配取去年同期)', async ({ seeded: page }) => {
+    // 首頁「即將配息」以 #dividends 直接開啟股利分頁
+    await page.goto('/stocks#dividends');
 
     const card = page.getByText('接下來的配息').locator('xpath=ancestor::div[contains(@class,"rounded-xl")][1]');
     await expect(card).toBeVisible();
@@ -31,6 +31,10 @@ test.describe('股票頁', () => {
     expect(await hasHorizontalOverflow(page)).toBe(false);
 
     await page.getByRole('button', { name: '績效分析' }).click();
+    await expect(page.getByText('含息總報酬率')).toBeVisible();
+    expect(await hasHorizontalOverflow(page)).toBe(false);
+
+    await page.getByRole('button', { name: '股利', exact: true }).click();
     await expect(page.getByText('接下來的配息')).toBeVisible();
     expect(await hasHorizontalOverflow(page)).toBe(false);
   });

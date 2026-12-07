@@ -17,6 +17,7 @@ export function GoalCard({
   goals,
   stocks,
   stockValues,
+  netWorth,
   onUpdate,
   onDelete,
 }: {
@@ -26,6 +27,7 @@ export function GoalCard({
   goals: FinancialGoal[];
   stocks: StockItem[];
   stockValues: Record<string, number>;
+  netWorth: number;
   onUpdate: (g: FinancialGoal) => void;
   onDelete: () => void;
 }) {
@@ -40,7 +42,8 @@ export function GoalCard({
   const [links, setLinks] = useState<Links>(initialLinks);
   const hasEditLinks = links.assetIds.length + links.stockIds.length > 0;
 
-  const effectiveCurrent = resolveCurrentAmount(goal, assets, stockValues);
+  const effectiveCurrent = resolveCurrentAmount(goal, assets, stockValues, netWorth);
+  const isNetWorth = !!goal.trackNetWorth;
   const progress = goal.targetAmount > 0 ? Math.min(100, (effectiveCurrent / goal.targetAmount) * 100) : 0;
   const remaining = goal.targetAmount - effectiveCurrent;
   const days = goal.deadline ? daysUntil(goal.deadline) : null;
@@ -98,7 +101,11 @@ export function GoalCard({
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">目前已存</label>
-            {hasEditLinks ? (
+            {isNetWorth ? (
+              <p className="px-3 py-2 text-sm bg-gray-50 rounded-lg text-indigo-600 font-bold">
+                {showValues ? `${formatCurrency(netWorth, true)}（淨資產）` : '****'}
+              </p>
+            ) : hasEditLinks ? (
               <p className="px-3 py-2 text-sm bg-gray-50 rounded-lg text-indigo-600 font-bold">
                 {showValues
                   ? `${formatCurrency(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: links.assetIds, linkedStockIds: links.stockIds }, assets, stockValues), true)}（連結自動計算）`
@@ -113,13 +120,15 @@ export function GoalCard({
           <label className="text-xs text-gray-400 mb-1 block">目標日期（選填）</label>
           <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" />
         </div>
-        <div>
-          <label className="text-xs text-gray-400 mb-1 block">連結資產或持股（選填，進度自動更新）</label>
-          <LinkPicker
-            assets={assets} stocks={stocks} stockValues={stockValues} goals={goals}
-            excludeGoalId={goal.id} links={links} onChange={setLinks} showValues={showValues}
-          />
-        </div>
+        {!isNetWorth && (
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">連結資產或持股（選填，進度自動更新）</label>
+            <LinkPicker
+              assets={assets} stocks={stocks} stockValues={stockValues} goals={goals}
+              excludeGoalId={goal.id} links={links} onChange={setLinks} showValues={showValues}
+            />
+          </div>
+        )}
         <div>
           <label className="text-xs text-gray-400 mb-2 block">圖示</label>
           <div className="flex flex-wrap gap-1.5">
@@ -168,6 +177,7 @@ export function GoalCard({
           </div>
           <div>
             <p className="font-bold text-sm text-gray-900">{goal.name}</p>
+            {isNetWorth && <p className="text-[11px] text-indigo-500">自動追蹤淨資產</p>}
             {days !== null && (
               <p className={`text-xs ${days < 0 ? 'text-rose-500' : days < 90 ? 'text-amber-500' : 'text-gray-400'}`}>
                 {days < 0 ? `已逾期 ${Math.abs(days)} 天` : `距截止 ${days} 天`}

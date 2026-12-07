@@ -1,20 +1,15 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { RefreshCw, ArrowUpDown, AlertTriangle, Info } from 'lucide-react';
+import { ArrowUpDown, AlertTriangle } from 'lucide-react';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
 import type { DividendRecord } from '../types';
 import { useToast } from '../context/ToastContext';
-import { localDateStr } from '../lib/dateUtils';
-import { cashDividendsBySymbolTWD, isUSDPosition } from '../lib/stockCalc';
-import { mergeBySymbol, nhiSummary, performanceMetrics, NHI_RATE, NHI_THRESHOLD } from '../lib/performanceCalc';
-import { nextDividendFor, mergeDividendHistory, type NextDividend } from '../lib/upcomingDividends';
-import { useUpcomingDividends } from '../hooks/useUpcomingDividends';
-import { useDividendSync } from '../hooks/useDividendSync';
+import { cashDividendsBySymbolTWD } from '../lib/stockCalc';
+import { mergeBySymbol, performanceMetrics } from '../lib/performanceCalc';
+import { useNextDividends } from '../hooks/useNextDividends';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { UpcomingDividendsCard } from './stocks/performance/UpcomingDividendsCard';
-import { DividendTaxCard } from './stocks/performance/DividendTaxCard';
 import { StockPerformanceRow, CONCENTRATION_PCT } from './stocks/performance/StockPerformanceRow';
 
 type SortKey = 'default' | 'return_desc' | 'return_asc' | 'value_desc' | 'holding_desc';
@@ -36,7 +31,6 @@ export function StocksPerformanceTab() {
   const { stockItems, stockQuotes, dividendRecords, setDividendRecords } = useStockContext();
   const { toast } = useToast();
   const f = useMoneyFormat();
-  const { sync, isSyncing } = useDividendSync();
   const [sortKey, setSortKey] = useState<SortKey>('default');
 
   const handleAddDividend = (record: Omit<DividendRecord, 'id' | 'source'>) => {
@@ -76,28 +70,7 @@ export function StocksPerformanceTab() {
 
   const weightOf = (valueTWD: number) => (summary.value > 0 ? (valueTWD / summary.value) * 100 : null);
 
-  const currentYear = Number(localDateStr().slice(0, 4));
-  const nhi = useMemo(() => nhiSummary(dividendRecords, currentYear), [dividendRecords, currentYear]);
-
-  // 下次配息:已公告(台股證交所/櫃買、美股 Yahoo)或依市場除息資料推估
-  const upcomingData = useUpcomingDividends(stockItems.map(s => s.symbol));
-  const { nextBySymbol, upcomingList } = useMemo(() => {
-    const today = localDateStr();
-    const map = new Map<string, NextDividend>();
-    for (const { item } of rows) {
-      const currency: 'TWD' | 'USD' = isUSDPosition(item.symbol, stockQuotes[item.symbol]) ? 'USD' : 'TWD';
-      const history = mergeDividendHistory(item.symbol, upcomingData.history[item.symbol], dividendRecords);
-      const n = nextDividendFor(item.symbol, item.shares, currency, history, upcomingData.announced[item.symbol], today);
-      if (n) map.set(item.symbol, n);
-    }
-    return { nextBySymbol: map, upcomingList: [...map.values()].sort((a, b) => a.exDate.localeCompare(b.exDate)) };
-  }, [rows, stockQuotes, dividendRecords, upcomingData]);
-
-  const symbolNames = useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const [s, q] of Object.entries(stockQuotes)) if (q?.shortName) out[s] = q.shortName;
-    return out;
-  }, [stockQuotes]);
+  const { nextBySymbol } = useNextDividends();
 
   const recordsBySymbol = useMemo(() => {
     const map = new Map<string, DividendRecord[]>();
@@ -151,26 +124,7 @@ export function StocksPerformanceTab() {
         </div>
       )}
 
-      {/* 補充保費警示 */}
-      {nhi.count > 0 && (
-        <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
-          <Info className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-blue-800">二代健保補充保費提醒（{currentYear} 年）</p>
-            <p className="text-xs text-blue-700 mt-0.5">
-              本年度共 {nhi.count} 筆台股股利超過 NT${NHI_THRESHOLD.toLocaleString('en-US')}，
-              預估須繳補充保費 <span className="font-bold">NT${f.num(nhi.premium)}</span>（費率 {(NHI_RATE * 100).toFixed(2)}%）。
-              年度總股利：NT${f.num(nhi.totalTWD)}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <DividendTaxCard records={dividendRecords} currentYear={currentYear} month={Number(localDateStr().slice(5, 7))} />
-
-      <UpcomingDividendsCard list={upcomingList} names={symbolNames} usdToTwd={usdToTwd} />
-
-      {/* 工具列：排序 + 同步 */}
+      {/* 工具列：排序 */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
@@ -185,14 +139,6 @@ export function StocksPerformanceTab() {
             </button>
           ))}
         </div>
-        <button
-          onClick={() => sync()}
-          disabled={isSyncing}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50 disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-          {isSyncing ? '同步中…' : '重新同步股利'}
-        </button>
       </div>
 
       {/* 每股明細 */}

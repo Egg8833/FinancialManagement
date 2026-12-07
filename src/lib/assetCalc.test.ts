@@ -14,13 +14,13 @@ describe('buildCombinedAssets', () => {
     expect(buildCombinedAssets(assets, 5000, 2000)).toEqual(assets);
   });
 
-  it('investment 分類會附加自動化股票投資與活存/Earn 收益資產', () => {
+  it('investment 分類會附加自動化股票投資與生息資產', () => {
     const assets = [cat('investment', [100])];
     const result = buildCombinedAssets(assets, 50000, 20000);
     expect(result[0].items).toEqual([
       { id: 'investment-0', name: 'item0', amount: 100 },
       { id: 'auto-stocks', name: '自動化股票投資', amount: 50000 },
-      { id: 'auto-earn', name: '活存/Earn 收益資產', amount: 20000 },
+      { id: 'auto-earn', name: '生息資產', amount: 20000 },
     ]);
   });
 

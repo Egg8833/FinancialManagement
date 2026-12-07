@@ -147,6 +147,8 @@ export type FinancialGoal = {
   linkedAssetItemIds?: string[];
   /** 連結的股票持股(StockItem.id):以即時市值計入進度,股利再投入加碼後也會自動反映 */
   linkedStockIds?: string[];
+  /** 追蹤淨資產:目前金額自動等於淨資產(首頁「淨資產目標」即為這種目標) */
+  trackNetWorth?: boolean;
 };
 
 export type StockSector =

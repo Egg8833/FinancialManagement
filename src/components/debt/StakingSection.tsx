@@ -16,7 +16,6 @@ export function StakingSection({ title, accentColor, type, items, onAdd, onUpdat
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState('');
   const [protocol, setProtocol] = useState('');
-  const [amount, setAmount] = useState('');
   const [value, setValue] = useState('');
   const [apy, setApy] = useState('');
   const [borrowDate, setBorrowDate] = useState('');
@@ -28,8 +27,8 @@ export function StakingSection({ title, accentColor, type, items, onAdd, onUpdat
 
   const handleAdd = () => {
     if (!name.trim() || !value) return;
-    onAdd({ name, protocol: protocol || 'Custom', amount: Number(amount) || 0, value: Number(value) || 0, apy: Number(apy) || 0, stakingType: type, borrowDate, repayDate });
-    setName(''); setProtocol(''); setAmount(''); setValue(''); setApy(''); setBorrowDate(''); setRepayDate('');
+    onAdd({ name, protocol: protocol || 'Custom', amount: Number(value) || 0, value: Number(value) || 0, apy: Number(apy) || 0, stakingType: type, borrowDate, repayDate });
+    setName(''); setProtocol(''); setValue(''); setApy(''); setBorrowDate(''); setRepayDate('');
     setIsAdding(false);
   };
 
@@ -45,10 +44,9 @@ export function StakingSection({ title, accentColor, type, items, onAdd, onUpdat
 
       {isAdding && (
         <div className={`mb-4 rounded-2xl border p-5 ${isBorrow ? 'bg-indigo-50/50 border-indigo-100' : 'bg-emerald-50/50 border-emerald-100'}`}>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
             <div className="col-span-2 lg:col-span-1"><label className="block text-xs text-gray-500 mb-1">名稱</label><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="名稱" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">平台</label><input type="text" value={protocol} onChange={e => setProtocol(e.target.value)} placeholder="Lido" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">數量</label><input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="數量" className="w-full border rounded-lg p-2 text-sm" /></div>
+            <div><label className="block text-xs text-gray-500 mb-1">銀行／平台</label><input type="text" value={protocol} onChange={e => setProtocol(e.target.value)} placeholder="如：台新 Richart" className="w-full border rounded-lg p-2 text-sm" /></div>
             <div><label className="block text-xs text-gray-500 mb-1">{isBorrow ? '借款金額' : '存入金額'}</label><input type="number" value={value} onChange={e => setValue(e.target.value)} placeholder="TWD" className="w-full border rounded-lg p-2 text-sm" /></div>
             <div><label className="block text-xs text-gray-500 mb-1">{isBorrow ? '借款利率' : '年化收益率'} (%)</label><input type="number" value={apy} onChange={e => setApy(e.target.value)} placeholder="APY" className="w-full border rounded-lg p-2 text-sm" /></div>
             <div><label className="block text-xs text-gray-500 mb-1">{isBorrow ? '借款日' : '開始日'}</label><input type="date" value={borrowDate} onChange={e => setBorrowDate(e.target.value)} className="w-full border rounded-lg p-2 text-sm text-gray-600" /></div>

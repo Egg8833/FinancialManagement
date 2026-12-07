@@ -15,7 +15,7 @@ export function AutoStakingIncomeRow() {
   return (
     <div className="px-4 py-3 flex items-center justify-between bg-rose-50/50">
       <div>
-        <span className="text-sm font-medium text-gray-700">活存/Earn 收益</span>
+        <span className="text-sm font-medium text-gray-700">生息資產收益</span>
         <span className="ml-2 px-1 py-0.5 bg-rose-100 text-rose-600 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
       </div>
       <span className="font-bold text-rose-700 text-sm tabular-nums">

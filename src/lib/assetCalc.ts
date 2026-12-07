@@ -10,7 +10,7 @@ export function buildCombinedAssets(
     if (cat.id !== 'investment') return cat;
     const extra: { id: string; name: string; amount: number }[] = [];
     if (totalStockValueTWD > 0) extra.push({ id: 'auto-stocks', name: '自動化股票投資', amount: Math.round(totalStockValueTWD) });
-    if (stakingEarnTotal > 0)   extra.push({ id: 'auto-earn',   name: '活存/Earn 收益資產', amount: stakingEarnTotal });
+    if (stakingEarnTotal > 0)   extra.push({ id: 'auto-earn',   name: '生息資產', amount: stakingEarnTotal });
     if (extra.length === 0) return cat;
     return { ...cat, items: [...cat.items, ...extra] };
   });

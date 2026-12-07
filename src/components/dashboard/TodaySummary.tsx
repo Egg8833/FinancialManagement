@@ -183,7 +183,7 @@ export function TodaySummary() {
         </Tile>
 
         <Tile
-          href="/stocks"
+          href="/stocks#dividends"
           tone="neutral"
           label={`即將配息（${DIVIDEND_WINDOW_DAYS} 天內）`}
           icon={<Coins className="w-5 h-5 text-amber-500" />}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Mail, Send, CheckCircle, AlertCircle, Loader2, X } from 'lucide-react';
 import { usePortfolioSummary } from '../context/AppContext';
@@ -11,10 +11,10 @@ import { localDateStr } from '../lib/dateUtils';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 /**
- * 手動寄送資產報表:僅限登入使用者,收件人固定為登入帳號的 Email,
+ * 手動寄送資產報表對話框(由頂部「資料」選單開啟):僅限登入使用者,收件人固定為登入帳號的 Email,
  * 報表內容由伺服器依雲端資料計算(見 src/server/sendReport.ts)。
  */
-export function EmailReportSender() {
+export function EmailReportSender({ onClose }: { onClose: () => void }) {
   const { setLastReportSent } = useSettingsContext();
   const f = useMoneyFormat();
   const { totalAssets, totalLiabilities } = useAssetContext();
@@ -23,13 +23,8 @@ export function EmailReportSender() {
   const { data: session, status } = useSession();
   const accountEmail = session?.user?.email ?? '';
   const isLoggedIn = status === 'authenticated';
-  const [isOpen, setIsOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) setResult(null);
-  }, [isOpen]);
 
   const handleSend = async () => {
     if (!isLoggedIn) {
@@ -65,21 +60,8 @@ export function EmailReportSender() {
     }
   };
 
-  if (!isOpen) {
-    return (
-      <button
-        onClick={() => setIsOpen(true)}
-        title="寄送資產報表"
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors"
-      >
-        <Mail className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">寄送報表</span>
-      </button>
-    );
-  }
-
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setIsOpen(false)}>
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => onClose()}>
       <div
         className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"
         onClick={e => e.stopPropagation()}
@@ -90,7 +72,7 @@ export function EmailReportSender() {
             <Mail className="w-5 h-5" />
             <h3 className="font-bold text-lg">寄送資產報表</h3>
           </div>
-          <button aria-label="關閉" title="關閉" onClick={() => setIsOpen(false)} className="text-white/70 hover:text-white transition-colors">
+          <button aria-label="關閉" title="關閉" onClick={() => onClose()} className="text-white/70 hover:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -155,7 +137,7 @@ export function EmailReportSender() {
         {/* Footer */}
         <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
           <button
-            onClick={() => setIsOpen(false)}
+            onClick={() => onClose()}
             className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors"
           >
             取消
