@@ -1,4 +1,6 @@
-import type { AssetSnapshot, LoanItem, StakingItem, StockItem, StockQuote } from '../types';
+import type { AssetSnapshot, LoanItem, StakingItem, StockItem, StockQuote, CreditCard, InsurancePolicy } from '../types';
+import { cardDueStatus } from './creditCard';
+import { nextPremiumDate } from './insurance';
 import { toTWDRate } from './stockCalc';
 import { localDateStr } from './dateUtils';
 import { isBorrow } from './stakingType';
@@ -55,11 +57,12 @@ export function nextDateForDay(day: number, today: string): string {
   return m === 12 ? make(y + 1, 1) : make(y, m + 1);
 }
 
-export type UpcomingPayment = { name: string; date: string; amount: number; kind: 'loan' | 'pledge' };
+export type UpcomingPayment = { name: string; date: string; amount: number; kind: 'loan' | 'pledge' | 'card' | 'premium' };
 
-/** 最近一筆應繳款項:分期/循環貸款月繳,或質押借款到期日 */
+/** 最近一筆應繳款項:分期/循環貸款月繳、質押借款到期日、信用卡帳單(未繳且有金額)、保費 */
 export function nextPayment(
   loans: LoanItem[], staking: StakingItem[], today: string = localDateStr(),
+  bills: { cards?: CreditCard[]; policies?: InsurancePolicy[] } = {},
 ): UpcomingPayment | null {
   const list: UpcomingPayment[] = [];
   for (const l of loans) {
@@ -74,6 +77,16 @@ export function nextPayment(
   for (const s of staking) {
     if (!isBorrow(s) || !s.repayDate) continue;
     if (s.repayDate >= today) list.push({ name: s.name, date: s.repayDate, amount: s.value, kind: 'pledge' });
+  }
+  for (const c of bills.cards ?? []) {
+    const st = cardDueStatus(c, today);
+    if (st.paid || !(c.billAmount > 0)) continue;
+    // 逾期未繳:就是今天該處理
+    list.push({ name: c.name, date: st.dueDate < today ? today : st.dueDate, amount: c.billAmount, kind: 'card' });
+  }
+  for (const p of bills.policies ?? []) {
+    const date = nextPremiumDate(p, today);
+    if (date) list.push({ name: p.name, date, amount: p.premium, kind: 'premium' });
   }
   list.sort((a, b) => a.date.localeCompare(b.date));
   return list[0] ?? null;

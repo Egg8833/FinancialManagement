@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 
 /** 每一頁的可見按鈕都要有可讀名稱(文字、aria-label 或 title),螢幕閱讀器才不會只念「按鈕」 */
-const PAGES = ['/', '/cashflow', '/debt', '/stocks', '/fire', '/health', '/review', '/settings'];
+const PAGES = ['/', '/cashflow', '/debt', '/insurance', '/stocks', '/fire', '/health', '/review', '/settings'];
 
 for (const path of PAGES) {
   test(`${path} 所有按鈕都有可讀名稱`, async ({ seeded: page }) => {

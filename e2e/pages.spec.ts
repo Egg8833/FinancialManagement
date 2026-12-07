@@ -1,6 +1,6 @@
 import { test, expect, hasHorizontalOverflow } from './fixtures';
 
-const PAGES = ['/', '/cashflow', '/debt', '/fire', '/health', '/review', '/settings'];
+const PAGES = ['/', '/cashflow', '/debt', '/insurance', '/fire', '/health', '/review', '/settings'];
 
 test.describe('各頁面', () => {
   for (const path of PAGES) {

@@ -1,11 +1,15 @@
 import type {
   AssetCategory, LiabilityItem, AssetSnapshot, StakingItem, LoanItem,
   StockItem, SoldStockItem, MonthRecord, CashflowTemplate, AnnualEntry,
-  FinancialGoal, DividendRecord, FireSettings, LifeEvent,
+  FinancialGoal, DividendRecord, FireSettings, LifeEvent, CreditCard, InsurancePolicy,
 } from '../types';
+import type { FxRates } from './fx';
 
-/** v2:加入財務目標、股利紀錄、類別預算、FIRE 設定、人生事件與通知設定(皆為選填,v1 備份仍可匯入) */
-export const BACKUP_VERSION = 2;
+/**
+ * v2:加入財務目標、股利紀錄、類別預算、FIRE 設定、人生事件與通知設定。
+ * v3:加入信用卡、保單、繳費提醒與外幣匯率。新增欄位皆為選填,舊版備份仍可匯入。
+ */
+export const BACKUP_VERSION = 3;
 
 export type ReportSchedule = 'none' | 'weekly' | 'monthly';
 
@@ -36,6 +40,11 @@ export interface BackupData {
   reportSchedule?: ReportSchedule;
   dividendReminder?: boolean;
   priceAlertEmail?: boolean;
+  creditCards?: CreditCard[];
+  insurancePolicies?: InsurancePolicy[];
+  billReminder?: boolean;
+  fxRates?: FxRates;
+  fxAutoUpdate?: boolean;
 }
 
 export type BuildBackupInput = Omit<BackupData, 'version' | 'exportedAt'>;
@@ -80,6 +89,11 @@ export interface ApplyBackupSetters {
   setReportSchedule?: (v: ReportSchedule) => void;
   setDividendReminder?: (v: boolean) => void;
   setPriceAlertEmail?: (v: boolean) => void;
+  setCreditCards?: (v: CreditCard[]) => void;
+  setInsurancePolicies?: (v: InsurancePolicy[]) => void;
+  setBillReminder?: (v: boolean) => void;
+  setFxRates?: (v: FxRates) => void;
+  setFxAutoUpdate?: (v: boolean) => void;
 }
 
 export interface ApplyBackupOptions {
@@ -144,6 +158,13 @@ export async function applyBackup(
   }
   if (typeof data.dividendReminder === 'boolean') setters.setDividendReminder?.(data.dividendReminder);
   if (typeof data.priceAlertEmail === 'boolean') setters.setPriceAlertEmail?.(data.priceAlertEmail);
+
+  // v3 欄位
+  if (isArray(data.creditCards)) setters.setCreditCards?.(data.creditCards as CreditCard[]);
+  if (isArray(data.insurancePolicies)) setters.setInsurancePolicies?.(data.insurancePolicies as InsurancePolicy[]);
+  if (typeof data.billReminder === 'boolean') setters.setBillReminder?.(data.billReminder);
+  if (isPlainObject(data.fxRates)) setters.setFxRates?.(data.fxRates as FxRates);
+  if (typeof data.fxAutoUpdate === 'boolean') setters.setFxAutoUpdate?.(data.fxAutoUpdate);
 
   if (allowIdentityOverride) {
     if (typeof data.userName === 'string' && data.userName) setters.setUserName(data.userName);

@@ -1,6 +1,6 @@
 import { yf } from '../server/yahoo';
 import { getStockNameMap } from './twse-names';
-import { createTtlCache } from './ttlCache';
+import { createSharedCache, type CacheHit } from '../server/sharedCache';
 
 
 export type Quote = { price: number; changePercent: number; currency: string; shortName?: string };
@@ -8,11 +8,14 @@ export type QuoteResult = Record<string, Quote>;
 
 const CACHE_TTL_MS = 60_000;
 /**
- * 每個代號各自快取(不同使用者、不同持股組合可共用)。
+ * 每個代號各自快取(不同使用者、不同持股組合、不同伺服器實例皆共用)。
  * 值為 null 表示 Yahoo 查得到代號但沒有有效價格(下市、暫停交易…),短時間內不重查。
+ * 過期報價在共用快取保留 1 天,Yahoo 失敗時當作舊資料回傳。
  */
-const quoteCache = createTtlCache<Quote | null>({ maxEntries: 2000, ttlMs: CACHE_TTL_MS });
-/** 進行中的查詢:同一代號同時只查一次 */
+const quoteCache = createSharedCache<Quote | null>({
+  namespace: 'quote', maxEntries: 2000, ttlMs: CACHE_TTL_MS, keepMs: 24 * 60 * 60_000,
+});
+/** 進行中的查詢:同一實例內同一代號同時只查一次 */
 const inflight = new Map<string, Promise<QuoteResult>>();
 
 async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
@@ -44,7 +47,7 @@ async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
 }
 
 /**
- * 依代號個別快取 60 秒,只向 Yahoo 查快取中沒有(或已過期)的代號;同一代號進行中的查詢共用。
+ * 依代號個別快取 60 秒(跨實例共用),只向 Yahoo 查快取中沒有(或已過期)的代號;同一代號進行中的查詢共用。
  * 查詢失敗時,有舊快取的代號回傳舊資料並標記 stale:true;所有代號都沒有任何資料時才把錯誤往外丟。
  */
 export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult; stale: boolean }> {
@@ -52,9 +55,10 @@ export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult;
   const data: QuoteResult = {};
   const toFetch: string[] = [];
   const waiting = new Set<Promise<QuoteResult>>();
+  const cachedHits: Map<string, CacheHit<Quote | null>> = await quoteCache.getMany(unique);
 
   for (const sym of unique) {
-    const cached = quoteCache.get(sym);
+    const cached = cachedHits.get(sym);
     if (cached?.fresh) {
       if (cached.value) data[sym] = cached.value;
       continue;
@@ -65,11 +69,14 @@ export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult;
   }
 
   if (toFetch.length > 0) {
-    const batch = fetchQuotes(toFetch);
+    // 寫入快取也在 promise 內等完成:serverless 回應送出後可能被凍結,背景寫入不可靠
+    const batch = fetchQuotes(toFetch).then(async result => {
+      await quoteCache.setMany(toFetch.map(sym => [sym, result[sym] ?? null]));
+      return result;
+    });
     toFetch.forEach(sym => inflight.set(sym, batch));
     waiting.add(batch);
     batch
-      .then(result => { for (const sym of toFetch) quoteCache.set(sym, result[sym] ?? null); })
       .catch(() => { /* 由下方 allSettled 處理 */ })
       .finally(() => { for (const sym of toFetch) if (inflight.get(sym) === batch) inflight.delete(sym); });
   }
@@ -87,7 +94,7 @@ export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult;
   for (const sym of missing) {
     if (fetched[sym]) { data[sym] = fetched[sym]; continue; }
     if (lastError === undefined) continue; // 查詢成功但沒有有效價格
-    const old = quoteCache.get(sym);
+    const old = cachedHits.get(sym);
     if (old?.value) { data[sym] = old.value; stale = true; }
   }
 

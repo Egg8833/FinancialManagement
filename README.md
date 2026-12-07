@@ -1,24 +1,29 @@
 # 資產羅盤 Compass — 個人資產管理
 
-一個基於 Next.js 15 開發的個人財務管理儀表板，旨在幫助使用者追蹤資產、負債、現金流以及投資表現。
+一個基於 Next.js 16 開發的個人財務管理儀表板，幫助使用者追蹤資產、負債、現金流、投資與保單。未登入時資料只存在瀏覽器；用 Google 登入後雲端同步，可跨裝置使用。
 
 ## 🚀 核心功能
 
-- **📊 資產概覽儀表板**: 透過視覺化圖表整合所有財務數據，即時掌握淨資產狀況。
-- **📈 股票追蹤**: 整合 Yahoo Finance API，提供即時美股/台股價格更新與損益分析。
-- **💸 貸款與質押管理**: 紀錄貸款進度、利率，並監控證券質押的維持率與到期日。
-- **📅 現金流分析**: 追蹤每月收支，並生成年度財務報表。
-- **💡 決策支援**: 提供財務健康度分析，幫助使用者做出更好的理財決策。
+- **📊 總覽**：淨資產、資產配置、每日自動快照與淨值趨勢、財務目標進度。資產項目可用外幣登錄（美元、日圓、歐元等），依每日匯率自動換算台幣。
+- **💸 收支**：固定收支範本、每月紀錄、一次性收支、類別分析與類別月預算。
+- **🏦 負債**：分期貸款、循環信貸、證券質押（維持率、股價下跌模擬）、還款進度、再融資試算，以及信用卡帳單的結帳日／繳款日與繳費提醒。
+- **📈 投資**：台股／美股即時報價、損益、股利自動同步與除息行事曆、績效分析、集中度警示、再平衡、二代健保補充保費與股利所得稅（合併／分開計稅）試算。
+- **🛡️ 保單**：保費、繳費期、保額、解約金，每年保費總額與各月繳費分布、保障類型分析、繳費提醒。
+- **❤️ 健康評分**、**🔥 FIRE 計算機**（含蒙地卡羅模擬）、**📅 年度回顧**。
+- **✉️ Email 通知**：週報／月報、質押維持率警示、除息提醒、到價提醒、信用卡與保費繳費提醒。
+- **📥 匯入／匯出**：JSON 完整備份、CSV／Excel 匯入。
 
 ## 🛠️ 技術棧
 
-- **Framework**: [Next.js 15](https://nextjs.org/) (App Router)
-- **Library**: [React 19](https://reactjs.org/)
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
+- **Library**: [React 19](https://react.dev/)（React Compiler）
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
 - **Styling**: [Tailwind CSS 4](https://tailwindcss.com/)
 - **Charts**: [Recharts](https://recharts.org/)
 - **Icons**: [Lucide React](https://lucide.dev/)
-- **Data**: Yahoo Finance API
+- **Auth / DB**: Auth.js（Google 登入）、Neon Postgres + Drizzle ORM
+- **Data**: Yahoo Finance（股價、匯率）、TWSE（台股名稱）
+- **Test**: Vitest、Playwright
 
 ## 🏁 快速開始
 
@@ -63,6 +68,7 @@ npm run skills:link
    - `DATABASE_URL`、`AUTH_SECRET`、`AUTH_GOOGLE_ID`、`AUTH_GOOGLE_SECRET`
    - **寄信**：`EMAIL_SERVER_HOST`、`EMAIL_SERVER_PORT`、`EMAIL_SERVER_USER`、`EMAIL_SERVER_PASSWORD`、`EMAIL_FROM`（選填 `EMAIL_FROM_NAME`、`EMAIL_REPLY_TO`）。缺少時按「寄送報表」會出現「伺服器尚未設定 SMTP 郵件服務」，排程也寄不出報表與質押警示。設定方式見下方「寄信設定」。
    - **排程**：`CRON_SECRET`（自行產生的隨機字串）。缺少時排程端點回 500、不會執行。
+   - **共用報價快取（選填，建議）**：`UPSTASH_REDIS_REST_URL`、`UPSTASH_REDIS_REST_TOKEN`。Vercel 會同時開多個伺服器實例，記憶體快取各自獨立；設定 Redis 後所有實例共用報價、歷史股價、股息快取，同一代號 60 秒內全站只向 Yahoo 查一次。在 Vercel 專案 → Storage → Marketplace 加入 **Upstash for Redis**（免費方案即可），連結專案後會自動注入 `KV_REST_API_URL`、`KV_REST_API_TOKEN`，程式兩種名稱都認得。未設定時只用記憶體快取，功能照常。
 6. **每日排程（Vercel Cron，設定在 `vercel.json`）**：
    - `/api/cron/daily-check`：每天 UTC 01:00（台灣 09:00）寄送資產報表與質押警示；UTC 04:00（台灣 12:00）補跑一次。
    - `/api/cron/daily-snapshot`：每天 UTC 06:30（台灣 14:30，台股收盤後）替登入使用者自動記錄資產快照（含細項）；UTC 12:30（台灣 20:30）補跑一次。未登入的訪客資料只在瀏覽器中，無法由伺服器記錄。
@@ -97,13 +103,8 @@ npm run skills:link
 
 ## 🗺️ 未來開發路線圖 (Roadmap)
 
-- [ ] **身分驗證**: 整合 Google 登入，並提供本地/雲端模式切換以保護隱私。
-- [ ] **資料持久化**: 導入雲端資料庫以實現多裝置同步。
-- [ ] **匯入/匯出**: 支援 Excel 格式的資料批量處理。
-- [ ] **自動化通知**:
-    - 質押到期或維持率過低提醒。
-    - 每月自動寄送資產報表至電子信箱。
-- [ ] **社群整合**: 導入 Line Notify，自動記錄帳單與支出費用。
+已完成：Google 登入與雲端同步、CSV／Excel 匯入、Email 報表與各類提醒、多幣別資產、信用卡帳單、保單管理、股利所得稅試算。
 
----
-*本專案僅供個人財務管理參考，不構成任何投資建議。*
+- [ ] **LINE 推播／記帳**：LINE Notify 已於 2025 年停止服務，改用 LINE Messaging API。進度見 `TODO.md`。
+- [ ] **投資績效進階分析**：與大盤（0050／加權指數）比較、資金加權報酬率（XIRR）。
+- [ ] **資料過期提醒**：資產項目太久沒更新時提示。

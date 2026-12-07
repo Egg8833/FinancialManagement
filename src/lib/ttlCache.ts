@@ -14,9 +14,10 @@ export function createTtlCache<V>({ maxEntries, ttlMs }: { maxEntries: number; t
       map.set(key, entry);
       return { value: entry.value, fresh: Date.now() < entry.expiresAt };
     },
-    set(key: string, value: V) {
+    /** expiresAt 可指定絕對到期時間(例如沿用共用快取的到期時間),預設為現在 + ttlMs */
+    set(key: string, value: V, expiresAt = Date.now() + ttlMs) {
       map.delete(key);
-      map.set(key, { value, expiresAt: Date.now() + ttlMs });
+      map.set(key, { value, expiresAt });
       while (map.size > maxEntries) {
         const oldest = map.keys().next().value as string;
         map.delete(oldest);

@@ -29,7 +29,25 @@ describe('parseFinancialState', () => {
       dividendReminderSent: [],
       priceAlertEmail: false,
       priceAlertSent: [],
+      fxRates: {},
+      billReminder: false,
+      billReminderSent: [],
+      creditCards: [],
+      insurancePolicies: [],
     });
+  });
+
+  it('信用卡與保單:略過缺欄位或日期不合法的單筆', () => {
+    const card = { id: 'c1', name: '卡', bank: '國泰', statementDay: 5, dueDay: 20, billAmount: 1000 };
+    const policy = { id: 'p1', name: '醫療', insurer: 'A', premium: 3000, startDate: '2020-01-01', frequency: 'annual', payYears: 20, type: 'medical', coverage: 0 };
+    const r = parseFinancialState({
+      creditCards: [card, { ...card, id: 'c2', dueDay: 40 }],
+      insurancePolicies: [policy, { ...policy, id: 'p2', frequency: 'weekly' }],
+      fxRates: { JPY: 0.21 },
+    });
+    expect(r.creditCards.map(c => c.id)).toEqual(['c1']);
+    expect(r.insurancePolicies.map(p => p.id)).toEqual(['p1']);
+    expect(r.fxRates).toEqual({ JPY: 0.21 });
   });
 
   it('保留合法資料與未驗證的額外欄位', () => {

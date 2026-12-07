@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { Plus, X, Check, Sparkles, Camera, LayoutGrid, Wand2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { HeroKPI } from '../components/HeroKPI';
-import { AssetCategoryCard } from '../components/AssetComponents';
+import { AssetCategoryCard, type AssetDraft } from '../components/AssetComponents';
 import { LiabilitiesCard } from '../components/LiabilityComponents';
 import { HealthScoreCard } from '../components/HealthScoreCard';
 import { FinancialGoals } from '../components/FinancialGoals';
@@ -125,8 +125,8 @@ export default function DashboardPage() {
     });
     setNewCategoryName(''); setNewCategoryDesc(''); setIsAddingCategory(false);
   };
-  const handleUpdateAsset = (categoryId: string, itemId: string, newName: string, newAmount: number) =>
-    updateAssetItem(categoryId, itemId, { name: newName, amount: newAmount });
+  const handleUpdateAsset = (categoryId: string, itemId: string, draft: AssetDraft) =>
+    updateAssetItem(categoryId, itemId, draft);
   const handleDeleteAsset = (categoryId: string, itemId: string) => {
     const items = assets.find(c => c.id === categoryId)?.items ?? [];
     const { removed, index } = removeById(items, itemId);
@@ -137,7 +137,8 @@ export default function DashboardPage() {
   const handleUpdateCategory = (id: string, title: string, description: string, colorClass: string, bgClass: string) =>
     updateCategory(id, { title, description, colorClass, bgClass });
   const handleDeleteCategory = removeCategory;
-  const handleAddAsset = addAssetItem;
+  const handleAddAsset = (categoryId: string, draft: AssetDraft) =>
+    addAssetItem(categoryId, draft.name, draft.amount, draft);
   const handleUpdateLiability = (itemId: string, newName: string, newAmount: number) =>
     updateLiability(itemId, { name: newName, amount: newAmount });
   const handleDeleteLiability = (itemId: string) => {

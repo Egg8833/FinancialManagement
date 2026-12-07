@@ -8,6 +8,8 @@ import { useSyncedCollection } from '../hooks/useSyncedCollection';
 import { planSnapshotSave, persistSnapshotSave } from '../lib/snapshotMerge';
 import { ConflictError } from '../repositories/types';
 import { useToast } from './ToastContext';
+import { useSettingsContext } from './SettingsContext';
+import { applyFxToAssets } from '../lib/fx';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
 
 /** 最後修改時間(ISO 8601);範例資料仍沿用舊值以便比對是否為未修改的範例 */
@@ -25,7 +27,7 @@ interface AssetContextType {
   addCategory(input: { title: string; description: string; colorClass: string; bgClass: string }): void;
   updateCategory(id: string, patch: Partial<Omit<AssetCategory, 'id'>>): void;
   removeCategory(id: string): void;
-  addAssetItem(categoryId: string, name: string, amount: number): void;
+  addAssetItem(categoryId: string, name: string, amount: number, fx?: Pick<AssetItem, 'currency' | 'foreignAmount'>): void;
   updateAssetItem(categoryId: string, itemId: string, patch: Partial<Omit<AssetItem, 'id'>>): void;
   removeAssetItem(categoryId: string, itemId: string): void;
   /** 復原刪除:把項目放回原位置(以最新狀態計算,可在刪除數秒後呼叫) */
@@ -82,7 +84,9 @@ export function AssetProvider({
   const liabCol = useSyncedCollection<LiabilityItem>(repos.liabilities, onError, onLoadError);
   const snapCol = useSyncedCollection<AssetSnapshot>(repos.snapshots, onError, onLoadError);
 
-  const assets = assetsCol.items;
+  // 外幣項目依最新匯率換算台幣;編輯時以換算後的值為基礎寫回,存檔的台幣金額也會跟著更新
+  const { fxRates, usdToTwd } = useSettingsContext();
+  const assets = useMemo(() => applyFxToAssets(assetsCol.items, fxRates, usdToTwd), [assetsCol.items, fxRates, usdToTwd]);
   const liabilities = liabCol.items;
   const snapshots = snapCol.items;
   const assetsLoading = assetsCol.loading || liabCol.loading || snapCol.loading;
@@ -115,9 +119,14 @@ export function AssetProvider({
     assetsCol.apply(assets.map(c => (c.id === categoryId ? updated : c)), r => r.update(updated));
   }, [assets, assetsCol]);
 
-  const addAssetItem = useCallback((categoryId: string, name: string, amount: number) => {
+  const addAssetItem = useCallback((categoryId: string, name: string, amount: number, fx?: Pick<AssetItem, 'currency' | 'foreignAmount'>) => {
     if (!name.trim()) return;
-    mutateCategoryItems(categoryId, items => [...items, { id: Date.now().toString(), name, amount }]);
+    const item: AssetItem = { id: Date.now().toString(), name, amount };
+    if (fx?.currency && fx.currency !== 'TWD' && typeof fx.foreignAmount === 'number') {
+      item.currency = fx.currency;
+      item.foreignAmount = fx.foreignAmount;
+    }
+    mutateCategoryItems(categoryId, items => [...items, item]);
   }, [mutateCategoryItems]);
 
   const updateAssetItem = useCallback((categoryId: string, itemId: string, patch: Partial<Omit<AssetItem, 'id'>>) => {

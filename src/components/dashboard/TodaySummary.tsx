@@ -8,9 +8,12 @@ import { usePortfolioSummary } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
 import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
+import { useBillsContext } from '../../context/BillsContext';
 import { formatCurrency } from '../../lib/utils';
 import { localDateStr } from '../../lib/dateUtils';
-import { daysBetween, netWorthChange, nextPayment, stockDayChange } from '../../lib/todaySummary';
+import { daysBetween, netWorthChange, nextPayment, stockDayChange, type UpcomingPayment } from '../../lib/todaySummary';
+
+type UpcomingPaymentKind = UpcomingPayment['kind'];
 import { projectPortfolioDividends, dividendAmountTWD } from '../../lib/upcomingDividends';
 import { isUSDPosition } from '../../lib/stockCalc';
 import { useUpcomingDividends } from '../../hooks/useUpcomingDividends';
@@ -65,6 +68,10 @@ function Tile({ href, icon, label, children, tone = 'neutral' }: {
   );
 }
 
+const PAY_KIND_LABEL: Record<UpcomingPaymentKind, string> = {
+  loan: '月繳 ', pledge: '質押到期 ', card: '信用卡 ', premium: '保費 ',
+};
+
 /** 首頁頂部「今天有沒有事」:淨資產變化、持股今日損益、下一筆扣款、即將配息 */
 export function TodaySummary() {
   const { showValues, usdToTwd } = useSettingsContext();
@@ -72,11 +79,15 @@ export function TodaySummary() {
   const { netWorth, assetsLoading } = usePortfolioSummary();
   const { stockItems, stockQuotes, dividendRecords } = useStockContext();
   const { loans, stakingItems } = useLoanContext();
+  const { creditCards, insurancePolicies } = useBillsContext();
   const today = localDateStr();
 
   const nw = useMemo(() => netWorthChange(snapshots, netWorth, today), [snapshots, netWorth, today]);
   const day = useMemo(() => stockDayChange(stockItems, stockQuotes, usdToTwd), [stockItems, stockQuotes, usdToTwd]);
-  const pay = useMemo(() => nextPayment(loans, stakingItems, today), [loans, stakingItems, today]);
+  const pay = useMemo(
+    () => nextPayment(loans, stakingItems, today, { cards: creditCards, policies: insurancePolicies }),
+    [loans, stakingItems, today, creditCards, insurancePolicies],
+  );
   // 與績效分頁、股利日曆同一套推估(已公告 + 市場除息資料),只列 45 天內
   const upcoming = useUpcomingDividends(stockItems.map(s => s.symbol));
   const divs = useMemo(() => {
@@ -149,7 +160,7 @@ export function TodaySummary() {
         </Tile>
 
         <Tile
-          href="/debt"
+          href={pay?.kind === 'premium' ? '/insurance' : '/debt'}
           tone={payDays !== null && payDays <= 3 ? 'warn' : 'neutral'}
           label="下一筆扣款"
           icon={<CalendarClock className={`w-5 h-5 ${payDays !== null && payDays <= 3 ? 'text-amber-500' : 'text-sky-500'}`} />}
@@ -163,7 +174,7 @@ export function TodaySummary() {
                 </span>
               </p>
               <p className="text-xs text-gray-500 tabular-nums">
-                {pay.kind === 'pledge' ? '質押到期 ' : '月繳 '}{formatCurrency(pay.amount, showValues)}
+                {PAY_KIND_LABEL[pay.kind]}{formatCurrency(pay.amount, showValues)}
               </p>
             </>
           ) : (

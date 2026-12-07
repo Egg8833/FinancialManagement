@@ -42,6 +42,16 @@ describe('nextDateForDay', () => {
 });
 
 describe('nextPayment', () => {
+  it('信用卡未繳帳單與保費也列入,取最近的一筆', () => {
+    const card = { id: 'c1', name: '御璽卡', bank: '', statementDay: 1, dueDay: 5, billAmount: 9000 };
+    const policy = { id: 'p1', name: '醫療險', insurer: '', type: 'medical' as const, premium: 3000, frequency: 'annual' as const, startDate: '2020-12-04', payYears: 20, coverage: 0 };
+    expect(nextPayment([], [], '2026-12-02', { cards: [card], policies: [policy] }))
+      .toEqual({ name: '醫療險', date: '2026-12-04', amount: 3000, kind: 'premium' });
+    expect(nextPayment([], [], '2026-12-02', { cards: [card] }))
+      .toEqual({ name: '御璽卡', date: '2026-12-05', amount: 9000, kind: 'card' });
+    expect(nextPayment([], [], '2026-12-02', { cards: [{ ...card, paidPeriod: '2026-12', billAmount: 0 }] })).toBeNull();
+  });
+
   const loan = (p: Partial<LoanItem>): LoanItem => ({
     id: 'l', name: '房貸', bank: '', principal: 1, interestRate: 1, monthlyPayment: 1000,
     paymentDay: 10, remainingPeriods: 10, loanType: 'installment', originalPeriods: 10, ...p,

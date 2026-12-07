@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSession, signIn } from 'next-auth/react';
 import { signOutAndClear } from '../lib/signOutAndClear';
-import { LayoutDashboard, Eye, EyeOff, Coins, Activity, Wallet, Menu, X, Trash2, Settings, Heart, Flame, Cloud, LogOut, CalendarRange } from 'lucide-react';
+import { Eye, EyeOff, Menu, X, Trash2, Settings, Cloud, LogOut, CalendarRange } from 'lucide-react';
+import { NAV_LINKS, OPEN_NAV_EVENT, isNavActive } from './navLinks';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useDataActions } from '../context/AppContext';
@@ -18,15 +19,6 @@ interface NavbarProps {
   showValues: boolean;
   onToggleValues: () => void;
 }
-
-const NAV_LINKS = [
-  { href: '/', label: '總覽', Icon: LayoutDashboard },
-  { href: '/cashflow', label: '收支管理', Icon: Wallet },
-  { href: '/debt', label: '負債管理', Icon: Coins },
-  { href: '/stocks', label: '投資追蹤', Icon: Activity },
-  { href: '/health', label: '健康評分', Icon: Heart },
-  { href: '/fire', label: 'FIRE 計算機', Icon: Flame },
-];
 
 export function Navbar({ showValues, onToggleValues }: NavbarProps) {
   const pathname = usePathname();
@@ -49,6 +41,13 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // 手機底部列「更多」按鈕
+  useEffect(() => {
+    const open = () => setMobileOpen(true);
+    window.addEventListener(OPEN_NAV_EVENT, open);
+    return () => window.removeEventListener(OPEN_NAV_EVENT, open);
+  }, []);
+
   // 路由切換時自動關閉選單
   useEffect(() => {
     setMobileOpen(false);
@@ -65,7 +64,7 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
   }, [mobileOpen]);
 
   const navClass = (path: string, variant: 'desktop' | 'icon' | 'mobile') => {
-    const isActive = pathname === path;
+    const isActive = isNavActive(pathname, path);
     if (variant === 'desktop') {
       return `flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
         isActive ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'

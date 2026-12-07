@@ -4,6 +4,7 @@ import { createContext, useContext, ReactNode, useMemo } from 'react';
 import { useStickyState } from '../hooks/useStickyState';
 import { useSyncedState } from '../hooks/useSyncedState';
 import type { FireSettings, LifeEvent } from '../types';
+import type { FxRates } from '../lib/fx';
 
 interface SettingsContextType {
   showValues: boolean;
@@ -14,6 +15,15 @@ interface SettingsContextType {
   setUserEmail: (v: string | ((p: string) => string)) => void;
   usdToTwd: number;
   setUsdToTwd: (v: number | ((p: number) => number)) => void;
+  /** 外幣資產匯率(美元以 usdToTwd 為準) */
+  fxRates: FxRates;
+  setFxRates: (v: FxRates | ((p: FxRates) => FxRates)) => void;
+  /** 最後自動更新匯率的日期(YYYY-MM-DD) */
+  fxUpdatedAt: string;
+  setFxUpdatedAt: (v: string) => void;
+  /** 每天自動從 Yahoo 更新匯率(含美元匯率) */
+  fxAutoUpdate: boolean;
+  setFxAutoUpdate: (v: boolean) => void;
   reportSchedule: 'none' | 'weekly' | 'monthly';
   setReportSchedule: (v: 'none' | 'weekly' | 'monthly') => void;
   lastReportSent: string;
@@ -67,6 +77,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   // 以下登入時雲端同步
   const [usdToTwd, setUsdToTwd] = useSyncedState<number>('usdToTwd', 32, 'app-usd-twd-v1');
+  const [fxRates, setFxRates] = useSyncedState<FxRates>('fxRates', {}, 'app-fx-rates-v1');
+  const [fxUpdatedAt, setFxUpdatedAt] = useSyncedState<string>('fxUpdatedAt', '', 'app-fx-updated-v1');
+  const [fxAutoUpdate, setFxAutoUpdate] = useSyncedState<boolean>('fxAutoUpdate', true, 'app-fx-auto-v1');
   const [reportSchedule, setReportSchedule] = useSyncedState<'none' | 'weekly' | 'monthly'>('reportSchedule', 'none', 'app-report-schedule-v1');
   const [netWorthGoal, setNetWorthGoal] = useSyncedState<number>('netWorthGoal', 0, 'app-net-worth-goal-v1');
   const [dividendReminder, setDividendReminder] = useSyncedState<boolean>('dividendReminder', false, 'app-dividend-reminder-v1');
@@ -84,6 +97,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     userName, setUserName,
     userEmail, setUserEmail,
     usdToTwd, setUsdToTwd,
+    fxRates, setFxRates, fxUpdatedAt, setFxUpdatedAt, fxAutoUpdate, setFxAutoUpdate,
     reportSchedule, setReportSchedule,
     lastReportSent, setLastReportSent,
     dividendReminder, setDividendReminder,
@@ -96,7 +110,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     pledgeAlertLastSent, setPledgeAlertLastSent,
     lastExportDate, setLastExportDate,
   }), [showValues, setShowValues, userName, setUserName, userEmail, setUserEmail,
-      usdToTwd, setUsdToTwd, reportSchedule, setReportSchedule, lastReportSent, setLastReportSent,
+      usdToTwd, setUsdToTwd, fxRates, setFxRates, fxUpdatedAt, setFxUpdatedAt, fxAutoUpdate, setFxAutoUpdate, reportSchedule, setReportSchedule, lastReportSent, setLastReportSent,
       dividendReminder, setDividendReminder, priceAlertEmail, setPriceAlertEmail, netWorthGoal, setNetWorthGoal, fireSettings, setFireSettings, lifeEvents, setLifeEvents,
       onboardingDone, setOnboardingDone, enablePledgeTracking,
       pledgeAlertLastSent, setPledgeAlertLastSent, lastExportDate, setLastExportDate]);

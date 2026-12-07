@@ -11,15 +11,47 @@ import {
   arrayMove, sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { AssetItem, AssetCategory } from '../types';
+import type { AssetItem, AssetCategory, AssetCurrency } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useToast } from '../context/ToastContext';
+import { useSettingsContext } from '../context/SettingsContext';
 import { AmountInput } from './ui/AmountInput';
+import { CURRENCY_LABELS, FOREIGN_CURRENCIES, rateFor } from '../lib/fx';
+
+/** 新增/編輯資產項目的內容;外幣項目 amount 為換算後台幣 */
+export type AssetDraft = Pick<AssetItem, 'name' | 'amount' | 'currency' | 'foreignAmount'>;
+
+/** 依幣別把輸入金額轉成 AssetDraft;外幣沒有匯率時回傳 null */
+function useBuildDraft() {
+  const { fxRates, usdToTwd } = useSettingsContext();
+  return (name: string, currency: AssetCurrency, input: number): AssetDraft | null => {
+    if (currency === 'TWD') return { name, amount: input, currency: undefined, foreignAmount: undefined };
+    const rate = rateFor(currency, fxRates, usdToTwd);
+    if (rate === null) return null;
+    return { name, amount: Math.round(input * rate), currency, foreignAmount: input };
+  };
+}
+
+function CurrencySelect({ value, onChange }: { value: AssetCurrency; onChange: (c: AssetCurrency) => void }) {
+  return (
+    <select
+      aria-label="幣別"
+      value={value}
+      onChange={e => onChange(e.target.value as AssetCurrency)}
+      className="w-full text-sm border border-gray-300 rounded px-1 py-1 outline-none focus:border-indigo-500 bg-white"
+    >
+      <option value="TWD">TWD</option>
+      {FOREIGN_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+    </select>
+  );
+}
+
+const NO_RATE_MSG = '尚無此幣別匯率，請到設定頁按「立即更新匯率」';
 
 interface EditableAssetRowProps {
   item: AssetItem;
   showValues: boolean;
-  onUpdate: (name: string, amount: number) => void;
+  onUpdate: (draft: AssetDraft) => void;
   onDelete: () => void;
   dragHandle?: { attributes: DraggableAttributes; listeners: DraggableSyntheticListeners };
 }
@@ -27,18 +59,24 @@ interface EditableAssetRowProps {
 export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHandle }: EditableAssetRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(item.name);
-  const [editAmount, setEditAmount] = useState(item.amount.toString());
+  const isForeign = !!item.currency && item.currency !== 'TWD' && typeof item.foreignAmount === 'number';
+  const [editCurrency, setEditCurrency] = useState<AssetCurrency>(isForeign ? item.currency! : 'TWD');
+  const [editAmount, setEditAmount] = useState((isForeign ? item.foreignAmount! : item.amount).toString());
   const { toast } = useToast();
+  const buildDraft = useBuildDraft();
 
   // 每次開始編輯都以目前資料為準(其他裝置同步或匯入後不會沿用舊值)
   const startEdit = () => {
     setEditName(item.name);
-    setEditAmount(item.amount.toString());
+    setEditCurrency(isForeign ? item.currency! : 'TWD');
+    setEditAmount((isForeign ? item.foreignAmount! : item.amount).toString());
     setIsEditing(true);
   };
 
   const handleSave = () => {
-    onUpdate(editName, Number(editAmount) || 0);
+    const draft = buildDraft(editName, editCurrency, Number(editAmount) || 0);
+    if (!draft) { toast(NO_RATE_MSG, 'error'); return; }
+    onUpdate(draft);
     setIsEditing(false);
     toast('已更新資產項目');
   };
@@ -50,7 +88,7 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
   if (isEditing) {
     return (
       <div className="flex items-center gap-2 py-2">
-        <div className="w-1/2">
+        <div className="flex-1 min-w-0">
           <label className="block text-xs text-gray-500 mb-1">名稱</label>
           <input 
             type="text" 
@@ -59,6 +97,10 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
             className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500" 
             placeholder="項目名稱"
           />
+        </div>
+        <div className="w-[4.5rem] shrink-0">
+          <label className="block text-xs text-gray-500 mb-1">幣別</label>
+          <CurrencySelect value={editCurrency} onChange={setEditCurrency} />
         </div>
         <div className="w-1/3">
           <label className="block text-xs text-gray-500 mb-1">金額</label>
@@ -89,8 +131,13 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
           <GripVertical className="w-3.5 h-3.5" />
         </button>
       )}
-      <div className="flex items-center gap-2 flex-1">
+      <div className="flex items-center gap-2 flex-1 min-w-0">
         <span className="text-gray-600">{item.name}</span>
+        {isForeign && (
+          <span className="text-[11px] text-gray-400 whitespace-nowrap" title={`以 ${CURRENCY_LABELS[item.currency!]} 計價，依每日匯率換算台幣`}>
+            {item.currency} {showValues ? item.foreignAmount!.toLocaleString('en-US') : '****'}
+          </span>
+        )}
         {item.id.startsWith('auto-') && (
           <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded uppercase tracking-wider animate-pulse">Live</span>
         )}
@@ -122,19 +169,25 @@ function SortableAssetRow({ item, ...rest }: SortableAssetRowProps) {
 }
 
 interface AddAssetRowProps {
-  onAdd: (name: string, amount: number) => void;
+  onAdd: (draft: AssetDraft) => void;
 }
 
 export function AddAssetRow({ onAdd }: AddAssetRowProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState('');
+  const [currency, setCurrency] = useState<AssetCurrency>('TWD');
   const [amount, setAmount] = useState('');
+  const { toast } = useToast();
+  const buildDraft = useBuildDraft();
 
   const handleAdd = () => {
     if (!name.trim() || !amount) return;
-    onAdd(name, Number(amount));
+    const draft = buildDraft(name, currency, Number(amount));
+    if (!draft) { toast(NO_RATE_MSG, 'error'); return; }
+    onAdd(draft);
     setName('');
     setAmount('');
+    setCurrency('TWD');
     setIsAdding(false);
   };
 
@@ -151,7 +204,7 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
 
   return (
     <div className="flex items-center gap-2 py-2 mt-2 bg-indigo-50/50 p-2 rounded-lg -mx-2">
-      <div className="w-1/2">
+      <div className="flex-1 min-w-0">
         <label className="block text-xs text-gray-500 mb-1">名稱</label>
         <input 
           type="text" 
@@ -161,6 +214,10 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
           placeholder="項目名稱"
           autoFocus
         />
+      </div>
+      <div className="w-[4.5rem] shrink-0">
+        <label className="block text-xs text-gray-500 mb-1">幣別</label>
+        <CurrencySelect value={currency} onChange={setCurrency} />
       </div>
       <div className="w-1/3">
         <label className="block text-xs text-gray-500 mb-1">金額</label>
@@ -194,9 +251,9 @@ interface AssetCategoryCardProps {
   category: AssetCategory;
   showValues: boolean;
   formatCurrency: (amount: number) => string;
-  onUpdateAsset: (categoryId: string, itemId: string, name: string, amount: number) => void;
+  onUpdateAsset: (categoryId: string, itemId: string, draft: AssetDraft) => void;
   onDeleteAsset: (categoryId: string, itemId: string) => void;
-  onAddAsset: (categoryId: string, name: string, amount: number) => void;
+  onAddAsset: (categoryId: string, draft: AssetDraft) => void;
   onReorderAssetItems?: (categoryId: string, orderedIds: string[]) => void;
   onUpdateCategory?: (id: string, title: string, description: string, colorClass: string, bgClass: string) => void;
   onDeleteCategory?: (id: string) => void;
@@ -354,7 +411,7 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
                     key={item.id}
                     item={item}
                     showValues={showValues}
-                    onUpdate={(name, amount) => onUpdateAsset(category.id, item.id, name, amount)}
+                    onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                     onDelete={() => onDeleteAsset(category.id, item.id)}
                   />
                 ))}
@@ -366,7 +423,7 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
                 key={item.id}
                 item={item}
                 showValues={showValues}
-                onUpdate={(name, amount) => onUpdateAsset(category.id, item.id, name, amount)}
+                onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                 onDelete={() => onDeleteAsset(category.id, item.id)}
               />
             ))
@@ -382,7 +439,7 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
             />
           ))}
 
-          <AddAssetRow onAdd={(name, amount) => onAddAsset(category.id, name, amount)} />
+          <AddAssetRow onAdd={draft => onAddAsset(category.id, draft)} />
         </div>
       )}
 

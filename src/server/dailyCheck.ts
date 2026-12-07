@@ -4,7 +4,10 @@ import { createEntityStore } from './entityStore';
 import {
   generateAssetReportHtml, buildPledgeAlertHtml, reportSubject,
   buildDividendReminderHtml, dividendReminderSubject, buildPriceAlertHtml, priceAlertSubject,
+  buildBillReminderHtml, billReminderSubject, type BillReminderItem,
 } from '../lib/mail';
+import { dueCardReminders } from '../lib/creditCard';
+import { duePremiumReminders, pruneBillReminderSent } from '../lib/insurance';
 import { planPriceAlerts, priceAlertHits } from '../lib/priceAlertNotify';
 import { dueReminders, markReminded } from '../lib/dividendOutlook';
 import { computeDividendOutlook, type GetUpcomingDividendData } from './reportDividends';
@@ -36,6 +39,7 @@ export interface DailyCheckSummary {
   alertsSent: number;
   dividendRemindersSent: number;
   priceAlertsSent: number;
+  billRemindersSent: number;
   /** 時間預算用完、這次沒輪到的使用者數(會由補跑排程處理) */
   notProcessed: number;
   failures: { userId: string; error: string }[];
@@ -72,7 +76,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
 
   const allUsers = await db.select({ id: users.id, email: users.email }).from(users);
 
-  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] };
+  const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, billRemindersSent: 0, notProcessed: 0, failures: [] };
   if (allUsers.length === 0) return summary;
 
   let quotes: QuoteMap | undefined;
@@ -146,6 +150,21 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
         // 紀錄只保留仍觸發中的(離開後再觸發會重新通知);有變動才寫回
         if (nextSent.join('|') !== result.priceAlertSent.join('|')) {
           await setAppStateValue(db, user.id, 'priceAlertSent', nextSent);
+        }
+      }
+
+      if (result.billReminder) {
+        const cards = dueCardReminders(result.creditCards, todayStr, result.billReminderSent);
+        const premiums = duePremiumReminders(result.insurancePolicies, todayStr, result.billReminderSent);
+        const items: BillReminderItem[] = [
+          ...cards.map(c => ({ kind: 'card' as const, name: c.name, dueDate: c.dueDate, daysLeft: c.daysLeft, amount: c.amount, note: c.autopay ? '自動扣繳，請確認帳戶餘額' : undefined })),
+          ...premiums.map(p => ({ kind: 'premium' as const, name: p.name, dueDate: p.dueDate, daysLeft: p.daysLeft, amount: p.amount, note: p.insurer || undefined })),
+        ].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+        if (items.length > 0) {
+          await deps.sendEmail({ to: user.email, subject: billReminderSubject(items), html: buildBillReminderHtml(items) });
+          const keys = [...cards.map(c => c.key), ...premiums.map(p => p.key)];
+          await setAppStateValue(db, user.id, 'billReminderSent', pruneBillReminderSent([...result.billReminderSent, ...keys], todayStr));
+          summary.billRemindersSent += 1;
         }
       }
     } catch (e: unknown) {

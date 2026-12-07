@@ -6,6 +6,7 @@ import { useLoanContext } from '../LoanContext';
 import { useCashFlowContext } from '../CashFlowContext';
 import { useStockContext } from '../StockContext';
 import { useAssetContext } from '../AssetContext';
+import { useBillsContext } from '../BillsContext';
 import { useRepositories } from '../RepositoryContext';
 import type { FinancialGoal } from '../../types';
 import {
@@ -21,12 +22,14 @@ export function useDataActionHandlers(setGoals: SetGoals) {
   const { setCashflowTemplate, setMonthlyRecords, clearCashFlowData } = useCashFlowContext();
   const { setStockItems, setDividendRecords, clearStockData } = useStockContext();
   const { replaceAssets, replaceLiabilities, replaceSnapshots, clearAssetData } = useAssetContext();
+  const { clearBillsData } = useBillsContext();
 
   const clearAllData = useCallback(() => {
     clearAssetData();
     clearCashFlowData();
     clearLoanData();
     clearStockData();
+    clearBillsData();
     setGoals([]);
     // 個人資訊設定(姓名/信箱/匯率)一併回到初始預設值;
     // 若當下仍是 Google 登入狀態,姓名/信箱會被 useGoogleIdentitySync 立刻補回帳號資料,
@@ -34,7 +37,7 @@ export function useDataActionHandlers(setGoals: SetGoals) {
     setUserName('');
     setUserEmail('');
     setUsdToTwd(32);
-  }, [clearAssetData, clearCashFlowData, clearLoanData, clearStockData, setGoals,
+  }, [clearAssetData, clearCashFlowData, clearLoanData, clearStockData, clearBillsData, setGoals,
       setUserName, setUserEmail, setUsdToTwd]);
 
   const loadDemoDataset = useCallback((persona: DemoPersonaKey) => {
@@ -67,9 +70,10 @@ export function useDataActionHandlers(setGoals: SetGoals) {
     clearCashFlowData();
     clearLoanData();
     clearStockData();
+    clearBillsData();
     setGoals([]);
   }, [replaceAssets, replaceLiabilities, replaceSnapshots, clearCashFlowData,
-      clearLoanData, clearStockData, setGoals]);
+      clearLoanData, clearStockData, clearBillsData, setGoals]);
 
   return { clearAllData, loadDemoDataset, clearDemoData };
 }

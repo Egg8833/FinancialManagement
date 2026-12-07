@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { createTtlCache } from '../../../lib/ttlCache';
+import { createSharedCache } from '../../../server/sharedCache';
 import { isValidSymbol, DATE_RE } from '../../../lib/symbolValidation';
 import { guardMarketRequest } from '../../../server/marketGuard';
 import { fetchDividendHistory, type DividendEntry } from '../../../server/dividendHistory';
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const cache = createTtlCache<DividendEntry[]>({ maxEntries: 300, ttlMs: CACHE_TTL_MS });
+const cache = createSharedCache<DividendEntry[]>({ namespace: 'dividends', maxEntries: 300, ttlMs: CACHE_TTL_MS });
 
 export async function GET(request: Request) {
   const limited = await guardMarketRequest(request);
@@ -27,14 +27,14 @@ export async function GET(request: Request) {
   }
 
   const cacheKey = `${symbol}:${from}`;
-  const cached = cache.get(cacheKey);
+  const cached = await cache.get(cacheKey);
   if (cached?.fresh) {
     return NextResponse.json(cached.value);
   }
 
   try {
     const dividends = await fetchDividendHistory(symbol, from);
-    cache.set(cacheKey, dividends);
+    await cache.set(cacheKey, dividends);
     return NextResponse.json(dividends);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
