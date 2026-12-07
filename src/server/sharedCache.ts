@@ -109,12 +109,17 @@ export function createSharedCache<V>({
     return out;
   }
 
-  async function setMany(entries: [string, V][]): Promise<void> {
+  /** entries 第三個元素可指定該筆的新鮮期限(毫秒),未指定用 ttlMs */
+  async function setMany(entries: [key: string, value: V, entryTtlMs?: number][]): Promise<void> {
     if (entries.length === 0) return;
-    const exp = Date.now() + ttlMs;
-    for (const [key, value] of entries) local.set(key, value, exp);
-    await redisPipeline(entries.map(([key, value]) =>
-      ['SET', redisKey(key), JSON.stringify({ v: value, exp } satisfies Entry<V>), 'PX', keepMs]));
+    const now = Date.now();
+    const commands = entries.map(([key, value, entryTtlMs = ttlMs]) => {
+      const exp = now + entryTtlMs;
+      local.set(key, value, exp);
+      const keep = Math.max(keepMs, entryTtlMs);
+      return ['SET', redisKey(key), JSON.stringify({ v: value, exp } satisfies Entry<V>), 'PX', keep];
+    });
+    await redisPipeline(commands);
   }
 
   return {

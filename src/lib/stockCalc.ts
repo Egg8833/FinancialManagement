@@ -268,7 +268,7 @@ export function formatQty(shares: number, market: Market): string {
 
 // ─── 開盤時間 ────────────────────────────────────────────────────────────────
 
-function zonedMinutes(now: Date, timeZone: string): { weekday: string; minutes: number } {
+export function zonedMinutes(now: Date, timeZone: string): { weekday: string; minutes: number } {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(now);
