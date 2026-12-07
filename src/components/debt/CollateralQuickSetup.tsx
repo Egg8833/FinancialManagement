@@ -4,7 +4,7 @@ import { useStockContext } from '../../context/StockContext';
 import Link from 'next/link';
 import { useToast } from '../../context/ToastContext';
 import { getMarket, maxCollateralUnits, normalizeCollateralShares, LOT_SIZE } from '../../lib/stockUtils';
-import type { StockItem } from '../../types';
+import { platformOf } from '../../lib/stockPortfolio';
 
 /**
  * 尚未設定擔保品時的快速設定：直接選一檔台股與張數，自動把該股票的「平台」填成這個質押平台並設定擔保股數，
@@ -13,7 +13,6 @@ import type { StockItem } from '../../types';
 export function CollateralQuickSetup({ platformName }: { platformName: string }) {
   const { stockItems, setStockItems } = useStockContext();
   const { toast } = useToast();
-  const platformOf = (i: StockItem) => i.platform?.trim() || '未分類';
 
   const alreadySet = stockItems.some(i =>
     platformOf(i) === platformName && normalizeCollateralShares(i.collateralShares ?? 0, i.shares, getMarket(i.symbol)) > 0);

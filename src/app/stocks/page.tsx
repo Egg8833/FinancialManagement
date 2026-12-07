@@ -1,23 +1,18 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, RotateCcw, ArrowUpDown } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
-import type { StockItem, SoldStockItem } from '../../types';
-import { removeById, restoreInto } from '../../lib/undo';
-import { useToast } from '../../context/ToastContext';
+import type { StockItem } from '../../types';
 import dynamic from 'next/dynamic';
 import { StockRow } from '../../components/stocks/StockRow';
 import { AddStockForm } from '../../components/stocks/AddStockForm';
 import { PriceAlertBanner } from '../../components/stocks/PriceAlertBanner';
 import { StocksSummaryCards } from '../../components/stocks/StocksSummaryCards';
 import { getMarket } from '../../lib/stockUtils';
-import {
-  positionTWD, estimateSell, cashDividendsBySymbolTWD, allocateDividends, checkPriceAlert,
-  marketOpenStatus, splitForSell, realizedProfit, applyBuy, isUSDPosition, formatQty,
-  type SellInput, type BuyInput,
-} from '../../lib/stockCalc';
+import { positionTWD, checkPriceAlert, marketOpenStatus } from '../../lib/stockCalc';
+import { filterSortHoldings, groupByPlatform, platformOf, portfolioTotals, type HoldingView } from '../../lib/stockPortfolio';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { StocksDividendTab } from '../../components/stocks/StocksDividendTab';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
@@ -28,7 +23,7 @@ import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { useDividendSync } from '../../hooks/useDividendSync';
-
+import { useStockActions } from '../../hooks/useStockActions';
 
 const StocksPerformanceTab = dynamic(
   () => import('../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
@@ -69,11 +64,8 @@ export default function StocksPage() {
   const f = useMoneyFormat();
   // 進股票頁就在背景同步股利,持倉的已收股利、含息報酬不必先開「績效」分頁
   useDividendSync({ auto: true });
-  const {
-    stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords,
-    soldStocks, setSoldStocks, marketQuotes,
-  } = useStockContext();
-  const { toast, undoToast } = useToast();
+  const { stockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords, soldStocks, marketQuotes } = useStockContext();
+  const actions = useStockActions();
   const [isAdding, setIsAdding] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'holdings' | 'performance' | 'dividends' | 'history'>('holdings');
@@ -85,10 +77,8 @@ export default function StocksPage() {
 
   const quotesLoading = stockItems.length > 0 && lastUpdated === '';
 
-  const [sortKey, setSortKey] = useState<'default' | 'value' | 'profit' | 'return' | 'change'>('default');
-  const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
-  const [marketFilter, setMarketFilter] = useState<'all' | '台股' | '海外'>('all');
-  const [platformFilter, setPlatformFilter] = useState<string>('all');
+  const [view, setView] = useState<HoldingView>({ market: 'all', platform: 'all', sortKey: 'default', sortDir: 'desc' });
+  const patchView = (patch: Partial<HoldingView>) => setView(v => ({ ...v, ...patch }));
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -96,34 +86,15 @@ export default function StocksPage() {
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
+  const handleAdd = (item: StockItem) => {
+    actions.add(item);
+    setIsAdding(false);
+  };
 
-  let totalCostTWD = 0;
-  let totalValueTWD = 0;
-  let todayChangeTWD = 0;
-  let sellCostsTWD = 0; // 若全部賣出的手續費 + 證交稅
-
-  for (const item of stockItems) {
-    const quote = stockQuotes[item.symbol];
-    const { costTWD, valueTWD, rate } = positionTWD(item, quote, usdToTwd);
-    totalCostTWD += costTWD;
-    totalValueTWD += valueTWD;
-    if (quote) {
-      const prevClose = quote.price / (1 + quote.changePercent / 100);
-      todayChangeTWD += (quote.price - prevClose) * item.shares * rate;
-      const est = estimateSell(item, quote.price);
-      sellCostsTWD += (est.fee + est.tax) * rate;
-    }
-  }
-
-  const totalProfitTWD = totalValueTWD - totalCostTWD;
-  const profitPercent = totalCostTWD > 0 ? (totalProfitTWD / totalCostTWD) * 100 : 0;
-
-  // 已收現金股利：只計目前仍持有的代號，依股數分攤到各證券戶
-  const dividendsBySymbol = cashDividendsBySymbolTWD(dividendRecords, usdToTwd);
-  const dividendByItem = allocateDividends(stockItems, dividendsBySymbol);
-  const totalDividendsTWD = Array.from(dividendByItem.values()).reduce((s, v) => s + v, 0);
-  const totalReturnTWD = totalProfitTWD + totalDividendsTWD;
-  const totalReturnPct = totalCostTWD > 0 ? (totalReturnTWD / totalCostTWD) * 100 : 0;
+  const {
+    totalValueTWD, todayChangeTWD, sellCostsTWD, totalProfitTWD, profitPercent,
+    dividendByItem, totalDividendsTWD, totalReturnTWD, totalReturnPct,
+  } = portfolioTotals(stockItems, stockQuotes, usdToTwd, dividendRecords);
 
   // 到價提醒
   const alertHits = stockItems
@@ -134,121 +105,9 @@ export default function StocksPage() {
   const heldTW = stockItems.some(i => getMarket(i.symbol) === '台股');
   const heldUS = stockItems.some(i => getMarket(i.symbol) !== '台股');
 
-  // 最新持股/報價:讓下方 handler 保持穩定參考(StockRow 為 memo 元件)
-  const latest = useRef({ stockItems, stockQuotes });
-  latest.current = { stockItems, stockQuotes };
-
-  const handleAdd = useCallback((item: StockItem) => {
-    setStockItems(prev => [...prev, item]);
-    setIsAdding(false);
-  }, [setStockItems]);
-
-  // 刪除 = 移到「歷史持有」;可在 toast 按「復原」放回原位置
-  const handleDelete = useCallback((id: string, symbol: string) => {
-    const { removed: item, index } = removeById(latest.current.stockItems, id);
-    if (!item) return;
-    const quote = latest.current.stockQuotes[item.symbol];
-    const sold: SoldStockItem = {
-      ...item,
-      removedDate: new Date().toISOString(),
-      exitPrice: quote?.price,
-      exitCurrency: quote?.currency,
-    };
-    setSoldStocks(prev => [sold, ...prev]);
-    setStockItems(prev => prev.filter(i => i.id !== id));
-    undoToast(`已將「${symbol}」移至歷史持有`, () => {
-      setSoldStocks(prev => prev.filter(s => !(s.id === item.id && s.removedDate === sold.removedDate)));
-      setStockItems(prev => restoreInto(prev, item, index));
-    });
-  }, [setSoldStocks, setStockItems, undoToast]);
-
-  // 賣出（可部分）：成本依股數比例分攤，賣出部分寫入歷史持有並記錄稅費
-  const handleSell = useCallback((id: string, sell: SellInput) => {
-    const item = latest.current.stockItems.find(i => i.id === id);
-    if (!item || sell.shares <= 0) return;
-    const { soldCost, remaining } = splitForSell(item, sell.shares);
-    const soldShares = Math.min(sell.shares, item.shares);
-    const quote = latest.current.stockQuotes[item.symbol];
-    const sold: SoldStockItem = {
-      ...item,
-      id: remaining ? `${item.id}-s${Date.now()}` : item.id,
-      shares: soldShares,
-      avgCost: soldCost,
-      collateralShares: 0,
-      removedDate: new Date(`${sell.date}T12:00:00`).toISOString(),
-      exitPrice: sell.price,
-      exitCurrency: quote?.currency ?? (isUSDPosition(item.symbol) ? 'USD' : 'TWD'),
-      kind: 'sell',
-      sellFee: sell.fee,
-      sellTax: sell.tax,
-    };
-    setSoldStocks(prev => [sold, ...prev]);
-    setStockItems(prev => remaining
-      ? prev.map(i => i.id === id ? remaining : i)
-      : prev.filter(i => i.id !== id));
-    const pnl = realizedProfit(soldCost, { ...sell, shares: soldShares });
-    // 隱藏金額時不在提示裡露出股數與損益
-    toast(f.show
-      ? `已賣出 ${item.symbol} ${formatQty(soldShares, getMarket(item.symbol))}，已實現 ${f.signed(pnl)}`
-      : `已賣出 ${item.symbol}`, 'success');
-  }, [setSoldStocks, setStockItems, toast, f]);
-
-  const handleBuy = useCallback((id: string, buy: BuyInput) => {
-    setStockItems(prev => prev.map(i => i.id === id ? applyBuy(i, buy, () => crypto.randomUUID()) : i));
-    toast('已加碼並更新均價', 'success');
-  }, [setStockItems, toast]);
-
-
-  // 從歷史紀錄還原回持倉
-  const handleRestore = (sold: SoldStockItem) => {
-    const { removedDate, exitPrice, exitCurrency, kind, sellFee, sellTax, ...rest } = sold;
-    void removedDate; void exitPrice; void exitCurrency; void kind; void sellFee; void sellTax;
-    // 沿用原 id（已從持倉移除，不會碰撞），避免 Date.now() 連續還原撞號
-    setStockItems(prev => [...prev, rest]);
-    setSoldStocks(prev => prev.filter(s => s.id !== sold.id));
-    toast(`已還原「${sold.symbol}」至持倉`, 'success');
-  };
-
-  // 永久刪除歷史紀錄(可復原)
-  const handlePurge = (sold: SoldStockItem) => {
-    const index = soldStocks.indexOf(sold);
-    setSoldStocks(prev => prev.filter(s => s !== sold));
-    undoToast(`已刪除「${sold.symbol}」歷史紀錄`, () => {
-      setSoldStocks(prev => (prev.includes(sold) ? prev : [...prev.slice(0, index), sold, ...prev.slice(index)]));
-    });
-  };
-
-  const handleUpdate = useCallback((id: string, updatedItem: Partial<StockItem>) => {
-    setStockItems(prev => prev.map(item => item.id === id ? { ...item, ...updatedItem } : item));
-  }, [setStockItems]);
-
-  const allPlatforms = Array.from(new Set(stockItems.map(i => i.platform?.trim() || '未分類')));
-
-  const sortValue = (item: StockItem): number => {
-    const quote = stockQuotes[item.symbol];
-    const { costTWD, valueTWD } = positionTWD(item, quote, usdToTwd);
-    switch (sortKey) {
-      case 'value': return valueTWD;
-      case 'profit': return valueTWD - costTWD;
-      case 'return': return costTWD > 0 ? (valueTWD - costTWD) / costTWD : 0;
-      case 'change': return quote?.changePercent ?? 0;
-      default: return 0;
-    }
-  };
-
-  const visibleItems = stockItems
-    .filter(i => marketFilter === 'all' || (marketFilter === '台股') === (getMarket(i.symbol) === '台股'))
-    .filter(i => platformFilter === 'all' || (i.platform?.trim() || '未分類') === platformFilter);
-  if (sortKey !== 'default') {
-    visibleItems.sort((a, b) => sortDir === 'desc' ? sortValue(b) - sortValue(a) : sortValue(a) - sortValue(b));
-  }
-
-  const platformGroups = new Map<string, typeof stockItems>();
-  for (const item of visibleItems) {
-    const key = item.platform?.trim() || '未分類';
-    if (!platformGroups.has(key)) platformGroups.set(key, []);
-    platformGroups.get(key)!.push(item);
-  }
+  const allPlatforms = Array.from(new Set(stockItems.map(platformOf)));
+  const visibleItems = filterSortHoldings(stockItems, stockQuotes, usdToTwd, view);
+  const platformGroups = groupByPlatform(visibleItems);
 
   return (
     <>
@@ -342,28 +201,28 @@ export default function StocksPage() {
             </h3>
             {stockItems.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <select aria-label="篩選市場" value={marketFilter} onChange={e => setMarketFilter(e.target.value as typeof marketFilter)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                <select aria-label="篩選市場" value={view.market} onChange={e => patchView({ market: e.target.value as HoldingView['market'] })} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
                   <option value="all">全部市場</option>
                   <option value="台股">台股</option>
                   <option value="海外">海外（美股等）</option>
                 </select>
                 {allPlatforms.length > 1 && (
-                  <select aria-label="篩選證券戶" value={platformFilter} onChange={e => setPlatformFilter(e.target.value)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                  <select aria-label="篩選證券戶" value={view.platform} onChange={e => patchView({ platform: e.target.value })} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
                     <option value="all">全部證券戶</option>
                     {allPlatforms.map(p => <option key={p} value={p}>{p}</option>)}
                   </select>
                 )}
                 <span className="flex items-center gap-1 text-gray-400"><ArrowUpDown className="w-3.5 h-3.5" /></span>
-                <select aria-label="排序方式" value={sortKey} onChange={e => setSortKey(e.target.value as typeof sortKey)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                <select aria-label="排序方式" value={view.sortKey} onChange={e => patchView({ sortKey: e.target.value as HoldingView['sortKey'] })} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
                   <option value="default">預設順序</option>
                   <option value="value">市值</option>
                   <option value="profit">損益金額</option>
                   <option value="return">報酬率</option>
                   <option value="change">今日漲跌</option>
                 </select>
-                {sortKey !== 'default' && (
-                  <button onClick={() => setSortDir(d => d === 'desc' ? 'asc' : 'desc')} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600 hover:text-indigo-600">
-                    {sortDir === 'desc' ? '高 → 低' : '低 → 高'}
+                {view.sortKey !== 'default' && (
+                  <button onClick={() => patchView({ sortDir: view.sortDir === 'desc' ? 'asc' : 'desc' })} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600 hover:text-indigo-600">
+                    {view.sortDir === 'desc' ? '高 → 低' : '低 → 高'}
                   </button>
                 )}
               </div>
@@ -434,10 +293,10 @@ export default function StocksPage() {
                       enablePledgeTracking={enablePledgeTracking}
                       dividendTWD={dividendByItem.get(item.id) ?? 0}
                       alertHit={checkPriceAlert(item, stockQuotes[item.symbol])}
-                      onUpdate={handleUpdate}
-                      onDelete={handleDelete}
-                      onSell={handleSell}
-                      onBuy={handleBuy}
+                      onUpdate={actions.update}
+                      onDelete={actions.remove}
+                      onSell={actions.sell}
+                      onBuy={actions.buy}
                     />
                   ))}
                 </div>
@@ -471,7 +330,7 @@ export default function StocksPage() {
 
       {activeTab === 'history' && (
         <ErrorBoundary>
-          <SoldStocksTable soldStocks={soldStocks} onRestore={handleRestore} onPurge={handlePurge} />
+          <SoldStocksTable soldStocks={soldStocks} onRestore={actions.restore} onPurge={actions.purge} />
         </ErrorBoundary>
       )}
     </>
