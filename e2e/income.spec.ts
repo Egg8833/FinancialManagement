@@ -32,6 +32,6 @@ test.describe('股利自動計入收支、年度回顧', () => {
     const sec = page.locator('section').filter({ hasText: '股利 vs 借款利息' });
     await expect(sec).toBeVisible();
     await expect(sec.getByText('股利扣除利息')).toBeVisible();
-    await expect(sec.getByText('NT$ 4,000')).toBeVisible();
+    await expect(sec.getByText('NT$4,000')).toBeVisible();
   });
 });
