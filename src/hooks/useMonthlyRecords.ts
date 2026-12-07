@@ -5,7 +5,7 @@ import { useStickyState } from './useStickyState';
 import { useRepositories } from '../context/RepositoryContext';
 import { useAppStateContext } from '../context/AppStateContext';
 import {
-  LEGACY_MONTHLY_KEY, hasLegacyMonthlyData, mergeMonthlyRecords, monthlyStorageKeys, planMonthlyWrites,
+  hasLegacyMonthlyData, mergeMonthlyRecords, monthlyStorageKeys, persistMonthlyRecords,
   type MonthlyRecords,
 } from '../lib/monthlyRecordsStorage';
 
@@ -39,16 +39,7 @@ export function useMonthlyRecords(): [MonthlyRecords, Dispatch<SetStateAction<Mo
   const setCloudValue = useCallback<Dispatch<SetStateAction<MonthlyRecords>>>((next) => {
     if (!ready) return;
     // 以 store 的最新值為基礎(含尚未完成的樂觀更新),連續呼叫不會吃掉更新
-    const map = getMap();
-    const prev = mergeMonthlyRecords(map);
-    const value = typeof next === 'function' ? next(prev) : next;
-    const migrating = hasLegacyMonthlyData(map);
-    const writes = planMonthlyWrites(prev, value, migrating);
-    void (async () => {
-      const results = await Promise.all(writes.map(w => setValue(w.key, w.value)));
-      // 所有年度都寫入成功後才清空舊鍵,中途失敗時舊資料仍在、合併讀取結果不變
-      if (migrating && results.every(Boolean)) await setValue(LEGACY_MONTHLY_KEY, {});
-    })();
+    void persistMonthlyRecords(getMap(), next, setValue);
   }, [ready, getMap, setValue]);
 
   // 舊版整包資料(或訪客資料匯入雲端時寫入的舊鍵)自動搬移到年度鍵。

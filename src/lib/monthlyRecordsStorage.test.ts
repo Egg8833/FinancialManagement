@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   LEGACY_MONTHLY_KEY, hasLegacyMonthlyData, isMonthlyYearKey, mergeMonthlyRecords,
-  monthlyStorageKeys, planMonthlyWrites, splitMonthlyRecordsByYear,
+  monthlyStorageKeys, planMonthlyWrites, splitMonthlyRecordsByYear, persistMonthlyRecords,
 } from './monthlyRecordsStorage';
 import type { MonthRecord } from '../types';
 
@@ -67,5 +67,35 @@ describe('monthlyRecordsStorage', () => {
     const all = { '2025-01': a, '2026-01': a };
     expect(planMonthlyWrites(all, all, true).map(w => w.key))
       .toEqual(['monthlyRecords:2025', 'monthlyRecords:2026']);
+  });
+});
+
+describe('persistMonthlyRecords', () => {
+  const recA = rec(1), recB = rec(2);
+
+  it('只寫入有變動的年度,函式型更新以目前值為基礎', async () => {
+    const writes: [string, unknown][] = [];
+    const setValue = async (k: string, v: unknown) => { writes.push([k, v]); return true; };
+    const map = { 'monthlyRecords:2025': { '2025-12': recA }, 'monthlyRecords:2026': { '2026-01': recA } };
+    const ok = await persistMonthlyRecords(map, prev => ({ ...prev, '2026-02': recB }), setValue);
+    expect(ok).toBe(true);
+    expect(writes).toEqual([['monthlyRecords:2026', { '2026-01': recA, '2026-02': recB }]]);
+  });
+
+  it('舊鍵有資料時寫入全部年度後清空舊鍵', async () => {
+    const writes: string[] = [];
+    const setValue = async (k: string) => { writes.push(k); return true; };
+    const map = { [LEGACY_MONTHLY_KEY]: { '2025-12': recA, '2026-01': recA } };
+    await persistMonthlyRecords(map, prev => prev, setValue);
+    expect(writes).toEqual(['monthlyRecords:2025', 'monthlyRecords:2026', LEGACY_MONTHLY_KEY]);
+  });
+
+  it('任一年度寫入失敗時不清空舊鍵', async () => {
+    const writes: string[] = [];
+    const setValue = async (k: string) => { writes.push(k); return k !== 'monthlyRecords:2026'; };
+    const map = { [LEGACY_MONTHLY_KEY]: { '2025-12': recA, '2026-01': recA } };
+    const ok = await persistMonthlyRecords(map, prev => prev, setValue);
+    expect(ok).toBe(false);
+    expect(writes).not.toContain(LEGACY_MONTHLY_KEY);
   });
 });

@@ -79,3 +79,23 @@ export function planMonthlyWrites(
     .filter(y => includeAll || !sameSlice(p[y], n[y]))
     .map(y => ({ key: monthlyYearKey(y), value: n[y] ?? {} }));
 }
+
+/**
+ * 雲端寫入流程:以目前鍵值表計算新值、只寫有變動的年度;舊鍵仍有資料時寫入全部年度,
+ * 全部成功後才清空舊鍵(中途失敗時舊資料仍在,合併讀取結果不變)。
+ * 回傳是否全部寫入成功。
+ */
+export async function persistMonthlyRecords(
+  map: Record<string, unknown>,
+  next: MonthlyRecords | ((prev: MonthlyRecords) => MonthlyRecords),
+  setValue: (key: string, value: unknown) => Promise<boolean>,
+): Promise<boolean> {
+  const prev = mergeMonthlyRecords(map);
+  const value = typeof next === 'function' ? next(prev) : next;
+  const migrating = hasLegacyMonthlyData(map);
+  const writes = planMonthlyWrites(prev, value, migrating);
+  const results = await Promise.all(writes.map(w => setValue(w.key, w.value)));
+  if (!results.every(Boolean)) return false;
+  if (migrating) return setValue(LEGACY_MONTHLY_KEY, {});
+  return true;
+}
