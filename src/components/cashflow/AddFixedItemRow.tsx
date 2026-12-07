@@ -1,6 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
+import { AmountInput } from '../ui/AmountInput';
 
 interface Props {
   type: 'income' | 'expense';
@@ -25,15 +26,18 @@ export function AddFixedItemRow({ type, onConfirm, onCancel, customCategories }:
           placeholder="項目名稱"
           value={name}
           onChange={e => setName(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter') submit();
+            else if (e.key === 'Escape') onCancel();
+          }}
           className="flex-1 min-w-0 border border-indigo-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-indigo-400 bg-white"
         />
-        <input
-          type="number"
-          placeholder="金額"
+        <AmountInput
           value={amount}
-          onChange={e => setAmount(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') submit(); }}
-          className="w-28 border border-indigo-200 rounded-lg px-3 py-1.5 text-sm text-right outline-none focus:border-indigo-400 bg-white"
+          onChange={setAmount}
+          onEnter={submit}
+          onEscape={onCancel}
+          className="w-32 border border-indigo-200 rounded-lg px-3 py-1.5 text-sm text-right outline-none focus:border-indigo-400 bg-white"
         />
         {type === 'expense' && customCategories.length > 0 && (
           <select
@@ -45,10 +49,10 @@ export function AddFixedItemRow({ type, onConfirm, onCancel, customCategories }:
             {customCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
           </select>
         )}
-        <button onClick={submit} className="p-1.5 text-indigo-600 hover:text-indigo-800 shrink-0">
+        <button onClick={submit} aria-label="新增" title="新增(Enter)" className="p-1.5 text-indigo-600 hover:text-indigo-800 shrink-0">
           <Check className="w-4 h-4" />
         </button>
-        <button onClick={onCancel} className="p-1.5 text-gray-400 hover:text-gray-600 shrink-0">
+        <button onClick={onCancel} aria-label="取消" title="取消(Esc)" className="p-1.5 text-gray-400 hover:text-gray-600 shrink-0">
           <X className="w-4 h-4" />
         </button>
       </div>

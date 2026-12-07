@@ -126,7 +126,7 @@ export default function AnnualReviewPage() {
       stocks: stockItems, quotes: stockQuotes, startPrices: prices.start, endPrices: prices.end, year, usdToTwd,
     });
   }, [prices, year, stockItems, stockQuotes, usdToTwd]);
-  const winners = holdings?.filter(h => h.pct > 0).slice(0, 3) ?? [];
+  const winners = useMemo(() => holdings?.filter(h => h.pct > 0).slice(0, 3) ?? [], [holdings]);
   const losers = holdings ? [...holdings].reverse().filter(h => h.pct < 0).slice(0, 3) : [];
 
   const healthChange = useMemo(() => {
@@ -146,7 +146,7 @@ export default function AnnualReviewPage() {
   // 亮點文字
   const highlights = useMemo(() => {
     const out: string[] = [];
-    if (nw && nw.delta > 0) out.push(`淨資產成長 ${nw.pct !== null ? pctStr(nw.pct) : fmt(nw.delta)}`);
+    if (nw && nw.delta > 0) out.push(`淨資產成長 ${nw.pct !== null ? pctStr(nw.pct) : formatCurrency(nw.delta, showValues)}`);
     if (nw?.bestMonth) out.push(`${nw.bestMonth.month} 月是淨資產增加最多的月份`);
     if (cf.savingsRate !== null && cf.savingsRate >= 20) out.push(`儲蓄率 ${cf.savingsRate.toFixed(0)}%,超過建議的 20%`);
     if (div.total > 0) out.push(`全年領到 ${div.count} 筆現金股利${div.bySymbol[0] ? `,最多來自 ${short(div.bySymbol[0].symbol)}` : ''}`);
@@ -154,7 +154,8 @@ export default function AnnualReviewPage() {
     if (goalStats.done.length) out.push(`已達成 ${goalStats.done.length} 個財務目標`);
     if (healthChange && healthChange.to > healthChange.from) out.push(`財務健康分數從 ${healthChange.from} 進步到 ${healthChange.to}`);
     return out;
-  }, [nw, cf, div, winners, goalStats, healthChange]); // eslint-disable-line react-hooks/exhaustive-deps
+    // 依 showValues 遮蔽金額:切換「隱藏金額」時亮點文字也要跟著重算
+  }, [nw, cf, div, winners, goalStats, healthChange, showValues]);
 
   const handleShare = async () => {
     const tone = (n: number) => (n > 0 ? 'up' as const : n < 0 ? 'down' as const : 'neutral' as const);

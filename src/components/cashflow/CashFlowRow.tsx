@@ -1,9 +1,10 @@
 "use client";
-import { useState, memo } from 'react';
+import { useState, memo, type KeyboardEvent } from 'react';
 import { Pencil, Trash2, Check, X } from 'lucide-react';
 import type { CashFlowItem } from '../../types';
 import { getCategoryColor } from '../../lib/categoryUtils';
 import { useToast } from '../../context/ToastContext';
+import { AmountInput } from '../ui/AmountInput';
 
 interface Props {
   item: CashFlowItem;
@@ -21,10 +22,23 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
   const [customCategory, setCustomCategory] = useState<string | undefined>(item.customCategory);
   const { toast } = useToast();
 
+  // 每次開始編輯都以目前的值為準(取消後再編輯不會殘留上次未儲存的內容)
+  const startEdit = () => {
+    setName(item.name);
+    setAmount(item.amount.toString());
+    setCustomCategory(item.customCategory);
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
-    onUpdate(name, Number(amount) || 0, customCategory);
+    onUpdate(name.trim() || item.name, Number(amount) || 0, customCategory);
     setIsEditing(false);
     toast('已更新項目');
+  };
+  const handleCancel = () => setIsEditing(false);
+  const onKeys = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') handleSave();
+    else if (e.key === 'Escape') handleCancel();
   };
 
   const handleDelete = () => {
@@ -39,15 +53,17 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
+            onKeyDown={onKeys}
+            autoFocus
             className="flex-1 min-w-0 border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-indigo-400 bg-white"
             placeholder="項目名稱"
           />
-          <input
-            type="number"
+          <AmountInput
             value={amount}
-            onChange={e => setAmount(e.target.value)}
-            className="w-28 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-right outline-none focus:border-indigo-400 bg-white"
-            placeholder="金額"
+            onChange={setAmount}
+            onEnter={handleSave}
+            onEscape={handleCancel}
+            className="w-32 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-right outline-none focus:border-indigo-400 bg-white"
           />
           {type === 'expense' && customCategories.length > 0 && (
             <select
@@ -59,10 +75,10 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
               {customCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
             </select>
           )}
-          <button onClick={handleSave} className="p-1.5 text-indigo-600 hover:text-indigo-800 shrink-0">
+          <button onClick={handleSave} aria-label="儲存" title="儲存(Enter)" className="p-1.5 text-indigo-600 hover:text-indigo-800 shrink-0">
             <Check className="w-4 h-4" />
           </button>
-          <button onClick={() => setIsEditing(false)} className="p-1.5 text-gray-400 hover:text-gray-600 shrink-0">
+          <button onClick={handleCancel} aria-label="取消" title="取消(Esc)" className="p-1.5 text-gray-400 hover:text-gray-600 shrink-0">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -93,13 +109,15 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
           </span>
           <div className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 flex gap-0.5 transition-opacity">
             <button
-              onClick={() => setIsEditing(true)}
+              onClick={startEdit}
+              aria-label={`編輯「${item.name}」`}
               className="p-1.5 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={handleDelete}
+              aria-label={`刪除「${item.name}」`}
               className="p-1.5 rounded text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />

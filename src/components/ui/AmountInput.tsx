@@ -15,13 +15,14 @@ interface AmountInputProps {
   placeholder?: string;
   autoFocus?: boolean;
   onEnter?: () => void;
+  onEscape?: () => void;
 }
 
 /**
  * 金額輸入框：預設以「萬」輸入（可打小數，例如 3.2 萬），右側可切換成「元」，
  * 下方即時顯示換算後的完整金額，避免多打或少打一個 0。單位選擇會記住。
  */
-export function AmountInput({ value, onChange, className = '', placeholder, autoFocus, onEnter }: AmountInputProps) {
+export function AmountInput({ value, onChange, className = '', placeholder, autoFocus, onEnter, onEscape }: AmountInputProps) {
   const [unit, setUnit] = useStickyState<AmountUnit>('萬', 'compass-amount-unit');
   const [text, setText] = useState(() => yuanToUnitText(value, unit));
 
@@ -47,7 +48,10 @@ export function AmountInput({ value, onChange, className = '', placeholder, auto
           inputMode="decimal"
           value={text}
           onChange={e => handleText(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') onEnter?.(); }}
+          onKeyDown={e => {
+            if (e.key === 'Enter') onEnter?.();
+            else if (e.key === 'Escape') onEscape?.();
+          }}
           placeholder={placeholder ?? (unit === '萬' ? '例：3.5' : '例：35000')}
           autoFocus={autoFocus}
           className={`${className} pr-9`}

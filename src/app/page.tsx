@@ -75,7 +75,7 @@ export default function DashboardPage() {
     setDemoDismissed(false);
   };
   const handleApplyCategoryTemplates = () => {
-    void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: '剛剛' }))]);
+    void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: new Date().toISOString() }))]);
   };
 
   const liquidAssets = useMemo(
@@ -245,15 +245,19 @@ export default function DashboardPage() {
 
       <TodaySummary />
 
-      <div className="mb-6 flex flex-wrap gap-4">
-        <CashflowSummaryBar
-          totalMonthlyIncome={totalMonthlyIncome}
-          totalMonthlyExpense={totalMonthlyExpense}
-          monthlyNetCashFlow={monthlyNetCashFlow}
-          runwayMonths={runwayMonths}
-          formatCurrency={formatCurrency}
-        />
-        <HealthScoreCard />
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-10">
+        <div className="min-w-0 lg:col-span-6">
+          <CashflowSummaryBar
+            totalMonthlyIncome={totalMonthlyIncome}
+            totalMonthlyExpense={totalMonthlyExpense}
+            monthlyNetCashFlow={monthlyNetCashFlow}
+            runwayMonths={runwayMonths}
+            formatCurrency={formatCurrency}
+          />
+        </div>
+        <div className="min-w-0 lg:col-span-4">
+          <HealthScoreCard />
+        </div>
       </div>
 
       <div id="section-networth" className="scroll-mt-24">

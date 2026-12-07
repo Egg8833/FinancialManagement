@@ -9,7 +9,7 @@
  *   useDataActions      — 清除資料、載入/清除範例(參考穩定)
  */
 
-import { createContext, useContext, ReactNode, useMemo, useCallback, useEffect, useRef } from 'react';
+import { createContext, useContext, ReactNode, useMemo, useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import type { FinancialGoal } from '../types';
@@ -25,7 +25,7 @@ import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import { getMarket, normalizeCollateralShares } from '../lib/stockUtils';
 import { toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, type DemoPersonaKey } from '../lib/demoData';
-import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals } from '../lib/cashflowCalc';
+import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals, resolveMonthRecord } from '../lib/cashflowCalc';
 import { withDividendIncome } from '../lib/dividendIncome';
 import { localDateStr } from '../lib/dateUtils';
 
@@ -137,14 +137,20 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     [annualEntries, dividendRecords, usdToTwd, currentMonthKey]
   );
 
+  // 本月尚無紀錄時沿用最近一個月(與收支頁顯示一致)
+  const currentRecord = useMemo(
+    () => resolveMonthRecord(monthlyRecords, currentMonthKey, cashflowTemplate),
+    [monthlyRecords, currentMonthKey, cashflowTemplate]
+  );
+
   const totalMonthlyIncome = useMemo(
-    () => computeMonthlyIncome(monthlyRecords[currentMonthKey], cashflowTemplate, stakingEarnIncome) + oneTime.income,
-    [monthlyRecords, currentMonthKey, cashflowTemplate, stakingEarnIncome, oneTime]
+    () => computeMonthlyIncome(currentRecord, cashflowTemplate, stakingEarnIncome) + oneTime.income,
+    [currentRecord, cashflowTemplate, stakingEarnIncome, oneTime]
   );
 
   const totalMonthlyExpense = useMemo(
-    () => computeMonthlyExpense(monthlyRecords[currentMonthKey], cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments) + oneTime.expense,
-    [monthlyRecords, currentMonthKey, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments, oneTime]
+    () => computeMonthlyExpense(currentRecord, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments) + oneTime.expense,
+    [currentRecord, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments, oneTime]
   );
 
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
@@ -167,10 +173,10 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   const makeDetail = useCallback(() => buildSnapshotDetail({
     combinedAssets, combinedLiabilities,
     stocks: stockItems, quotes: stockQuotes, usdToTwd,
-    expenseItems: (monthlyRecords[currentMonthKey] ?? cashflowTemplate).expense,
+    expenseItems: currentRecord.expense,
     totalMonthlyIncome, totalMonthlyExpense,
   }), [combinedAssets, combinedLiabilities, stockItems, stockQuotes, usdToTwd,
-      monthlyRecords, currentMonthKey, cashflowTemplate, totalMonthlyIncome, totalMonthlyExpense]);
+      currentRecord, totalMonthlyIncome, totalMonthlyExpense]);
 
   const takeSnapshot = useCallback(() => {
     if (totalAssets === 0 && netWorth === 0) return;
@@ -213,8 +219,8 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     }
   }, [sessionStatus, session, userName, userEmail, setUserName, setUserEmail]);
 
-  // Auto daily snapshot
-  useEffect(() => {
+  // Auto daily snapshot:只在報價更新、總額變動或載入完成時檢查;其餘值讀最新的
+  const autoSnapshot = useEffectEvent(() => {
     if (sessionStatus === 'loading') return;
     if (assetsLoading) return;
     if (stockItems.length > 0 && !lastUpdated) return;
@@ -228,7 +234,10 @@ function AppContextBridge({ children }: { children: ReactNode }) {
       detail: makeDetail(),
     });
     saveSnapshot(snap);
-  }, [lastUpdated, totalAssets, totalLiabilities, netWorth, assetsLoading, sessionStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    autoSnapshot();
+  }, [lastUpdated, totalAssets, totalLiabilities, netWorth, assetsLoading, sessionStatus]);
 
   const clearAllData = useCallback(() => {
     clearAssetData();
@@ -266,7 +275,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   // 清除範例：與 clearAllData 相同但保留個人設定（姓名／信箱／匯率）
   const clearDemoData = useCallback((opts?: { keepCategories?: boolean }) => {
     const nextAssets = opts?.keepCategories
-      ? ASSET_CATEGORY_TEMPLATES.map(t => ({ ...t, updatedAt: '剛剛' }))
+      ? ASSET_CATEGORY_TEMPLATES.map(t => ({ ...t, updatedAt: new Date().toISOString() }))
       : [];
     void Promise.all([
       replaceAssets(nextAssets),
@@ -282,7 +291,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
 
   // 一次性：既有訪客若仍是未修改的舊版範例，換成新版範例或修正過期日期（只在訪客模式、只跑一次）
   const legacyMigrationDone = useRef(false);
-  useEffect(() => {
+  const migrateLegacyDemo = useEffectEvent(() => {
     if (legacyMigrationDone.current) return;
     if (mode !== 'guest' || sessionStatus === 'loading' || assetsLoading) return;
     legacyMigrationDone.current = true;
@@ -301,7 +310,10 @@ function AppContextBridge({ children }: { children: ReactNode }) {
       if (plan.loans) setLoans(plan.loans);
       if (plan.staking) setStakingItems(plan.staking);
     }
-  }, [mode, sessionStatus, assetsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    migrateLegacyDemo();
+  }, [mode, sessionStatus, assetsLoading]);
 
   // Schema version migration（runs once on mount）
   useEffect(() => {

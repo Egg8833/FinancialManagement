@@ -47,7 +47,7 @@ describe('cashflowForYear', () => {
     income: [{ id: 'i', name: '薪水', amount: 100, category: 'General', isRecurring: true }],
     expense: [{ id: 'e', name: '房租', amount: 40, category: 'General', isRecurring: true, customCategory: '居住' }],
   };
-  it('今年只算到本月,含月紀錄覆寫、一次性項目與貸款', () => {
+  it('今年只算到本月,含月紀錄覆寫(無紀錄的月份沿用前月)、一次性項目與貸款', () => {
     const r = cashflowForYear({
       year: 2026, today: '2026-03-10', template,
       monthlyRecords: { '2026-02': { income: [{ ...template.income[0], amount: 200 }], expense: template.expense } },
@@ -59,9 +59,10 @@ describe('cashflowForYear', () => {
       stakingEarnIncome: 0, stakingBorrowCost: 0, totalLoanPayments: 10,
     });
     expect(r.months).toBe(3);
-    expect(r.income).toBe(100 + 50 + 200 + 100);
+    // 1 月用範本;2 月有紀錄;3 月沒有紀錄,沿用 2 月
+    expect(r.income).toBe(100 + 50 + 200 + 200);
     expect(r.expense).toBe((40 + 10) * 3 + 30);
-    expect(r.savingsRate).toBeCloseTo(((450 - 180) / 450) * 100);
+    expect(r.savingsRate).toBeCloseTo(((550 - 180) / 550) * 100);
     expect(r.topExpenseCategories[0]).toEqual({ name: '居住', amount: 120 });
   });
 

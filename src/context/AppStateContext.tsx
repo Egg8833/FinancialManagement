@@ -13,6 +13,8 @@ interface AppStateContextType {
   ready: boolean;
   /** 讀取目前值(非響應式);元件要隨值更新請用 useAppStateValue(key) */
   getValue: (key: string) => unknown;
+  /** 讀取整份鍵值表(非響應式;訪客模式為空物件) */
+  getMap: () => Record<string, unknown>;
   /** 訂閱 store 變動(供 useSyncExternalStore 使用) */
   subscribe: (listener: () => void) => () => void;
   /** 樂觀更新 + 背景持久化;永不 reject(失敗時已處理還原與提示),回傳是否成功 */
@@ -58,7 +60,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           onError: () => toast('儲存失敗，變更已還原', 'error'),
         })
       : null
-  ), [mode]); // eslint-disable-line react-hooks/exhaustive-deps -- toast 為穩定參考
+  ), [mode, toast]); // toast 為穩定參考,不會造成重建
 
   useEffect(() => {
     if (!store) return;
@@ -77,6 +79,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const ready = status === 'ready';
   const subscribe = store ? store.subscribe : noopSubscribe;
   const getValue = useCallback((key: string) => store?.getSnapshot().map[key], [store]);
+  const getMap = useCallback(() => store?.getSnapshot().map ?? GUEST_SNAPSHOT.map, [store]);
   const setValue = useCallback(
     (key: string, value: unknown) => (store ? store.setValue(key, value) : Promise.resolve(false)),
     [store],
@@ -88,8 +91,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ ready, getValue, subscribe, setValue, updateValue }),
-    [ready, getValue, subscribe, setValue, updateValue],
+    () => ({ ready, getValue, getMap, subscribe, setValue, updateValue }),
+    [ready, getValue, getMap, subscribe, setValue, updateValue],
   );
 
   return (

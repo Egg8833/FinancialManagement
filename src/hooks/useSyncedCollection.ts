@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { EntityRepository } from '../repositories/types';
 
 export async function applyOptimistic<T>(args: {
@@ -68,6 +68,9 @@ export function useSyncedCollection<T extends { id: string }>(
   const repoRef = useRef(repo);
   repoRef.current = repo;
 
+  // 載入失敗回呼:用最新的 onLoadError,但不因呼叫端每次傳新函式而重新載入
+  const reportLoadError = useEffectEvent((e: unknown) => onLoadError?.(e));
+
   const reload = useCallback(() => {
     if (repo.getAllSync) {
       setState({ source: repo, items: repo.getAllSync(), status: 'ready' });
@@ -90,10 +93,9 @@ export function useSyncedCollection<T extends { id: string }>(
       .catch(e => {
         if (!alive) return;
         setState({ source: repo, items: [], status: 'error' });
-        onLoadError?.(e);
+        reportLoadError(e);
       });
     return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo]);
 
   const apply = useCallback((next: T[], persist: (repo: EntityRepository<T>) => Promise<void>) => {

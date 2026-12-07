@@ -2,6 +2,7 @@
 
 import { createContext, useContext, ReactNode, useMemo, useEffect, useCallback } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
+import { useMonthlyRecords } from '../hooks/useMonthlyRecords';
 import { monthKey } from '../lib/utils';
 import { buildDemoDataset } from '../lib/demoData';
 import type { MonthRecord, CashflowTemplate, AnnualEntry, CashFlowItem } from '../types';
@@ -38,9 +39,8 @@ export function useCashFlowContext() {
 }
 
 export function CashFlowProvider({ children }: { children: ReactNode }) {
-  const [monthlyRecords, setMonthlyRecords] = useSyncedState<Record<string, MonthRecord>>(
-    'monthlyRecords', {}, 'app-monthly-records-v1'
-  );
+  // 雲端模式依年份拆鍵儲存,見 useMonthlyRecords
+  const [monthlyRecords, setMonthlyRecords] = useMonthlyRecords();
   const [cashflowTemplate, setCashflowTemplate] = useSyncedState<CashflowTemplate>(
     'cashflowTemplate', DEFAULT_TEMPLATE,
     'app-cashflow-template-v1', EMPTY_TEMPLATE,
@@ -69,7 +69,7 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
       } catch { /* fallback to default */ }
     }
     localStorage.setItem('app-cashflow-migrated-v1', '1');
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [setCashflowTemplate]); // 只會執行一次:完成後以 localStorage 旗標略過
 
   const clearCashFlowData = useCallback(() => {
     setMonthlyRecords({});

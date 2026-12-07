@@ -3,7 +3,7 @@ import type {
   MonthRecord, SoldStockItem, StockItem, StockQuote,
 } from '../types';
 import { isUSDPosition, toTWDRate } from './stockCalc';
-import { ONE_TIME_INCOME_CATEGORIES } from './cashflowCalc';
+import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord } from './cashflowCalc';
 
 // ─── 淨資產 ──────────────────────────────────────────────────────────────────
 
@@ -105,7 +105,7 @@ export function cashflowForYear(params: {
 
   for (let m = 1; m <= lastMonth; m++) {
     const key = `${year}-${String(m).padStart(2, '0')}`;
-    const rec = monthlyRecords[key] ?? template;
+    const rec = resolveMonthRecord(monthlyRecords, key, template);
     let income = rec.income.reduce((s, i) => s + i.amount, 0) + Math.round(params.stakingEarnIncome);
     let expense = rec.expense.reduce((s, i) => s + i.amount, 0)
       + Math.round(params.stakingBorrowCost) + params.totalLoanPayments;
