@@ -128,7 +128,7 @@ export function PortfolioRebalance() {
                   <button onClick={saveEditing} className="flex items-center gap-1 px-2 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700">
                     <Check className="w-3 h-3" /> 儲存
                   </button>
-                  <button onClick={() => setIsEditing(false)} className="p-1 text-gray-400 hover:text-gray-600">
+                  <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="p-1 text-gray-400 hover:text-gray-600">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>

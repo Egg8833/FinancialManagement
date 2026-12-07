@@ -38,7 +38,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
     <div className="p-5 bg-gray-50 border-b border-gray-100">
       <div className="flex justify-between mb-3">
         <span className="text-sm font-bold text-gray-700">編輯</span>
-        <button onClick={onDelete} className="p-1 text-rose-500 hover:bg-rose-50 rounded"><Trash2 className="w-4 h-4" /></button>
+        <button aria-label="刪除" title="刪除" onClick={onDelete} className="p-1 text-rose-500 hover:bg-rose-50 rounded"><Trash2 className="w-4 h-4" /></button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <div className="col-span-2 lg:col-span-1"><label className="block text-xs text-gray-500 mb-1">名稱</label><input type="text" value={eName} onChange={e => setEName(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>

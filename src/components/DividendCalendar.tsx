@@ -109,11 +109,11 @@ export function DividendCalendar() {
           <h3 className="font-bold text-gray-900">股利日曆</h3>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => { setViewYear(v => v - 1); setSelectedMonth(null); }} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+          <button aria-label="上一年" title="上一年" onClick={() => { setViewYear(v => v - 1); setSelectedMonth(null); }} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
             <ChevronLeft className="w-4 h-4 text-gray-500" />
           </button>
           <span className="text-sm font-bold text-gray-700 w-16 text-center">{viewYear} 年</span>
-          <button
+          <button aria-label="下一年" title="下一年"
             onClick={() => { setViewYear(v => v + 1); setSelectedMonth(null); }}
             className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
           >

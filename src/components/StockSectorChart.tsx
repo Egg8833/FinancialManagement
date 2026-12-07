@@ -162,8 +162,8 @@ export function StockSectorChart() {
                   >
                     {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
-                  <button onClick={() => handleSaveSector(item.symbol)} className="text-indigo-600 hover:text-indigo-800"><Check className="w-3.5 h-3.5" /></button>
-                  <button onClick={() => setEditingSymbol(null)} className="text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>
+                  <button aria-label="儲存產業" title="儲存產業" onClick={() => handleSaveSector(item.symbol)} className="text-indigo-600 hover:text-indigo-800"><Check className="w-3.5 h-3.5" /></button>
+                  <button aria-label="取消" title="取消" onClick={() => setEditingSymbol(null)} className="text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
@@ -174,7 +174,7 @@ export function StockSectorChart() {
                   ) : (
                     <span className="text-xs text-gray-300 italic">未設定</span>
                   )}
-                  <button
+                  <button aria-label="編輯產業" title="編輯產業"
                     onClick={() => { setEditingSymbol(item.symbol); setEditSector(item.sector ?? '其他'); }}
                     className="text-gray-300 hover:text-indigo-500"
                   >

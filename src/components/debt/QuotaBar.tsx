@@ -39,10 +39,10 @@ export function QuotaBar({ limit, setLimit, totalBorrow }: {
               placeholder="萬"
             />
             <span className="text-xs text-indigo-400">萬</span>
-            <button onClick={() => { setLimit((Number(input) || 0) * 10000); setIsEditing(false); }} className="text-indigo-600">
+            <button aria-label="儲存額度" title="儲存額度" onClick={() => { setLimit((Number(input) || 0) * 10000); setIsEditing(false); }} className="text-indigo-600">
               <Check className="w-4 h-4" />
             </button>
-            <button onClick={() => setIsEditing(false)} className="text-gray-400">
+            <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="text-gray-400">
               <X className="w-4 h-4" />
             </button>
           </>

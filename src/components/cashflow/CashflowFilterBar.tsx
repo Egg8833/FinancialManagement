@@ -34,7 +34,7 @@ export function CashflowFilterBar({ filterType, onFilterType, filterKeyword, onF
           className="flex-1 text-sm outline-none text-gray-700 placeholder-gray-400 bg-transparent"
         />
         {filterKeyword && (
-          <button onClick={() => onFilterKeyword('')} className="text-gray-400 hover:text-gray-600">
+          <button aria-label="清除搜尋" title="清除搜尋" onClick={() => onFilterKeyword('')} className="text-gray-400 hover:text-gray-600">
             <X className="w-3.5 h-3.5" />
           </button>
         )}

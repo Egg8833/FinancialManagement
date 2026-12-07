@@ -256,7 +256,7 @@ export default function StocksPage() {
             {lastUpdated && (
               <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded flex items-center gap-1">
                 最後更新: {lastUpdated}
-                <button
+                <button aria-label="重新整理報價" title="重新整理報價"
                   onClick={handleRefresh}
                   className={`hover:text-indigo-600 transition-all ${isRefreshing ? 'animate-spin text-indigo-600' : ''}`}
                   disabled={isRefreshing}

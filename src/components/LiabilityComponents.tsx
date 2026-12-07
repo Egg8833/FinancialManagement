@@ -70,8 +70,8 @@ export function EditableLiabilityRow({ item, showValues, onUpdate, onDelete }: E
       
       {!item.id.startsWith('auto-') && (
         <div className="absolute right-2 -top-3 opacity-0 group-hover:opacity-100 flex gap-1 transition-opacity bg-white shadow-sm border border-gray-100 rounded-lg p-1">
-          <button onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
-          <button onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+          <button aria-label="編輯負債" title="編輯負債" onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
+          <button aria-label="刪除負債" title="刪除負債" onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       )}
     </div>

@@ -40,7 +40,7 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
             <p className="text-xs text-gray-400">{year} 年 {month} 月</p>
             <h3 className="font-bold text-gray-900">{label}</h3>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg">
+          <button aria-label="關閉" title="關閉" onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg">
             <X className="w-4 h-4 text-gray-400" />
           </button>
         </div>
@@ -83,7 +83,7 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
             className="w-24 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400 text-right"
             onKeyDown={e => { if (e.key === 'Enter') submit(); }}
           />
-          <button
+          <button aria-label="新增" title="新增"
             onClick={submit}
             className="p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
           >

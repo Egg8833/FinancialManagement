@@ -58,7 +58,7 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <div className="flex justify-between items-center mb-3">
         <span className="font-bold text-gray-800">{loan.name}（{loan.bank}）</span>
-        <button onClick={onDelete} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+        <button aria-label="刪除貸款" title="刪除貸款" onClick={onDelete} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div><label className="block text-xs text-gray-500 mb-1">初始貸款金額</label><input type="number" value={eip} onChange={e => setEip(e.target.value)} className="w-full border rounded-lg p-2 text-sm" placeholder="選填" /></div>
@@ -114,8 +114,8 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
               confirming ? (
                 <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 text-sm">
                   <span className="text-rose-700 font-medium">負債 −{showValues ? loan.monthlyPayment.toLocaleString('en-US') : '****'}</span>
-                  <button onClick={() => { onRecord(); setConfirming(false); }} className="text-rose-600 hover:text-rose-800"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => setConfirming(false)} className="text-gray-400"><X className="w-4 h-4" /></button>
+                  <button aria-label="確認記錄還款" title="確認記錄還款" onClick={() => { onRecord(); setConfirming(false); }} className="text-rose-600 hover:text-rose-800"><Check className="w-4 h-4" /></button>
+                  <button aria-label="取消" title="取消" onClick={() => setConfirming(false)} className="text-gray-400"><X className="w-4 h-4" /></button>
                 </div>
               ) : (
                 <button onClick={() => setConfirming(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors">
@@ -126,8 +126,8 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
             <button onClick={() => setIsClosing(v => !v)} title="提前清償或已繳完,移到已還清" className="px-2.5 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">
               <HandCoins className="w-3.5 h-3.5" /> 已還清
             </button>
-            <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg"><Pencil className="w-4 h-4" /></button>
-            <button onClick={() => setIsExpanded(v => !v)} className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+            <button aria-label="編輯貸款" title="編輯貸款" onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg"><Pencil className="w-4 h-4" /></button>
+            <button aria-label="展開或收合明細" title="展開或收合明細" onClick={() => setIsExpanded(v => !v)} className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
               <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
             </button>
           </div>
