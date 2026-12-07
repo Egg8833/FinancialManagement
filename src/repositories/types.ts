@@ -10,4 +10,6 @@ export interface EntityRepository<T extends { id: string }> {
   replaceAll(entities: T[]): Promise<void>;
   /** 同步快照,僅 local 實作提供;用於避免訪客模式初載出現 loading 閃爍。 */
   getAllSync?(): T[];
+  /** local 實作的 localStorage 鍵;其他分頁改動此鍵時(storage 事件)重新載入 */
+  storageKey?: string;
 }
