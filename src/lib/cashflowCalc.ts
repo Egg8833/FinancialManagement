@@ -27,27 +27,6 @@ export function resolveMonthRecord(
   return { income: template.income, expense: template.expense };
 }
 
-export function computeMonthlyIncome(
-  monthRecord: MonthRecord | undefined,
-  cashflowTemplate: CashflowTemplate,
-  stakingEarnIncome: number,
-): number {
-  const items = monthRecord?.income ?? cashflowTemplate.income;
-  return items.reduce((sum, item) => sum + item.amount, 0) + Math.round(stakingEarnIncome);
-}
-
-export function computeMonthlyExpense(
-  monthRecord: MonthRecord | undefined,
-  cashflowTemplate: CashflowTemplate,
-  stakingBorrowInterest: number,
-  totalLoanMonthlyPayments: number,
-): number {
-  const items = monthRecord?.expense ?? cashflowTemplate.expense;
-  return items.reduce((sum, item) => sum + item.amount, 0)
-    + Math.round(stakingBorrowInterest)
-    + totalLoanMonthlyPayments;
-}
-
 /** 一次性項目中屬於「收入」的類別,其餘為支出 */
 export const ONE_TIME_INCOME_CATEGORIES: ReadonlySet<AnnualEntryCategory> = new Set<AnnualEntryCategory>(['other_income', 'bonus', 'dividend']);
 
@@ -63,4 +42,67 @@ export function oneTimeTotals(entries: AnnualEntry[], monthKey: string): { incom
     else expense += e.amount;
   }
   return { income, expense };
+}
+
+/** 算某個月收支需要的資料(收支頁、首頁、健康分數、年度回顧、伺服器報表共用) */
+export interface CashflowSources {
+  monthlyRecords: Record<string, MonthRecord>;
+  template: CashflowTemplate;
+  /** 一次性收支(含股票頁自動算出的股利收入) */
+  entries: AnnualEntry[];
+  /** 每月存款利息(資產年利率) */
+  interestIncome: number;
+  /** 每月質押借款利息 */
+  borrowInterest: number;
+  /** 每月貸款月付合計 */
+  loanPayments: number;
+  /** 某月(YYYY-MM)要繳的保費;省略視為 0 */
+  premiumsForMonth?: (monthKey: string) => number;
+}
+
+export interface MonthCashflow {
+  /** 該月採用的固定收支項目(沒有紀錄時沿用前月或範本) */
+  record: MonthRecord;
+  /** 每月固定收入、支出(使用者登錄的項目) */
+  fixedIncome: number;
+  fixedExpense: number;
+  /** 本月一次性收入(含股利)、支出 */
+  oneTimeIncome: number;
+  oneTimeExpense: number;
+  /** 自動帶入:存款利息(收入)、貸款月付、質押利息、保費(支出) */
+  interestIncome: number;
+  loanPayments: number;
+  borrowInterest: number;
+  premiums: number;
+  /** 自動帶入的支出合計 */
+  autoExpense: number;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+const sumAmount = (items: { amount: number }[]) => items.reduce((s, i) => s + i.amount, 0);
+
+/**
+ * 某個月(YYYY-MM)的完整收支。全站只用這一個函式計算,各頁數字才會一致。
+ * record 可覆寫(收支頁顯示中的月份),省略時依 resolveMonthRecord 決定。
+ */
+export function computeMonthCashflow(src: CashflowSources, monthKey: string, record?: MonthRecord): MonthCashflow {
+  const rec = record ?? resolveMonthRecord(src.monthlyRecords, monthKey, src.template);
+  const oneTime = oneTimeTotals(src.entries, monthKey);
+  const interestIncome = Math.round(src.interestIncome);
+  const borrowInterest = Math.round(src.borrowInterest);
+  const loanPayments = src.loanPayments;
+  const premiums = src.premiumsForMonth?.(monthKey) ?? 0;
+  const fixedIncome = sumAmount(rec.income);
+  const fixedExpense = sumAmount(rec.expense);
+  const autoExpense = loanPayments + borrowInterest + premiums;
+  const income = fixedIncome + oneTime.income + interestIncome;
+  const expense = fixedExpense + oneTime.expense + autoExpense;
+  return {
+    record: rec, fixedIncome, fixedExpense,
+    oneTimeIncome: oneTime.income, oneTimeExpense: oneTime.expense,
+    interestIncome, loanPayments, borrowInterest, premiums, autoExpense,
+    income, expense, net: income - expense,
+  };
 }

@@ -49,14 +49,17 @@ describe('cashflowForYear', () => {
   };
   it('今年只算到本月,含月紀錄覆寫(無紀錄的月份沿用前月)、一次性項目與貸款', () => {
     const r = cashflowForYear({
-      year: 2026, today: '2026-03-10', template,
-      monthlyRecords: { '2026-02': { income: [{ ...template.income[0], amount: 200 }], expense: template.expense } },
-      annualEntries: [
-        { id: 'a', year: 2026, month: 1, name: '年終', amount: 50, category: 'bonus' },
-        { id: 'b', year: 2026, month: 3, name: '旅遊', amount: 30, category: 'travel' },
-        { id: 'c', year: 2025, month: 3, name: '舊的', amount: 999, category: 'travel' },
-      ],
-      stakingEarnIncome: 0, stakingBorrowCost: 0, totalLoanPayments: 10,
+      year: 2026, today: '2026-03-10',
+      sources: {
+        template,
+        monthlyRecords: { '2026-02': { income: [{ ...template.income[0], amount: 200 }], expense: template.expense } },
+        entries: [
+          { id: 'a', year: 2026, month: 1, name: '年終', amount: 50, category: 'bonus' },
+          { id: 'b', year: 2026, month: 3, name: '旅遊', amount: 30, category: 'travel' },
+          { id: 'c', year: 2025, month: 3, name: '舊的', amount: 999, category: 'travel' },
+        ],
+        interestIncome: 0, borrowInterest: 0, loanPayments: 10,
+      },
     });
     expect(r.months).toBe(3);
     // 1 月用範本;2 月有紀錄;3 月沒有紀錄,沿用 2 月
@@ -68,8 +71,8 @@ describe('cashflowForYear', () => {
 
   it('未來年度沒有月份', () => {
     const r = cashflowForYear({
-      year: 2027, today: '2026-03-10', template, monthlyRecords: {}, annualEntries: [],
-      stakingEarnIncome: 0, stakingBorrowCost: 0, totalLoanPayments: 0,
+      year: 2027, today: '2026-03-10',
+      sources: { template, monthlyRecords: {}, entries: [], interestIncome: 0, borrowInterest: 0, loanPayments: 0 },
     });
     expect(r.months).toBe(0);
     expect(r.savingsRate).toBeNull();

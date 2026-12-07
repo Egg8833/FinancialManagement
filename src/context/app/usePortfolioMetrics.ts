@@ -11,18 +11,17 @@ import { buildSnapshot } from '../../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../../lib/snapshotDetail';
 import { getMarket, normalizeCollateralShares } from '../../lib/stockUtils';
 import { toTWDRate } from '../../lib/stockCalc';
-import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals, resolveMonthRecord } from '../../lib/cashflowCalc';
-import { withDividendIncome } from '../../lib/dividendIncome';
+import { computeMonthCashflow } from '../../lib/cashflowCalc';
 import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
-import { useInterestIncome } from '../../hooks/useInterestIncome';
+import { useCashflowSources } from '../../hooks/useCashflowSources';
 
 /** 跨網域的衍生數值:淨值、本月收支、擔保品市值、與上月差額,以及「記錄今天快照」 */
 export function usePortfolioMetrics() {
   const { usdToTwd } = useSettingsContext();
   const { loans, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
-  const stakingEarnIncome = useInterestIncome();
-  const { monthlyRecords, currentMonthKey, cashflowTemplate, annualEntries } = useCashFlowContext();
-  const { stockItems, dividendRecords, stockQuotes } = useStockContext();
+  const { currentMonthKey } = useCashFlowContext();
+  const { stockItems, stockQuotes } = useStockContext();
+  const cashflowSources = useCashflowSources();
   const {
     assets, snapshots, assetsLoading: assetsDomainLoading,
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, saveSnapshot,
@@ -44,26 +43,11 @@ export function usePortfolioMetrics() {
     return sum + quote.price * collateral * toTWDRate(item.symbol, quote, usdToTwd);
   }, 0), [stockItems, stockQuotes, usdToTwd]);
 
-  // 當月一次性收支(含股票頁自動算出的股利收入),與收支頁的本月數字一致
-  const oneTime = useMemo(
-    () => oneTimeTotals(withDividendIncome(annualEntries, dividendRecords, usdToTwd), currentMonthKey),
-    [annualEntries, dividendRecords, usdToTwd, currentMonthKey],
-  );
-
-  // 本月尚無紀錄時沿用最近一個月(與收支頁顯示一致)
-  const currentRecord = useMemo(
-    () => resolveMonthRecord(monthlyRecords, currentMonthKey, cashflowTemplate),
-    [monthlyRecords, currentMonthKey, cashflowTemplate],
-  );
-
-  const totalMonthlyIncome = useMemo(
-    () => computeMonthlyIncome(currentRecord, cashflowTemplate, stakingEarnIncome) + oneTime.income,
-    [currentRecord, cashflowTemplate, stakingEarnIncome, oneTime],
-  );
-  const totalMonthlyExpense = useMemo(
-    () => computeMonthlyExpense(currentRecord, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments) + oneTime.expense,
-    [currentRecord, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments, oneTime],
-  );
+  // 本月收支:與收支頁同一個函式(本月尚無紀錄時沿用最近一個月)
+  const monthCf = useMemo(() => computeMonthCashflow(cashflowSources, currentMonthKey), [cashflowSources, currentMonthKey]);
+  const currentRecord = monthCf.record;
+  const totalMonthlyIncome = monthCf.income;
+  const totalMonthlyExpense = monthCf.expense;
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
   // 健康分數用:還本金算回儲蓄、每月債務支出算還款負擔
   const monthlyPrincipalRepaid = useMemo(() => monthlyPrincipalRepayment(loans), [loans]);

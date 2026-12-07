@@ -11,7 +11,7 @@ import {
 import { useAssetContext } from '../../context/AssetContext';
 import { usePortfolioSummary, useGoals } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
-import { useInterestIncome } from '../../hooks/useInterestIncome';
+import { useCashflowSources } from '../../hooks/useCashflowSources';
 import { useLoanContext } from '../../context/LoanContext';
 import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useSettingsContext } from '../../context/SettingsContext';
@@ -26,7 +26,6 @@ import {
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { downloadShareImage, type ShareImageInput } from '../../components/review/shareImage';
 import { StatCard, Section } from '../../components/review/ReviewParts';
-import { useIncomeEntries } from '../../hooks/useIncomeEntries';
 import { annualDebtCost } from '../../lib/annualDebtCost';
 
 const ReviewNetWorthChart = dynamic(
@@ -56,10 +55,8 @@ export default function AnnualReviewPage() {
   const { netWorth, assetsLoading } = usePortfolioSummary();
   const { goals } = useGoals();
   const { stockItems, stockQuotes, dividendRecords, soldStocks } = useStockContext();
-  const { stakingBorrowInterest, totalLoanMonthlyPayments, allStakingItems, allLoans } = useLoanContext();
-  const stakingEarnIncome = useInterestIncome();
-  const { monthlyRecords, cashflowTemplate, annualEntries } = useCashFlowContext();
-  const incomeEntries = useIncomeEntries();
+  const { allStakingItems, allLoans } = useLoanContext();
+  const { annualEntries } = useCashFlowContext();
   const { toast } = useToast();
 
   const today = localDateStr();
@@ -83,10 +80,8 @@ export default function AnnualReviewPage() {
     () => netWorthForYear(snapshots, year, { currentNetWorth: netWorth, today }),
     [snapshots, year, netWorth, today],
   );
-  const cf = useMemo(() => cashflowForYear({
-    year, today, monthlyRecords, template: cashflowTemplate, annualEntries: incomeEntries,
-    stakingEarnIncome, stakingBorrowCost: stakingBorrowInterest, totalLoanPayments: totalLoanMonthlyPayments,
-  }), [year, today, monthlyRecords, cashflowTemplate, incomeEntries, stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments]);
+  const cashflowSources = useCashflowSources();
+  const cf = useMemo(() => cashflowForYear({ year, today, sources: cashflowSources }), [year, today, cashflowSources]);
   const div = useMemo(() => dividendsForYear(dividendRecords, year, usdToTwd), [dividendRecords, year, usdToTwd]);
   const realized = useMemo(() => realizedForYear(soldStocks, year, usdToTwd), [soldStocks, year, usdToTwd]);
   // 借款利息:今年用「截至今天」,與已除息的股利同一基準;往年用全年

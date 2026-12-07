@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useCashFlowContext } from '../../context/CashFlowContext';
-import { useInterestIncome } from '../../hooks/useInterestIncome';
-import { useLoanContext } from '../../context/LoanContext';
+import { useCashflowSources } from '../../hooks/useCashflowSources';
+import { useBillsContext } from '../../context/BillsContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { CashFlowItem, AnnualEntryCategory, MonthRecord } from '../../types';
 import { formatCurrency as _fmt, monthKey } from '../../lib/utils';
@@ -14,11 +14,9 @@ import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { CashflowPageHeader } from '../../components/cashflow/CashflowPageHeader';
 import { CashflowFilterBar } from '../../components/cashflow/CashflowFilterBar';
-import { CashflowKPICards } from '../../components/cashflow/CashflowKPICards';
 import { FixedItemsSection } from '../../components/cashflow/FixedItemsSection';
 import { OneTimeEntriesSection } from '../../components/cashflow/OneTimeEntriesSection';
-import { useIncomeEntries } from '../../hooks/useIncomeEntries';
-import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord } from '../../lib/cashflowCalc';
+import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord, computeMonthCashflow } from '../../lib/cashflowCalc';
 import { useAppStateContext } from '../../context/AppStateContext';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
@@ -47,12 +45,8 @@ function withMonthIds(rec: MonthRecord, key: string): MonthRecord {
 
 export default function CashFlowPage() {
   const { showValues } = useSettingsContext();
-  // 質押利息、貸款月付直接用 LoanContext 的值,與首頁、Email 報表同一套計算
-  const {
-    stakingBorrowInterest: stakingBorrowCost, totalLoanMonthlyPayments: totalLoanPayments,
-  } = useLoanContext();
-  // 利息收入:資產項目年利率 + 舊版生息資產
-  const stakingEarnIncome = useInterestIncome();
+  // 收支計算來源(固定、一次性與股利、存款利息、貸款、質押利息、保費),與首頁、Email 報表同一個函式
+  const cashflowSources = useCashflowSources();
   const {
     monthlyRecords, setMonthlyRecords, cashflowTemplate, annualEntries, setAnnualEntries,
     customCategories, setCustomCategories, currentMonthKey,
@@ -111,9 +105,13 @@ export default function CashFlowPage() {
   // 本月與過去月份沒有紀錄時,自動以沿用的項目建立紀錄;未來月份只顯示預估,不寫入
   const shouldSeed = stateReady && !storedRecord && !isFutureMonth
     && (viewRecord.income.length > 0 || viewRecord.expense.length > 0);
+  // 同一個月份只提示一次(effect 在寫入完成前可能再跑一次)
+  const seededKeyRef = useRef('');
   useEffect(() => {
     if (!shouldSeed) return;
     setMonthlyRecords(prev => (prev[viewKey] ? prev : { ...prev, [viewKey]: viewRecord }));
+    if (seededKeyRef.current === viewKey) return;
+    seededKeyRef.current = viewKey;
     toast('已沿用上月收支項目建立本月紀錄，可直接編輯實際金額');
   }, [shouldSeed, viewKey, viewRecord, setMonthlyRecords, toast]);
 
@@ -126,7 +124,7 @@ export default function CashFlowPage() {
   );
 
   // 一次性收支 + 股票頁自動算出的股利收入
-  const incomeEntries = useIncomeEntries();
+  const incomeEntries = cashflowSources.entries;
   // This month's one-time entries
   const monthEntries = useMemo(() =>
     incomeEntries.filter(e => e.year === selectedYear && e.month === selectedMonth),
@@ -137,12 +135,19 @@ export default function CashFlowPage() {
   const monthOneTimeIncomeTotal  = useMemo(() => monthOneTimeIncome.reduce((s, e) => s + e.amount, 0),  [monthOneTimeIncome]);
   const monthOneTimeExpenseTotal = useMemo(() => monthOneTimeExpense.reduce((s, e) => s + e.amount, 0), [monthOneTimeExpense]);
 
-  // KPI for selected month
-  const viewBaseIncome  = incomeItems.reduce((s, i) => s + i.amount, 0) + Math.round(stakingEarnIncome);
-  const viewBaseExpense = expenseItems.reduce((s, i) => s + i.amount, 0) + Math.round(stakingBorrowCost) + totalLoanPayments;
-  const monthTotalIncome  = viewBaseIncome  + monthOneTimeIncomeTotal;
-  const monthTotalExpense = viewBaseExpense + monthOneTimeExpenseTotal;
-  const monthNet          = monthTotalIncome - monthTotalExpense;
+  // 顯示中月份的收支(固定 + 一次性 + 自動帶入)
+  const viewCf = useMemo(
+    () => computeMonthCashflow(cashflowSources, viewKey, viewRecord),
+    [cashflowSources, viewKey, viewRecord],
+  );
+  // 保單頁的保費已自動列入:固定支出裡名稱或類別含「保險/保費」的項目可能重複
+  const { insurancePolicies } = useBillsContext();
+  const duplicatePremiumItems = useMemo(
+    () => insurancePolicies.length === 0 ? [] : expenseItems.filter(i => /保險|保費/.test(`${i.name}${i.customCategory ?? ''}`)),
+    [insurancePolicies.length, expenseItems],
+  );
+  // 固定支出區塊的合計:使用者登錄的固定支出 + 自動帶入(貸款、質押利息、保費)
+  const viewBaseExpense = viewCf.fixedExpense + viewCf.autoExpense;
 
   // Fixed item handlers
   const handleAddFixedIncome = (name: string, amount: number, customCategory?: string) => {
@@ -173,6 +178,20 @@ export default function CashFlowPage() {
     else setViewExpense(fn);
   };
 
+  // 一次移除所有重複的保險項目(逐筆呼叫 handleDeleteFixedItem 會以同一份舊資料計算,只刪得掉最後一筆)
+  const handleRemoveDuplicatePremiums = () => {
+    const ids = new Set(duplicatePremiumItems.map(i => i.id));
+    const before = viewRecord.expense;
+    const key = viewKey;
+    setViewExpense(prev => prev.filter(i => !ids.has(i.id)));
+    undoToast(`已移除 ${ids.size} 筆保險支出`, () => {
+      setMonthlyRecords(prev => {
+        const rec = resolveMonthRecord(prev, key, cashflowTemplate);
+        return { ...prev, [key]: { ...rec, expense: before } };
+      });
+    });
+  };
+
   // One-time entry handlers
   const handleAddOneTimeEntry = (category: AnnualEntryCategory, name: string, amount: number) => {
     if (!name.trim() || !amount) {
@@ -194,31 +213,18 @@ export default function CashFlowPage() {
   const monthTrend = useMemo(() => {
     const base = new Date(selectedYear, selectedMonth - 1, 1);
     return Array.from({ length: 12 }, (_, i) => {
-      const d   = new Date(base.getFullYear(), base.getMonth() - 11 + i, 1);
-      const y   = d.getFullYear();
-      const m   = d.getMonth() + 1;
-      const key = monthKey(d);
-      const rec = resolveMonthRecord(monthlyRecords, key, cashflowTemplate);
-      let inc = rec.income.reduce( (s, it) => s + it.amount, 0) + Math.round(stakingEarnIncome);
-      let exp = rec.expense.reduce((s, it) => s + it.amount, 0) + Math.round(stakingBorrowCost) + totalLoanPayments;
-      for (const entry of incomeEntries) {
-        if (entry.year === y && entry.month === m) {
-          if (INCOME_ENTRY_KEYS.has(entry.category)) inc += entry.amount;
-          else exp += entry.amount;
-        }
-      }
-      return { label: `${m}月`, income: Math.round(inc), expense: Math.round(exp), net: Math.round(inc - exp) };
+      const d = new Date(base.getFullYear(), base.getMonth() - 11 + i, 1);
+      const cf = computeMonthCashflow(cashflowSources, monthKey(d));
+      return { label: `${d.getMonth() + 1}月`, income: Math.round(cf.income), expense: Math.round(cf.expense), net: Math.round(cf.net) };
     });
-  }, [monthlyRecords, cashflowTemplate, incomeEntries, selectedYear, selectedMonth,
-      stakingEarnIncome, stakingBorrowCost, totalLoanPayments]);
+  }, [cashflowSources, selectedYear, selectedMonth]);
 
   return (
     <>
       <CashflowPageHeader
         year={selectedYear} month={selectedMonth}
         onPrev={prevMonth} onNext={nextMonth}
-        totalIncome={monthTotalIncome} totalExpense={monthTotalExpense}
-        netAmount={monthNet} showValues={showValues}
+        cf={viewCf}
         activeTab={activeTab} onTabChange={setActiveTab}
       />
 
@@ -228,13 +234,21 @@ export default function CashFlowPage() {
             filterType={filterType} onFilterType={setFilterType}
             filterKeyword={filterKeyword} onFilterKeyword={setFilterKeyword}
           />
-          <CashflowKPICards
-            totalIncome={monthTotalIncome} totalExpense={monthTotalExpense}
-            netAmount={monthNet}
-            oneTimeIncomeTotal={monthOneTimeIncomeTotal}
-            oneTimeExpenseTotal={monthOneTimeExpenseTotal}
-            formatCurrency={formatCurrency}
-          />
+
+          {duplicatePremiumItems.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <span className="flex-1 min-w-[14rem]">
+                保單頁的保費已在繳費月份自動列入支出，固定支出裡的
+                「{duplicatePremiumItems.map(i => i.name).join('」「')}」可能重複計算。
+              </span>
+              <button
+                onClick={handleRemoveDuplicatePremiums}
+                className="shrink-0 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
+              >
+                從本月起移除
+              </button>
+            </div>
+          )}
 
           {isFutureMonth && !storedRecord && (
             <p className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-2 text-sm text-indigo-700">
@@ -249,7 +263,7 @@ export default function CashFlowPage() {
             isAddingExpense={isAddingExpense} setIsAddingExpense={setIsAddingExpense}
             debouncedKeyword={debouncedKeyword}
             customCategories={customCategories} showValues={showValues}
-            viewBaseExpense={viewBaseExpense} formatCurrency={formatCurrency}
+            viewBaseExpense={viewBaseExpense} monthKey={viewKey} formatCurrency={formatCurrency}
             onAddIncome={handleAddFixedIncome} onAddExpense={handleAddFixedExpense}
             onUpdate={handleUpdateFixedItem} onDelete={handleDeleteFixedItem}
           />

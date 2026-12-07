@@ -1,6 +1,6 @@
 // src/lib/cashflowCalc.test.ts
 import { describe, it, expect } from 'vitest';
-import { computeMonthlyIncome, computeMonthlyExpense } from './cashflowCalc';
+import { computeMonthCashflow } from './cashflowCalc';
 import { oneTimeTotals, resolveMonthRecord } from './cashflowCalc';
 import type { CashflowTemplate, MonthRecord } from '../types';
 
@@ -9,25 +9,38 @@ const template: CashflowTemplate = {
   expense: [{ id: 'e1', name: '房租', amount: 20000, category: 'Housing', isRecurring: true }],
 };
 
-describe('computeMonthlyIncome', () => {
-  it('無當月紀錄時用範本收入,並加上四捨五入後的 Earn 收益', () => {
-    expect(computeMonthlyIncome(undefined, template, 1234.6)).toBe(80000 + 1235);
+describe('computeMonthCashflow', () => {
+  const src = {
+    monthlyRecords: {},
+    template,
+    entries: [
+      { id: 'e1', year: 2026, month: 3, name: '年終', amount: 50000, category: 'bonus' as const },
+      { id: 'e2', year: 2026, month: 3, name: '旅遊', amount: 30000, category: 'travel' as const },
+    ],
+    interestIncome: 1234.6,
+    borrowInterest: 500.4,
+    loanPayments: 10242,
+    premiumsForMonth: (k: string) => (k === '2026-03' ? 24000 : 0),
+  };
+
+  it('固定 + 一次性 + 自動帶入(利息、貸款、質押利息、保費)', () => {
+    const r = computeMonthCashflow(src, '2026-03');
+    expect(r.fixedIncome).toBe(80000);
+    expect(r.fixedExpense).toBe(20000);
+    expect(r.oneTimeIncome).toBe(50000);
+    expect(r.oneTimeExpense).toBe(30000);
+    expect(r.interestIncome).toBe(1235);
+    expect(r.autoExpense).toBe(10242 + 500 + 24000);
+    expect(r.income).toBe(80000 + 50000 + 1235);
+    expect(r.expense).toBe(20000 + 30000 + 10242 + 500 + 24000);
+    expect(r.net).toBe(r.income - r.expense);
   });
 
-  it('有當月紀錄時優先用紀錄的收入清單', () => {
-    const record: MonthRecord = { income: [{ id: 'i2', name: '獎金', amount: 10000, category: 'Bonus', isRecurring: false }], expense: [] };
-    expect(computeMonthlyIncome(record, template, 0)).toBe(10000);
-  });
-});
-
-describe('computeMonthlyExpense', () => {
-  it('無當月紀錄時用範本支出,加上質押利息與貸款月付金', () => {
-    expect(computeMonthlyExpense(undefined, template, 500.4, 10242)).toBe(20000 + 500 + 10242);
-  });
-
-  it('有當月紀錄時優先用紀錄的支出清單', () => {
-    const record: MonthRecord = { income: [], expense: [{ id: 'e2', name: '醫療', amount: 3000, category: 'Medical', isRecurring: false }] };
-    expect(computeMonthlyExpense(record, template, 0, 0)).toBe(3000);
+  it('保費只出現在繳費月份;可覆寫當月項目', () => {
+    expect(computeMonthCashflow(src, '2026-04').premiums).toBe(0);
+    const r = computeMonthCashflow(src, '2026-04', { income: [], expense: [{ id: 'x', name: 'x', amount: 3000, category: 'General', isRecurring: true }] });
+    expect(r.fixedIncome).toBe(0);
+    expect(r.fixedExpense).toBe(3000);
   });
 });
 
