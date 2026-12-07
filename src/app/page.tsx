@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from 'react';
-import { Plus, X, Check, Sparkles, Camera, LayoutGrid, Wand2 } from 'lucide-react';
+import { Plus, X, Sparkles, Camera, LayoutGrid, Wand2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { HeroKPI } from '../components/HeroKPI';
 import { AssetCategoryCard, type AssetDraft } from '../components/AssetComponents';
@@ -24,11 +24,9 @@ import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 import { useAssetContext } from '../context/AssetContext';
 import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
-import { formatMoney, MASK } from '../lib/moneyFormat';
 import { CashflowSummaryBar } from '../components/dashboard/CashflowSummaryBar';
 import { TodaySummary } from '../components/dashboard/TodaySummary';
 import { SnapshotTable } from '../components/dashboard/SnapshotTable';
-import Link from 'next/link';
 import { GettingStartedGuide } from '../components/dashboard/GettingStartedGuide';
 import { SectionHint } from '../components/dashboard/SectionHint';
 import { ClearDemoDialog, PersonaPicker } from '../components/onboarding/DemoDialogs';
@@ -38,13 +36,13 @@ import { removeById } from '../lib/undo';
 import {
   buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
 } from '../lib/demoData';
-import { isBorrow } from '../lib/stakingType';
+import { dashboardAlerts, liquidAssetsOf } from '../lib/dashboardAlerts';
+import { DashboardAlerts } from '../components/dashboard/DashboardAlerts';
+import { AddCategoryForm } from '../components/dashboard/AddCategoryForm';
 
 
 export default function DashboardPage() {
   const [isAddingCategory, setIsAddingCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryDesc, setNewCategoryDesc] = useState('');
   const { showValues } = useSettingsContext();
   // 淨資產目標存在財務目標裡(trackNetWorth),首頁卡片可直接設定
   const { goals, setGoals } = useGoals();
@@ -83,34 +81,15 @@ export default function DashboardPage() {
     void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: new Date().toISOString() }))]);
   };
 
-  const liquidAssets = useMemo(
-    () => assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0,
-    [assets],
-  );
+  const liquidAssets = useMemo(() => liquidAssetsOf(assets), [assets]);
   // 現金彈藥看平均月支出(繳保費的月份不會突然變短)
   const runwayMonths = avgMonthlyExpense > 0 ? liquidAssets / avgMonthlyExpense : null;
 
-  const alerts = useMemo(() => {
-    const result: Array<{ level: 'warn' | 'info'; message: string; href: string; cta: string }> = [];
-    if (assetsLoading) return result; // 雲端資料載入中，避免用空資料算出誤導性警示
-
-    if (monthlyNetCashFlow < 0) {
-      result.push({ level: 'warn', message: `本月預計現金流為負（${showValues ? formatMoney(monthlyNetCashFlow) : MASK}），支出超過收入`, href: '/cashflow', cta: '調整預算' });
-    }
-
-    if (runwayMonths !== null && runwayMonths < 3) {
-      result.push({ level: 'warn', message: `現金彈藥僅剩 ${runwayMonths.toFixed(1)} 個月，建議補充流動資金`, href: '/cashflow', cta: '查看現金流' });
-    }
-
-    const borrowItems = stakingItems.filter(isBorrow);
-    for (const item of borrowItems) {
-      if (item.apy > 10) {
-        result.push({ level: 'warn', message: `「${item.name}」借貸年利率 ${item.apy}%，注意資金成本`, href: '/debt', cta: '查看負債' });
-      }
-    }
-
-    return result;
-  }, [monthlyNetCashFlow, runwayMonths, stakingItems, showValues, assetsLoading]);
+  // 雲端資料載入中不顯示警示,避免用空資料算出誤導性結果
+  const alerts = useMemo(
+    () => (assetsLoading ? [] : dashboardAlerts({ monthlyNetCashFlow, runwayMonths, stakingItems, showValues })),
+    [monthlyNetCashFlow, runwayMonths, stakingItems, showValues, assetsLoading],
+  );
 
   const colorOptions = [
     { colorClass: 'bg-violet-400', bgClass: 'bg-violet-50' },
@@ -120,15 +99,9 @@ export default function DashboardPage() {
     { colorClass: 'bg-yellow-400', bgClass: 'bg-yellow-50' },
   ];
 
-  const handleAddCategory = () => {
-    if (!newCategoryName.trim()) return;
+  const handleAddCategory = (title: string, description: string) => {
     const color = colorOptions[assets.length % colorOptions.length];
-    addCategory({
-      title: newCategoryName.trim(),
-      description: newCategoryDesc.trim() || '自訂資產類別',
-      colorClass: color.colorClass, bgClass: color.bgClass,
-    });
-    setNewCategoryName(''); setNewCategoryDesc(''); setIsAddingCategory(false);
+    addCategory({ title, description, colorClass: color.colorClass, bgClass: color.bgClass });
   };
   const handleUpdateAsset = (categoryId: string, itemId: string, draft: AssetDraft) =>
     updateAssetItem(categoryId, itemId, draft);
@@ -229,29 +202,7 @@ export default function DashboardPage() {
         <GettingStartedGuide isDemoData={isDemoData} onClearDemo={() => setConfirmClearDemo(true)} />
       )}
 
-      {alerts.length > 0 && (
-        <div className="mb-6 space-y-2">
-          {alerts.map((alert, i) => (
-            <div
-              key={i}
-              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${
-                alert.level === 'warn'
-                  ? 'bg-amber-50 border border-amber-200 text-amber-800'
-                  : 'bg-indigo-50 border border-indigo-200 text-indigo-800'
-              }`}
-            >
-              <span className="shrink-0">{alert.level === 'warn' ? '⚠️' : '💡'}</span>
-              <span className="flex-1">{alert.message}</span>
-              <Link
-                href={alert.href}
-                className="ml-2 shrink-0 text-xs font-semibold underline underline-offset-2 opacity-80 hover:opacity-100 transition-opacity"
-              >
-                {alert.cta}
-              </Link>
-            </div>
-          ))}
-        </div>
-      )}
+      <DashboardAlerts alerts={alerts} />
 
       <TodaySummary />
 
@@ -305,43 +256,7 @@ export default function DashboardPage() {
           </div>
 
           {isAddingCategory && (
-            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-end">
-              <div className="flex-1">
-                <label className="block text-xs text-gray-500 mb-1">類別名稱 *</label>
-                <input
-                  type="text"
-                  value={newCategoryName}
-                  onChange={e => setNewCategoryName(e.target.value)}
-                  placeholder="例：保險、退休金"
-                  className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 bg-white"
-                  autoFocus
-                />
-              </div>
-              <div className="flex-1">
-                <label className="block text-xs text-gray-500 mb-1">說明（選填）</label>
-                <input
-                  type="text"
-                  value={newCategoryDesc}
-                  onChange={e => setNewCategoryDesc(e.target.value)}
-                  placeholder="簡短描述此類別"
-                  className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 bg-white"
-                />
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={handleAddCategory}
-                  className="flex items-center gap-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700"
-                >
-                  <Check className="w-4 h-4" /> 新增
-                </button>
-                <button aria-label="取消" title="取消"
-                  onClick={() => { setIsAddingCategory(false); setNewCategoryName(''); setNewCategoryDesc(''); }}
-                  className="flex items-center gap-1 px-3 py-2 bg-white text-gray-500 border border-gray-200 rounded-lg text-sm hover:bg-gray-50"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            <AddCategoryForm onAdd={handleAddCategory} onClose={() => setIsAddingCategory(false)} />
           )}
 
           {hasNoAssetItems && (
