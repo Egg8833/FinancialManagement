@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { yf } from '../../../server/yahoo';
-import { createTtlCache } from '../../../lib/ttlCache';
+import { createSharedCache } from '../../../server/sharedCache';
 import { isValidSymbol, DATE_RE } from '../../../lib/symbolValidation';
 import { guardMarketRequest } from '../../../server/marketGuard';
 import { toHistoryPoints } from '../../../lib/historyUtils';
 
 
 const CACHE_TTL_MS = 5 * 60_000;
-const historyCache = createTtlCache<unknown>({ maxEntries: 300, ttlMs: CACHE_TTL_MS });
+const historyCache = createSharedCache<unknown>({ namespace: 'history', maxEntries: 300, ttlMs: CACHE_TTL_MS });
 
 export async function GET(request: Request) {
   const limited = await guardMarketRequest(request);
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   }
 
   const cacheKey = `${symbol}:${period1}:${period2}`;
-  const cached = historyCache.get(cacheKey);
+  const cached = await historyCache.get(cacheKey);
   if (cached?.fresh) {
     return NextResponse.json(cached.value);
   }
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     // 用 chart() 而非 historical():後者遇到任一天收盤價為 null(例如當天尚未收盤)就整段丟錯
     const { quotes } = await yf.chart(symbol, { period1, period2, interval: '1d' });
     const data = toHistoryPoints(quotes);
-    historyCache.set(cacheKey, data);
+    await historyCache.set(cacheKey, data);
     return NextResponse.json(data);
   } catch (error: unknown) {
     console.error('Error fetching history:', error instanceof Error ? error.message : String(error));
