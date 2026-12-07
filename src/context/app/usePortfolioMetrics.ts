@@ -14,13 +14,14 @@ import { toTWDRate } from '../../lib/stockCalc';
 import { computeMonthCashflow, computeAverageMonthlyCashflow } from '../../lib/cashflowCalc';
 import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
 import { useCashflowSources } from '../../hooks/useCashflowSources';
+import { toMarketSnapshot } from '../../lib/marketIndex';
 
 /** 跨網域的衍生數值:淨值、本月收支、擔保品市值、與上月差額,以及「記錄今天快照」 */
 export function usePortfolioMetrics() {
   const { usdToTwd } = useSettingsContext();
   const { loans, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
   const { currentMonthKey } = useCashFlowContext();
-  const { stockItems, stockQuotes } = useStockContext();
+  const { stockItems, stockQuotes, marketQuotes } = useStockContext();
   const cashflowSources = useCashflowSources();
   const {
     assets, snapshots, assetsLoading: assetsDomainLoading,
@@ -69,7 +70,7 @@ export function usePortfolioMetrics() {
     return netWorth - lastMonthSnap.netWorth;
   }, [snapshots, netWorth]);
 
-  /** 記錄今天的快照(含細項,供「每日資產紀錄」明細彈窗比對漲跌);沒有任何資料時不記錄 */
+  /** 記錄今天的快照(含細項與當天大盤指數,供「每日資產紀錄」明細彈窗比對漲跌);沒有任何資料時不記錄 */
   const takeSnapshot = useCallback(() => {
     if (totalAssets === 0 && netWorth === 0) return;
     const detail = buildSnapshotDetail({
@@ -83,9 +84,10 @@ export function usePortfolioMetrics() {
       totalMonthlyIncome: avgMonthly.income, totalMonthlyExpense: avgMonthly.expense,
       monthlyNetCashFlow: avgMonthly.net, snapshots, detail,
       monthlyPrincipalRepaid, monthlyDebtPayment,
+      market: toMarketSnapshot(marketQuotes),
     }));
   }, [assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
-      stockItems, stockQuotes, usdToTwd, currentRecord,
+      stockItems, stockQuotes, marketQuotes, usdToTwd, currentRecord,
       totalMonthlyIncome, totalMonthlyExpense, snapshots, saveSnapshot,
       monthlyPrincipalRepaid, monthlyDebtPayment, avgMonthly]);
 

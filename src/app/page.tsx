@@ -418,6 +418,14 @@ export default function DashboardPage() {
       </div>
 
       <ErrorBoundary>
+        <AssetAllocationChart
+          combinedAssets={combinedAssets}
+          totalAssets={totalAssets}
+          showValues={showValues}
+        />
+      </ErrorBoundary>
+
+      <ErrorBoundary>
         <NetWorthChart
           snapshots={snapshots}
           showValues={showValues}
@@ -436,14 +444,6 @@ export default function DashboardPage() {
           loading={assetsLoading}
         />
       </div>
-
-      <ErrorBoundary>
-        <AssetAllocationChart
-          combinedAssets={combinedAssets}
-          totalAssets={totalAssets}
-          showValues={showValues}
-        />
-      </ErrorBoundary>
 
       <div id="section-goals" className="scroll-mt-24">
         <FinancialGoals />

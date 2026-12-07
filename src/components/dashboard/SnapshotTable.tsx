@@ -57,6 +57,7 @@ export function SnapshotTable({
                   <th className="px-4 py-2 text-right text-gray-500 font-medium">總負債</th>
                   <th className="px-4 py-2 text-right text-gray-500 font-medium">淨資產</th>
                   <th className="px-4 py-2 text-right text-gray-500 font-medium hidden sm:table-cell">較前一筆</th>
+                  <th className="px-4 py-2 text-right text-gray-500 font-medium hidden md:table-cell">加權指數</th>
                   <th className="px-4 py-2 text-right" />
                 </tr>
               </thead>
@@ -87,6 +88,9 @@ export function SnapshotTable({
                       delta === null || delta === 0 ? 'text-gray-400' : delta > 0 ? 'text-rose-600' : 'text-emerald-600'
                     }`}>
                       {delta === null ? '—' : delta === 0 ? '±0' : `${delta > 0 ? '▲' : '▼'}${showValues ? ` ${Math.abs(Math.round(delta)).toLocaleString()}` : ''}`}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono hidden md:table-cell whitespace-nowrap">
+                      <TwiiCell snap={snap} />
                     </td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">
                       <button
@@ -124,5 +128,18 @@ export function SnapshotTable({
         />
       )}
     </div>
+  );
+}
+
+/** 當天台股加權指數收盤與漲跌點數(舊紀錄沒有大盤資料時顯示 —) */
+function TwiiCell({ snap }: { snap: AssetSnapshot }) {
+  const m = snap.market?.find(x => x.s === '^TWII');
+  if (!m) return <span className="text-gray-300">—</span>;
+  const tone = m.d > 0 ? 'text-rose-600' : m.d < 0 ? 'text-emerald-600' : 'text-gray-400';
+  return (
+    <>
+      <span className="text-gray-700">{Math.round(m.c).toLocaleString()}</span>
+      <span className={`ml-1.5 text-xs ${tone}`}>{m.d > 0 ? '▲' : m.d < 0 ? '▼' : ''}{Math.abs(m.d).toFixed(0)}</span>
+    </>
   );
 }

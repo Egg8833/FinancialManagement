@@ -16,13 +16,15 @@ interface AmountInputProps {
   autoFocus?: boolean;
   onEnter?: () => void;
   onEscape?: () => void;
+  /** 換算提示浮在輸入框下方、不佔版面高度；用於與其他控制項 items-center 同列時，避免輸入框被擠歪 */
+  floatingHint?: boolean;
 }
 
 /**
  * 金額輸入框：預設以「萬」輸入（可打小數，例如 3.2 萬），右側可切換成「元」，
  * 下方即時顯示換算後的完整金額，避免多打或少打一個 0。單位選擇會記住。
  */
-export function AmountInput({ value, onChange, className = '', placeholder, autoFocus, onEnter, onEscape }: AmountInputProps) {
+export function AmountInput({ value, onChange, className = '', placeholder, autoFocus, onEnter, onEscape, floatingHint }: AmountInputProps) {
   const [unit, setUnit] = useStickyState<AmountUnit>('萬', 'compass-amount-unit');
   const [text, setText] = useState(() => yuanToUnitText(value, unit));
 
@@ -41,7 +43,7 @@ export function AmountInput({ value, onChange, className = '', placeholder, auto
   const hint = amountHint(value, unit);
 
   return (
-    <div>
+    <div className={floatingHint ? 'relative' : undefined}>
       <div className="relative">
         <input
           type="text"
@@ -66,7 +68,11 @@ export function AmountInput({ value, onChange, className = '', placeholder, auto
           {unit}
         </button>
       </div>
-      {hint && <p className="mt-0.5 text-[10px] text-gray-400 text-right tabular-nums">{hint}</p>}
+      {hint && (
+        <p className={`text-[10px] text-gray-400 text-right tabular-nums ${floatingHint ? 'absolute right-0 top-full mt-0.5 whitespace-nowrap pointer-events-none' : 'mt-0.5'}`}>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

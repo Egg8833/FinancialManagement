@@ -68,6 +68,11 @@ export const assetSnapshotSchema = z.object({
   fixed: z.number().optional(),
   receivable: z.number().optional(),
   detail: snapshotDetailSchema.optional(),
+  market: z.array(z.object({
+    s: z.string().min(1).max(20),
+    c: z.number().finite(),
+    d: z.number().finite(),
+  })).max(10).optional(),
 });
 
 // 通用鍵值狀態：id 為設定鍵名，value 為任意形狀（陣列/物件/數字/字串/布林），

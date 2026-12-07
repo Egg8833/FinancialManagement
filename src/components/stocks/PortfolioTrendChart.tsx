@@ -1,13 +1,13 @@
 "use client";
-import { useState, useEffect, useRef } from 'react';
+import { useMemo, useState } from 'react';
 import { BarChart2 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import type { StockItem } from '../../types';
-import { localDateStr } from '../../lib/dateUtils';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
-import { isUSDPosition } from '../../lib/stockCalc';
+import { useHistoryBars } from '../../hooks/useHistoryBars';
+import { buildPortfolioSeries } from '../../lib/portfolioSeries';
 
 type TimeRange = '1W' | '1M' | '3M' | '6M' | '1Y';
 
@@ -19,100 +19,23 @@ const RANGES: { key: TimeRange; label: string; days: number }[] = [
   { key: '1Y', label: '1年', days: 365 },
 ];
 
-type DailyBar = { date: string; close: number };
-type ChartPoint = { date: string; value: number };
-
 export function PortfolioTrendChart({ stockItems, usdToTwd }: { stockItems: StockItem[]; usdToTwd: number }) {
   const f = useMoneyFormat();
   const [range, setRange] = useState<TimeRange>('1M');
-  const [chartData, setChartData] = useState<ChartPoint[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [changeInfo, setChangeInfo] = useState<{ value: number; pct: number } | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const days = RANGES.find(r => r.key === range)!.days;
+  const { bars, loading, error: fetchError } = useHistoryBars(stockItems.map(i => i.symbol), days);
+  const error = fetchError ? '無法載入歷史數據' : null;
 
-  useEffect(() => {
-    if (stockItems.length === 0) { setChartData([]); setChangeInfo(null); return; }
-
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-
-    const days = RANGES.find(r => r.key === range)!.days;
-    const now = new Date();
-    const p2 = localDateStr(now);
-    const p1 = localDateStr(new Date(now.getTime() - days * 24 * 60 * 60 * 1000));
-
-    setLoading(true);
-    setError(null);
-
-    (async () => {
-      try {
-        const uniqueSymbols = Array.from(new Set(stockItems.map(i => i.symbol)));
-        const fetchResults = await Promise.all(
-          uniqueSymbols.map(async symbol => {
-            try {
-              const res = await fetch(
-                `/api/history?symbol=${encodeURIComponent(symbol)}&period1=${p1}&period2=${p2}`,
-                { signal: ctrl.signal }
-              );
-              if (!res.ok) return { symbol, bars: [] as DailyBar[] };
-              return { symbol, bars: (await res.json()) as DailyBar[] };
-            } catch { return { symbol, bars: [] as DailyBar[] }; }
-          })
-        );
-        const barsMap = new Map(fetchResults.map(r => [r.symbol, r.bars]));
-        const results = stockItems.map(item => ({ item, bars: barsMap.get(item.symbol) ?? [] as DailyBar[] }));
-
-        if (ctrl.signal.aborted) return;
-
-        const allDates = new Set<string>();
-        for (const { bars } of results) for (const b of bars) allDates.add(b.date);
-        const sortedDates = Array.from(allDates).sort();
-        if (sortedDates.length === 0) { setChartData([]); setChangeInfo(null); return; }
-
-        const priceMaps = results.map(({ bars }) => {
-          const m = new Map<string, number>();
-          for (const b of bars) m.set(b.date, b.close);
-          return { map: m, sorted: bars };
-        });
-
-        const points: ChartPoint[] = sortedDates.map(date => {
-          let total = 0;
-          for (let i = 0; i < results.length; i++) {
-            const { item } = results[i];
-            if (item.purchaseDate && date < item.purchaseDate) continue;
-            const { map, sorted } = priceMaps[i];
-            let price = map.get(date);
-            if (price === undefined) {
-              for (let j = sorted.length - 1; j >= 0; j--) {
-                if (sorted[j].date <= date) { price = sorted[j].close; break; }
-              }
-            }
-            if (price === undefined) continue;
-            const isUSD = isUSDPosition(item.symbol);
-            total += price * item.shares * (isUSD ? usdToTwd : 1);
-          }
-          return { date, value: Math.round(total) };
-        });
-
-        setChartData(points);
-        if (points.length >= 2) {
-          const first = points[0].value, last = points[points.length - 1].value;
-          const diff = last - first;
-          setChangeInfo({ value: diff, pct: first > 0 ? (diff / first) * 100 : 0 });
-        } else {
-          setChangeInfo(null);
-        }
-      } catch {
-        if (!ctrl.signal.aborted) setError('無法載入歷史數據');
-      } finally {
-        if (!ctrl.signal.aborted) setLoading(false);
-      }
-    })();
-
-    return () => ctrl.abort();
-  }, [range, stockItems, usdToTwd]);
+  const chartData = useMemo(
+    () => buildPortfolioSeries(stockItems, bars, usdToTwd),
+    [stockItems, bars, usdToTwd],
+  );
+  const changeInfo = useMemo(() => {
+    if (chartData.length < 2) return null;
+    const first = chartData[0].value, last = chartData[chartData.length - 1].value;
+    const diff = last - first;
+    return { value: diff, pct: first > 0 ? (diff / first) * 100 : 0 };
+  }, [chartData]);
 
   const isPositive = !changeInfo || changeInfo.value >= 0;
   const lineColor = isPositive ? '#6366f1' : '#10b981';

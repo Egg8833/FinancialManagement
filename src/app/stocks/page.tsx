@@ -46,6 +46,10 @@ const BrokerageSummary = dynamic(
   () => import('../../components/stocks/BrokerageSummary').then(m => ({ default: m.BrokerageSummary })),
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
 );
+const MarketOverview = dynamic(
+  () => import('../../components/stocks/MarketOverview').then(m => ({ default: m.MarketOverview })),
+  { loading: () => <ChartSkeleton height="h-28" />, ssr: false }
+);
 const StockSectorChart = dynamic(
   () => import('../../components/StockSectorChart').then(m => ({ default: m.StockSectorChart })),
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
@@ -67,7 +71,7 @@ export default function StocksPage() {
   useDividendSync({ auto: true });
   const {
     stockItems, setStockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords,
-    soldStocks, setSoldStocks,
+    soldStocks, setSoldStocks, marketQuotes,
   } = useStockContext();
   const { toast, undoToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
@@ -320,6 +324,10 @@ export default function StocksPage() {
           totalDividendsTWD={totalDividendsTWD} totalReturnTWD={totalReturnTWD}
           totalReturnPct={totalReturnPct} sellCostsTWD={sellCostsTWD}
         />
+
+        <ErrorBoundary>
+          <MarketOverview marketQuotes={marketQuotes} stockItems={stockItems} usdToTwd={usdToTwd} />
+        </ErrorBoundary>
 
         <div className="bg-white rounded-2xl shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden">
           <div className="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-wrap justify-between items-center gap-3">

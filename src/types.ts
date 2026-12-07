@@ -115,7 +115,12 @@ export type AssetSnapshot = {
   detail?: SnapshotDetail;
   /** 雲端列表只回傳摘要:伺服器上有細項但尚未載入(開啟明細時再以單筆 API 取得) */
   hasDetail?: boolean;
+  /** 當天大盤指數(2026-12 起才有;舊快照沒有) */
+  market?: MarketIndexPoint[];
 };
+
+/** 快照中的大盤指數:s 代號(如 ^TWII)、c 收盤點數、d 漲跌點數 */
+export type MarketIndexPoint = { s: string; c: number; d: number };
 
 /**
  * 快照細項的一行。欄位刻意用短鍵:訪客模式的快照存在 localStorage,最多 365 筆,
@@ -196,6 +201,8 @@ export type SoldStockItem = StockItem & {
 export type StockQuote = {
   price: number;
   changePercent: number;
+  /** 漲跌點數(舊快取可能沒有,請用 quoteChangePoints) */
+  change?: number;
   currency: string;
   shortName?: string;
 };

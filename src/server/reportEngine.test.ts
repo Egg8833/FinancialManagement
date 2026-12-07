@@ -190,7 +190,10 @@ describe('computeUserSnapshot', () => {
         expense: [{ id: 'e1', name: '房租', amount: 20000, category: 'General', isRecurring: true }],
       },
     });
-    vi.mocked(getQuotes).mockResolvedValue({ data: { '0050.TW': { price: 100, changePercent: 1, currency: 'TWD' } } } as never);
+    vi.mocked(getQuotes).mockResolvedValue({ data: {
+      '0050.TW': { price: 100, changePercent: 1, currency: 'TWD' },
+      '^TWII': { price: 23000, changePercent: 0.5, change: 114.43, currency: 'TWD' },
+    } } as never);
 
     const snap = (await computeUserSnapshot(db, 'u1', { date: '2026-12-02', history: [] }))!;
 
@@ -201,6 +204,19 @@ describe('computeUserSnapshot', () => {
     expect(snap.detail?.st).toEqual([{ k: 's1', n: '0050', a: 100000 }]);
     expect(snap.detail?.ex).toEqual([{ k: 'e1', n: '房租', a: 20000 }]);
     expect(snap.detail?.inc).toBe(60000);
+    // 大盤指數:查得到的才記錄
+    expect(snap.market).toEqual([{ s: '^TWII', c: 23000, d: 114.43 }]);
+  });
+
+  it('大盤報價查詢失敗時仍建立快照(不含 market)', async () => {
+    await assetsStore.create(db, 'u1', 'liquid', {
+      id: 'liquid', title: '流動資金', description: '', colorClass: '', bgClass: '', updatedAt: '',
+      items: [{ id: 'a1', name: '活存', amount: 1000 }],
+    });
+    vi.mocked(getQuotes).mockRejectedValue(new Error('yahoo down'));
+    const snap = await computeUserSnapshot(db, 'u1', { date: '2026-12-02', history: [] });
+    expect(snap?.totalAssets).toBe(1000);
+    expect(snap && 'market' in snap).toBe(false);
   });
 });
 
@@ -218,8 +234,9 @@ describe('prefetchAllQuotes', () => {
     const quotes = await prefetchAllQuotes(db);
 
     expect(getQuotes).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(getQuotes).mock.calls[0][0]).toEqual(['0050.TW', '2330.TW', 'AAPL']);
-    expect(Object.keys(quotes).sort()).toEqual(['0050.TW', '2330.TW', 'AAPL']);
+    // 大盤指數也一併預抓(每日快照要記錄)
+    expect(vi.mocked(getQuotes).mock.calls[0][0]).toEqual(['0050.TW', '2330.TW', 'AAPL', '^GSPC', '^IXIC', '^SOX', '^TWII']);
+    expect(Object.keys(quotes).sort()).toEqual(['0050.TW', '2330.TW', 'AAPL', '^GSPC', '^IXIC', '^SOX', '^TWII']);
   });
 
   it('超過 100 檔時分批查詢,某批失敗不影響其他批', async () => {
@@ -235,8 +252,9 @@ describe('prefetchAllQuotes', () => {
     const quotes = await prefetchAllQuotes(db);
 
     expect(getQuotes).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(getQuotes).mock.calls.map(c => c[0].length)).toEqual([100, 50]);
-    expect(Object.keys(quotes)).toHaveLength(50);
+    // 150 檔持股 + 4 個大盤指數
+    expect(vi.mocked(getQuotes).mock.calls.map(c => c[0].length)).toEqual([100, 54]);
+    expect(Object.keys(quotes)).toHaveLength(54);
   });
 
   it('計算快照時已有預抓報價就不再個別查詢', async () => {
@@ -247,9 +265,16 @@ describe('prefetchAllQuotes', () => {
       id: 'stockItems', value: [{ id: 's1', symbol: '0050.TW', shares: 10, avgCost: 100 }],
     });
     const snap = await computeUserSnapshot(db, 'u1', {
-      date: '2026-12-02', history: [], quotes: { '0050.TW': { price: 50, changePercent: 0, currency: 'TWD' } },
+      date: '2026-12-02', history: [], quotes: {
+        '0050.TW': { price: 50, changePercent: 0, currency: 'TWD' },
+        '^TWII': { price: 23000, changePercent: 0, currency: 'TWD' },
+        '^GSPC': { price: 6000, changePercent: 0, currency: 'USD' },
+        '^IXIC': { price: 20000, changePercent: 0, currency: 'USD' },
+        '^SOX': { price: 5000, changePercent: 0, currency: 'USD' },
+      },
     });
     expect(getQuotes).not.toHaveBeenCalled();
     expect(snap?.totalAssets).toBe(500);
+    expect(snap?.market?.map(m => m.s)).toEqual(['^TWII', '^GSPC', '^IXIC', '^SOX']);
   });
 });
