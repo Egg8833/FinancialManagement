@@ -9,6 +9,8 @@ import { useStockContext } from '../context/StockContext';
 import { useGoals } from '../context/AppContext';
 import { buildBackup, applyBackup, type ApplyBackupSetters, type ApplyBackupResult } from '../lib/backup';
 import { localDateStr } from '../lib/dateUtils';
+import { useRepositories } from '../context/RepositoryContext';
+import type { AssetSnapshot } from '../types';
 
 /**
  * JSON 備份的匯出/匯入(設定頁、右上角資料管理、備份提醒橫幅共用),
@@ -22,14 +24,29 @@ export function useBackup() {
   const asset = useAssetContext();
   const { goals, setGoals } = useGoals();
   const { status } = useSession();
+  const { mode } = useRepositories();
   const isGoogleLinked = status === 'authenticated';
 
+  /** 雲端模式的快照列表只有摘要,備份時另外取完整資料(含細項);失敗則退回摘要 */
+  const loadFullSnapshots = async (): Promise<AssetSnapshot[]> => {
+    if (mode !== 'cloud') return asset.snapshots;
+    try {
+      const res = await fetch('/api/user/snapshots?full=1');
+      if (!res.ok) return asset.snapshots;
+      const body = await res.json() as { items: { data: AssetSnapshot }[] };
+      return body.items.map(r => r.data);
+    } catch {
+      return asset.snapshots;
+    }
+  };
+
   /** 下載備份檔並記錄備份時間 */
-  const exportBackup = () => {
+  const exportBackup = async () => {
+    const snapshots = await loadFullSnapshots();
     const data = buildBackup({
       assets: asset.assets,
       liabilities: asset.liabilities,
-      snapshots: asset.snapshots,
+      snapshots,
       stakingItems: loan.allStakingItems,
       loans: loan.allLoans,
       stockItems: stock.stockItems,

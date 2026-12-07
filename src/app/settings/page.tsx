@@ -78,8 +78,7 @@ export default function SettingsPage() {
     parseFloat(localUsdRate) !== usdToTwd;
 
   const handleExport = () => {
-    exportBackup();
-    toast('備份已下載');
+    void exportBackup().then(() => toast('備份已下載'));
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

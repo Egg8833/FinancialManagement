@@ -27,9 +27,10 @@ export function BackupBanner() {
   if (dismissed && !isOverdue) return null;
 
   const handleExportNow = () => {
-    exportBackup();
-    toast('資料已匯出備份');
-    setDismissed(true);
+    void exportBackup().then(() => {
+      toast('資料已匯出備份');
+      setDismissed(true);
+    });
   };
 
   if (isOverdue || neverExported) {

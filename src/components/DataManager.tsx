@@ -18,8 +18,7 @@ export function DataManager() {
   const [pendingBackup, setPendingBackup] = useState<Record<string, unknown> | null>(null);
 
   const handleExport = () => {
-    exportBackup();
-    toast('資料已匯出');
+    void exportBackup().then(() => toast('資料已匯出'));
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
