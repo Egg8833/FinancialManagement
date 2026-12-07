@@ -95,3 +95,14 @@ describe('monthlyPrincipalRepayment', () => {
     ])).toBe(8_000);
   });
 });
+
+describe('totalMonthlyLoanPayments', () => {
+  it('不計已結清或剩餘本金為 0 的貸款', async () => {
+    const { totalMonthlyLoanPayments } = await import('./loanUtils');
+    expect(totalMonthlyLoanPayments([
+      { principal: 100, monthlyPayment: 10 },
+      { principal: 0, monthlyPayment: 20 },
+      { principal: 100, monthlyPayment: 30, closedDate: '2026-01-01' },
+    ])).toBe(10);
+  });
+});

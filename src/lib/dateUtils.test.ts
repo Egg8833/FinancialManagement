@@ -44,3 +44,14 @@ describe('dateStrInTimeZone', () => {
     expect(dateStrInTimeZone(new Date('2026-12-31T17:00:00Z'))).toBe('2027-01-01');
   });
 });
+
+describe('staleMonths', () => {
+  it('滿 3 個月才回傳月數;無法解析回 null', async () => {
+    const { staleMonths } = await import('./dateUtils');
+    const now = new Date('2026-12-07T00:00:00Z');
+    expect(staleMonths('2026-10-01T00:00:00Z', now)).toBeNull();
+    expect(staleMonths('2026-08-01T00:00:00Z', now)).toBe(4);
+    expect(staleMonths('剛剛', now)).toBeNull();
+    expect(staleMonths(undefined, now)).toBeNull();
+  });
+});

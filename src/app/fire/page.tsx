@@ -50,7 +50,8 @@ export default function FirePage() {
 
 function FireCalculator() {
   const { showValues, fireSettings, setFireSettings } = useSettingsContext();
-  const { netWorth, monthlyNetCashFlow, totalMonthlyExpense } = usePortfolioSummary();
+  // FIRE 試算用平均每月結餘與支出(不受單月繳保費、年終影響)
+  const { netWorth, avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
 
   const [activeTab, setActiveTab] = useState<'single' | 'compare'>('single');
   // 以已載入的設定初始化(FirePage 保證此時資料已載入完成)

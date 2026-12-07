@@ -82,3 +82,25 @@ describe('resolveMonthRecord', () => {
     expect(r.income).toBe(template.income);
   });
 });
+
+describe('computeAverageMonthlyCashflow', () => {
+  it('保費平攤 12 個月、一次性取近 12 個月平均,不受繳費月份影響', async () => {
+    const { computeAverageMonthlyCashflow } = await import('./cashflowCalc');
+    const src = {
+      monthlyRecords: {}, template,
+      entries: [
+        { id: 'b', year: 2026, month: 2, name: '年終', amount: 120000, category: 'bonus' as const },
+        { id: 't', year: 2025, month: 9, name: '旅遊', amount: 60000, category: 'travel' as const },
+        { id: 'old', year: 2024, month: 1, name: '太舊', amount: 999999, category: 'travel' as const },
+      ],
+      interestIncome: 0, borrowInterest: 0, loanPayments: 10000,
+      premiumsForMonth: (k: string) => (k === '2026-03' ? 24000 : 0),
+      annualPremiums: 24000,
+    };
+    const march = computeAverageMonthlyCashflow(src, '2026-03');
+    const april = computeAverageMonthlyCashflow(src, '2026-04');
+    expect(march.income).toBe(80000 + 10000);
+    expect(march.expense).toBe(20000 + 10000 + 2000 + 5000);
+    expect(april).toEqual(march);
+  });
+});

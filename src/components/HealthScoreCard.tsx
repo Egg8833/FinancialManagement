@@ -45,7 +45,8 @@ function MiniGauge({ score, color }: { score: number; color: string }) {
 
 export function HealthScoreCard() {
   const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
-  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
+  // 與健康頁一致:用平均每月收支
+  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
 
   // 雲端資料載入中：避免用空資料算出誤導性的評分等級與顏色
   if (assetsLoading) {

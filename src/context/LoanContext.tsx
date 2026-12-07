@@ -7,6 +7,7 @@ import { addMonthsToDateStr } from '../lib/dateUtils';
 import { buildDemoDataset } from '../lib/demoData';
 import { closeLoan, closeStaking, isActive, reopenLoan, reopenStaking, repayStaking } from '../lib/debtRepayment';
 import { isBorrow, isEarn } from '../lib/stakingType';
+import { totalMonthlyLoanPayments } from '../lib/loanUtils';
 
 interface LoanContextType {
   /** 進行中的信貸(不含已還清);目前負債、每月還款都以此計算 */
@@ -77,7 +78,7 @@ export function LoanProvider({ children }: { children: ReactNode }) {
   const stakingBorrowInterest    = useMemo(() => borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [borrowItems]);
   const stakingEarnTotal         = useMemo(() => earnItems.reduce((s, i) => s + i.value, 0), [earnItems]);
   const stakingEarnIncome        = useMemo(() => earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [earnItems]);
-  const totalLoanMonthlyPayments = useMemo(() => loans.reduce((s, l) => s + l.monthlyPayment, 0), [loans]);
+  const totalLoanMonthlyPayments = useMemo(() => totalMonthlyLoanPayments(loans), [loans]);
 
   const recordLoanPayment = useCallback((id: string) => {
     setLoans(prev => prev.map(loan => {

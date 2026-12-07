@@ -137,7 +137,8 @@ type ActionItem = {
 export default function HealthPage() {
   const { showValues } = useSettingsContext();
   const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
-  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
+  // 健康分數看長期體質:用平均每月收支(保費平攤、一次性取近 12 個月平均)
+  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
 
   const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
@@ -271,6 +272,7 @@ export default function HealthPage() {
         id="health"
         title="分數怎麼來的？"
         points={[
+          <>收支以<b>平均每月</b>計算（年繳保費平攤到 12 個月、年終等一次性收支取近 12 個月平均），不會因為某個月剛好繳保費而跳動。</>,
           <>依你的 <Term k="儲蓄率" />、<Term k="現金彈藥" />（緊急預備金）、負債比、投資比例與淨資產趨勢綜合計分，滿分 100。</>,
           <>每個項目都會列出「怎麼做可以加分」，照著做就能一步步改善。</>,
           <>分數每天隨快照記錄，可以在趨勢圖看到自己的進步。</>,

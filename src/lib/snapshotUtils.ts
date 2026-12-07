@@ -8,6 +8,7 @@ interface BuildSnapshotParams {
   totalAssets: number;
   totalLiabilities: number;
   netWorth: number;
+  /** 以下三個只用於計算健康分數,請傳平均每月收支(computeAverageMonthlyCashflow) */
   totalMonthlyIncome: number;
   totalMonthlyExpense: number;
   monthlyNetCashFlow: number;

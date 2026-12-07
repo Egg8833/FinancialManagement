@@ -6,7 +6,8 @@ import { useLoanContext } from '../context/LoanContext';
 import { useBillsContext } from '../context/BillsContext';
 import { useIncomeEntries } from './useIncomeEntries';
 import { useInterestIncome } from './useInterestIncome';
-import { premiumsInMonth } from '../lib/insurance';
+import { premiumsInMonth, annualPremium, isPaidUp } from '../lib/insurance';
+import { localDateStr } from '../lib/dateUtils';
 import type { CashflowSources } from '../lib/cashflowCalc';
 
 /**
@@ -27,5 +28,8 @@ export function useCashflowSources(): CashflowSources {
     borrowInterest: stakingBorrowInterest,
     loanPayments: totalLoanMonthlyPayments,
     premiumsForMonth: (key: string) => premiumsInMonth(insurancePolicies, key),
+    annualPremiums: insurancePolicies
+      .filter(p => !isPaidUp(p, localDateStr()))
+      .reduce((s, p) => s + annualPremium(p), 0),
   }), [monthlyRecords, cashflowTemplate, entries, interestIncome, stakingBorrowInterest, totalLoanMonthlyPayments, insurancePolicies]);
 }

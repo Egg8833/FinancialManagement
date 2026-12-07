@@ -90,7 +90,8 @@ function yearDiff(a: number | null, b: number | null): ReactNode {
 
 export function CompareView() {
   const { showValues, lifeEvents } = useSettingsContext();
-  const { netWorth, monthlyNetCashFlow, totalMonthlyExpense } = usePortfolioSummary();
+  // FIRE 試算用平均每月結餘與支出(不受單月繳保費、年終影響)
+  const { netWorth, avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
 
   const defaultParams: ScenarioParams = {
     currentAge: 30,

@@ -12,6 +12,11 @@ import { useAssetContext } from '../../context/AssetContext';
 import { usePortfolioSummary, useGoals } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
 import { useCashflowSources } from '../../hooks/useCashflowSources';
+import { useInterestIncome } from '../../hooks/useInterestIncome';
+import { useBillsContext } from '../../context/BillsContext';
+import { domesticDividends } from '../../lib/dividendTax';
+import { premiumsByMonth } from '../../lib/insurance';
+import { TaxHelperCard } from '../../components/review/TaxHelperCard';
 import { useLoanContext } from '../../context/LoanContext';
 import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useSettingsContext } from '../../context/SettingsContext';
@@ -85,13 +90,24 @@ export default function AnnualReviewPage() {
   const div = useMemo(() => dividendsForYear(dividendRecords, year, usdToTwd), [dividendRecords, year, usdToTwd]);
   const realized = useMemo(() => realizedForYear(soldStocks, year, usdToTwd), [soldStocks, year, usdToTwd]);
   // 借款利息:今年用「截至今天」,與已除息的股利同一基準;往年用全年
+  const debtCost = useMemo(() => annualDebtCost(allStakingItems, allLoans, year, today), [allStakingItems, allLoans, year, today]);
   const interest = useMemo(() => {
-    const c = annualDebtCost(allStakingItems, allLoans, year, today);
+    const c = debtCost;
     const isNow = year === Number(today.slice(0, 4));
     const pledge = isNow ? c.pledgeInterestToDate : c.pledgeInterest;
     const loan = isNow ? c.loanInterestToDate : c.loanInterest;
     return { pledge, loan, total: pledge + loan, any: c.pledge.length + c.loans.length > 0 };
-  }, [allStakingItems, allLoans, year, today]);
+  }, [debtCost, year, today]);
+
+  // 報稅小幫手:全年度數字(股利、保費、貸款利息、存款利息估算)
+  const { insurancePolicies } = useBillsContext();
+  const monthlyInterestIncome = useInterestIncome();
+  const taxData = useMemo(() => ({
+    dividends: domesticDividends(dividendRecords, year),
+    interestIncome: Math.round(monthlyInterestIncome * 12),
+    insurancePremiums: premiumsByMonth(insurancePolicies, year).reduce((s, v) => s + v, 0),
+    loans: debtCost.loans.filter(l => l.interest > 0).map(l => ({ id: l.id, name: l.name, interest: Math.round(l.interest) })),
+  }), [dividendRecords, year, monthlyInterestIncome, insurancePolicies, debtCost]);
 
   // 持股年度表現:抓年初(與過去年度的年底)收盤價
   const [prices, setPrices] = useState<{ year: number; start: Record<string, number>; end?: Record<string, number> } | null>(null);
@@ -439,6 +455,8 @@ export default function AnnualReviewPage() {
               sub={healthChange ? '年初 → 最新一次紀錄' : '累積兩筆以上快照後會顯示'}
             />
           </div>
+
+          <TaxHelperCard year={year} {...taxData} />
 
           <p className="text-xs text-gray-400">
             收支以每月紀錄(沒有紀錄的月份以範本)估算;持股表現以年初收盤價或今年買入成本為基準,不含已賣出的持股。僅供個人回顧參考。

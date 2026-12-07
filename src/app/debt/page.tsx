@@ -25,7 +25,7 @@ const LoanPayoffTimeline = dynamic(
   () => import('../../components/LoanPayoffTimeline').then(m => ({ default: m.LoanPayoffTimeline })),
   { loading: () => <ChartSkeleton />, ssr: false }
 );
-import { isPaymentDue } from '../../lib/loanUtils';
+import { isPaymentDue, totalMonthlyLoanPayments } from '../../lib/loanUtils';
 import { LoanSection } from '../../components/debt/LoanSection';
 import { BorrowSection } from '../../components/debt/BorrowSection';
 import { PaymentDueDialog } from '../../components/debt/PaymentDueDialog';
@@ -79,7 +79,7 @@ export default function BorrowingPage() {
   }, [borrowStaking]);
 
   const totalLoanPrincipal = loans.reduce((s, l) => s + l.principal, 0);
-  const totalLoanMonthly = loans.reduce((s, l) => s + l.monthlyPayment, 0);
+  const totalLoanMonthly = totalMonthlyLoanPayments(loans);
   const totalBorrowValue = borrowStaking.reduce((s, i) => s + i.value, 0);
   const totalBorrowInterest = borrowStaking.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
 

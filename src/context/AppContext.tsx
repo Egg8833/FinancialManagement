@@ -46,6 +46,10 @@ interface PortfolioSummary {
   totalMonthlyIncome: number;
   totalMonthlyExpense: number;
   monthlyNetCashFlow: number;
+  /** 平均每月收支(保費平攤、一次性取近 12 個月平均):健康分數、FIRE、目標試算用 */
+  avgMonthlyIncome: number;
+  avgMonthlyExpense: number;
+  avgMonthlyNetCashFlow: number;
   /** 每月貸款還款中的本金部分(健康分數算回儲蓄) */
   monthlyPrincipalRepaid: number;
   /** 每月債務支出:貸款月付 + 質押利息(健康分數算還款負擔) */
@@ -99,6 +103,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     assetsLoading, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     monthlyPrincipalRepaid, monthlyDebtPayment,
+    avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
     totalCollateralValueTWD, takeSnapshot,
   } = usePortfolioMetrics();
   const { clearAllData, loadDemoDataset, clearDemoData } = useDataActionHandlers(setGoals);
@@ -130,9 +135,11 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     assetsLoading, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     monthlyPrincipalRepaid, monthlyDebtPayment,
+    avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
     totalCollateralValueTWD, takeSnapshot,
   }), [assetsLoading, netWorth, momDelta, totalMonthlyIncome, totalMonthlyExpense,
-      monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, totalCollateralValueTWD, takeSnapshot]);
+      monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment,
+      avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow, totalCollateralValueTWD, takeSnapshot]);
 
   const goalsValue = useMemo(() => ({ goals, setGoals }), [goals, setGoals]);
 
