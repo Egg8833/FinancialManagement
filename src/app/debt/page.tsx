@@ -28,12 +28,11 @@ const LoanPayoffTimeline = dynamic(
 import { isPaymentDue } from '../../lib/loanUtils';
 import { LoanSection } from '../../components/debt/LoanSection';
 import { BorrowSection } from '../../components/debt/BorrowSection';
-import { StakingSection } from '../../components/debt/StakingSection';
 import { PaymentDueDialog } from '../../components/debt/PaymentDueDialog';
 import { computePledgeRatios, computeCollateralByPlatform, getPledgeAlertLevel } from '../../lib/pledgeCalc';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
-import { isBorrow, isEarn } from '../../lib/stakingType';
+import { isBorrow } from '../../lib/stakingType';
 
 export default function BorrowingPage() {
   const { usdToTwd, showValues, enablePledgeTracking } = useSettingsContext();
@@ -47,7 +46,6 @@ export default function BorrowingPage() {
   const installmentLoans = loans.filter(l => l.loanType === 'installment');
   const revolvingLoans = loans.filter(l => l.loanType === 'revolving');
   const borrowStaking = stakingItems.filter(i => isBorrow(i));
-  const earnStaking = stakingItems.filter(i => isEarn(i));
 
   const dueLoans = useMemo(() =>
     installmentLoans.filter(l => l.principal > 0 && l.remainingPeriods > 0 && isPaymentDue(l.nextPaymentDate)),
@@ -84,8 +82,6 @@ export default function BorrowingPage() {
   const totalLoanMonthly = loans.reduce((s, l) => s + l.monthlyPayment, 0);
   const totalBorrowValue = borrowStaking.reduce((s, i) => s + i.value, 0);
   const totalBorrowInterest = borrowStaking.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
-  const totalEarnValue = earnStaking.reduce((s, i) => s + i.value, 0);
-  const totalEarnIncome = earnStaking.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
 
   const borrowByPlatform = useMemo(() => {
     const map: Record<string, StakingItem[]> = {};
@@ -163,8 +159,8 @@ export default function BorrowingPage() {
       })}
 
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">負債 &amp; 生息資產</h1>
-        <p className="text-sm text-gray-500 mt-1">貸款、信用卡、質押借款與生息資產的統整追蹤</p>
+        <h1 className="text-2xl font-bold text-gray-900">負債管理</h1>
+        <p className="text-sm text-gray-500 mt-1">貸款、信用卡與質押借款的統整追蹤</p>
       </div>
 
       <PageIntro
@@ -176,16 +172,15 @@ export default function BorrowingPage() {
           <>有 <Term k="質押" /> 借款的話可以追蹤 <Term k="維持率" />，並用「股價下跌模擬」看看跌多少會被追繳。</>,
           <>「還款進度總覽」一眼看出每筆貸款何時還清；「貸款再融資試算」幫你算換到較低利率能省多少利息。</>,
           <>「信用卡帳單」記錄每張卡的結帳日與繳款日，快到期會提醒你繳費。</>,
-          <>「生息資產」可記錄活存、穩定幣理財等有利息收入的部位，收益會自動計入首頁資產。</>,
         ]}
         tip="沒有貸款的話這頁可以先略過；有的話先從金額最大的那筆開始填。"
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-2 h-7 bg-rose-500 rounded-full" />
-            <span className="font-bold text-gray-700">信貸</span>
+            <span className="font-bold text-gray-700">貸款</span>
           </div>
           <p className="text-xs text-gray-500">總負債</p>
           <p className="text-xl font-bold text-rose-600 mb-1">{showValues ? totalLoanPrincipal.toLocaleString('en-US') : '****'}</p>
@@ -199,15 +194,6 @@ export default function BorrowingPage() {
           <p className="text-xs text-gray-500">借款本金</p>
           <p className="text-xl font-bold text-indigo-700 mb-1">{showValues ? totalBorrowValue.toLocaleString('en-US') : '****'}</p>
           <p className="text-xs text-gray-500">每月利息 <span className="font-semibold text-rose-600">{showValues ? Math.round(totalBorrowInterest).toLocaleString('en-US') : '****'}</span></p>
-        </div>
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-7 bg-emerald-500 rounded-full" />
-            <span className="font-bold text-gray-700">生息資產</span>
-          </div>
-          <p className="text-xs text-gray-500">存入資產</p>
-          <p className="text-xl font-bold text-emerald-600 mb-1">{showValues ? totalEarnValue.toLocaleString('en-US') : '****'}</p>
-          <p className="text-xs text-gray-500">每月收益 <span className="font-semibold text-emerald-600">{showValues ? Math.round(totalEarnIncome).toLocaleString('en-US') : '****'}</span></p>
         </div>
       </div>
 
@@ -244,17 +230,6 @@ export default function BorrowingPage() {
 
       <ClosedDebtsSection />
 
-      <div className="my-8 border-t border-gray-100" />
-
-      <StakingSection
-        title="生息資產"
-        accentColor="bg-emerald-500"
-        type="earn"
-        items={earnStaking}
-        onAdd={handleAddStaking}
-        onUpdate={handleUpdateStaking}
-        onDelete={handleDeleteStaking}
-      />
       {showPaymentDialog && dueLoans.length > 0 && (
         <PaymentDueDialog
           loans={dueLoans}

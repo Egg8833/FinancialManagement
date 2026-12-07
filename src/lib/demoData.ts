@@ -156,8 +156,8 @@ export interface DemoPersona {
 const FAMILY_ASSETS: AssetCategory[] = [
   cat(LIQUID, [
     { id: 'l1', name: '薪轉帳戶活存', amount: 280000 },
-    { id: 'l2', name: '數位帳戶（高利活存）', amount: 150000 },
-    { id: 'l3', name: '一年期定存', amount: 200000 },
+    { id: 'l2', name: '數位帳戶（高利活存）', amount: 150000, apy: 1.5 },
+    { id: 'l3', name: '一年期定存', amount: 200000, apy: 1.7 },
     { id: 'l4', name: '美元外幣存款', amount: 96000 },
     { id: 'l5', name: '電子支付餘額', amount: 8000 },
   ]),
@@ -240,9 +240,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         installment(today, { id: 'demo-loan-house', name: '房屋貸款', bank: '土地銀行', principal: 6800000, rate: 2.185, originalPeriods: 360, remainingPeriods: 300, paymentDay: 10 }),
         installment(today, { id: 'demo-loan-car', name: '汽車貸款', bank: '中國信託', principal: 180000, rate: 3.5, originalPeriods: 60, remainingPeriods: 24, paymentDay: 20 }),
       ],
-      staking: [
-        { id: 'demo-stk-usdt', name: 'USDT 活存', protocol: '交易所理財', amount: 2000, value: 64000, apy: 5, stakingType: 'earn', borrowDate: monthsAgo(today, 6) },
-      ],
+      staking: [],
       cashflow: {
         income: [inc('salary', '薪資（本人）', 58000), inc('salary2', '薪資（配偶）', 46000)],
         expense: [
@@ -273,6 +271,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         cat(INVESTMENT, [
           { id: 'i1', name: '加密貨幣（現貨）', amount: 380000 },
           { id: 'i2', name: '債券 ETF', amount: 150000 },
+          { id: 'i3', name: 'USDT 理財（交易所）', amount: 480000, apy: 6 },
         ]),
         cat(FIXED, []),
         cat(RECEIVABLE, [{ id: 'r1', name: '勞退個人專戶', amount: 260000 }]),
@@ -288,7 +287,6 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       ],
       loans: [],
       staking: [
-        { id: 'demo-stk-usdt', name: 'USDT 活存', protocol: '交易所理財', amount: 15000, value: 480000, apy: 6, stakingType: 'earn', borrowDate: monthsAgo(today, 10) },
         { id: 'demo-stk-pledge', name: '股票質押借款', protocol: '元大', amount: 200000, value: 200000, apy: 2.6, stakingType: 'borrow', borrowDate: monthsAgo(today, 4), repayDate: monthsAgo(today, -8) },
       ],
       cashflow: {

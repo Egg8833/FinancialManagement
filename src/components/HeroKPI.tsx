@@ -145,7 +145,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">
         <p className="text-sm font-medium text-gray-500 mb-2">總資產</p>
         <h2 className="text-3xl font-bold text-gray-900 mb-2">{formatCurrency(totalAssets)}</h2>
-        <p className="text-xs text-gray-400">含股票市值、生息資產，股價即時更新</p>
+        <p className="text-xs text-gray-400">含股票市值，股價即時更新</p>
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">

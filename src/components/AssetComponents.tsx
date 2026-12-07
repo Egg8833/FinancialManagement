@@ -19,16 +19,18 @@ import { AmountInput } from './ui/AmountInput';
 import { CURRENCY_LABELS, FOREIGN_CURRENCIES, rateFor } from '../lib/fx';
 
 /** 新增/編輯資產項目的內容;外幣項目 amount 為換算後台幣 */
-export type AssetDraft = Pick<AssetItem, 'name' | 'amount' | 'currency' | 'foreignAmount'>;
+export type AssetDraft = Pick<AssetItem, 'name' | 'amount' | 'currency' | 'foreignAmount' | 'apy'>;
 
 /** 依幣別把輸入金額轉成 AssetDraft;外幣沒有匯率時回傳 null */
 function useBuildDraft() {
   const { fxRates, usdToTwd } = useSettingsContext();
-  return (name: string, currency: AssetCurrency, input: number): AssetDraft | null => {
-    if (currency === 'TWD') return { name, amount: input, currency: undefined, foreignAmount: undefined };
+  return (name: string, currency: AssetCurrency, input: number, apyText = ''): AssetDraft | null => {
+    const apyNum = Number(apyText);
+    const apy = Number.isFinite(apyNum) && apyNum > 0 ? Math.min(apyNum, 100) : undefined;
+    if (currency === 'TWD') return { name, amount: input, currency: undefined, foreignAmount: undefined, apy };
     const rate = rateFor(currency, fxRates, usdToTwd);
     if (rate === null) return null;
-    return { name, amount: Math.round(input * rate), currency, foreignAmount: input };
+    return { name, amount: Math.round(input * rate), currency, foreignAmount: input, apy };
   };
 }
 
@@ -43,6 +45,25 @@ function CurrencySelect({ value, onChange }: { value: AssetCurrency; onChange: (
       <option value="TWD">TWD</option>
       {FOREIGN_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
     </select>
+  );
+}
+
+/** 年利率輸入框(選填) */
+function ApyInput({ value, onChange, onEnter }: { value: string; onChange: (v: string) => void; onEnter: () => void }) {
+  return (
+    <input
+      type="number"
+      inputMode="decimal"
+      min={0}
+      max={100}
+      step={0.01}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') onEnter(); }}
+      placeholder="選填"
+      aria-label="年利率（%）"
+      className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
+    />
   );
 }
 
@@ -62,6 +83,7 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
   const isForeign = !!item.currency && item.currency !== 'TWD' && typeof item.foreignAmount === 'number';
   const [editCurrency, setEditCurrency] = useState<AssetCurrency>(isForeign ? item.currency! : 'TWD');
   const [editAmount, setEditAmount] = useState((isForeign ? item.foreignAmount! : item.amount).toString());
+  const [editApy, setEditApy] = useState(item.apy ? String(item.apy) : '');
   const { toast } = useToast();
   const buildDraft = useBuildDraft();
 
@@ -70,11 +92,12 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
     setEditName(item.name);
     setEditCurrency(isForeign ? item.currency! : 'TWD');
     setEditAmount((isForeign ? item.foreignAmount! : item.amount).toString());
+    setEditApy(item.apy ? String(item.apy) : '');
     setIsEditing(true);
   };
 
   const handleSave = () => {
-    const draft = buildDraft(editName, editCurrency, Number(editAmount) || 0);
+    const draft = buildDraft(editName, editCurrency, Number(editAmount) || 0, editApy);
     if (!draft) { toast(NO_RATE_MSG, 'error'); return; }
     onUpdate(draft);
     setIsEditing(false);
@@ -87,8 +110,8 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
 
   if (isEditing) {
     return (
-      <div className="flex items-center gap-2 py-2">
-        <div className="flex-1 min-w-0">
+      <div className="flex flex-wrap items-start gap-2 py-2">
+        <div className="basis-full">
           <label className="block text-xs text-gray-500 mb-1">名稱</label>
           <input 
             type="text" 
@@ -102,7 +125,7 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
           <label className="block text-xs text-gray-500 mb-1">幣別</label>
           <CurrencySelect value={editCurrency} onChange={setEditCurrency} />
         </div>
-        <div className="w-1/3">
+        <div className="flex-1 min-w-[7rem]">
           <label className="block text-xs text-gray-500 mb-1">金額</label>
           <AmountInput
             value={editAmount}
@@ -111,7 +134,11 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
             className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
           />
         </div>
-        <div className="flex gap-1 mt-4">
+        <div className="w-[4.5rem] shrink-0">
+          <label className="block text-xs text-gray-500 mb-1">年利率 %</label>
+          <ApyInput value={editApy} onChange={setEditApy} onEnter={handleSave} />
+        </div>
+        <div className="flex gap-1 mt-5">
           <button aria-label="儲存" title="儲存" onClick={handleSave} className="p-1 text-green-600 hover:bg-green-50 rounded"><Check className="w-4 h-4" /></button>
           <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
         </div>
@@ -137,6 +164,9 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
           <span className="text-[11px] text-gray-400 whitespace-nowrap" title={`以 ${CURRENCY_LABELS[item.currency!]} 計價，依每日匯率換算台幣`}>
             {item.currency} {showValues ? item.foreignAmount!.toLocaleString('en-US') : '****'}
           </span>
+        )}
+        {!!item.apy && (
+          <span className="text-[11px] text-emerald-600 whitespace-nowrap" title="每月利息自動計入收支頁的收入">年利 {item.apy}%</span>
         )}
         {item.id.startsWith('auto-') && (
           <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded uppercase tracking-wider animate-pulse">Live</span>
@@ -177,16 +207,18 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState<AssetCurrency>('TWD');
   const [amount, setAmount] = useState('');
+  const [apy, setApy] = useState('');
   const { toast } = useToast();
   const buildDraft = useBuildDraft();
 
   const handleAdd = () => {
     if (!name.trim() || !amount) return;
-    const draft = buildDraft(name, currency, Number(amount));
+    const draft = buildDraft(name, currency, Number(amount), apy);
     if (!draft) { toast(NO_RATE_MSG, 'error'); return; }
     onAdd(draft);
     setName('');
     setAmount('');
+    setApy('');
     setCurrency('TWD');
     setIsAdding(false);
   };
@@ -203,8 +235,8 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
   }
 
   return (
-    <div className="flex items-center gap-2 py-2 mt-2 bg-indigo-50/50 p-2 rounded-lg -mx-2">
-      <div className="flex-1 min-w-0">
+    <div className="flex flex-wrap items-start gap-2 py-2 mt-2 bg-indigo-50/50 p-2 rounded-lg -mx-2">
+      <div className="basis-full">
         <label className="block text-xs text-gray-500 mb-1">名稱</label>
         <input 
           type="text" 
@@ -219,7 +251,7 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
         <label className="block text-xs text-gray-500 mb-1">幣別</label>
         <CurrencySelect value={currency} onChange={setCurrency} />
       </div>
-      <div className="w-1/3">
+      <div className="flex-1 min-w-[7rem]">
         <label className="block text-xs text-gray-500 mb-1">金額</label>
         <AmountInput
           value={amount}
@@ -228,7 +260,11 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
           className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
         />
       </div>
-      <div className="flex gap-1 mt-4">
+      <div className="w-[4.5rem] shrink-0">
+        <label className="block text-xs text-gray-500 mb-1">年利率 %</label>
+        <ApyInput value={apy} onChange={setApy} onEnter={handleAdd} />
+      </div>
+      <div className="flex gap-1 mt-5">
         <button aria-label="新增項目" title="新增項目" onClick={handleAdd} className="p-1 text-indigo-600 hover:bg-indigo-100 rounded"><Plus className="w-4 h-4" /></button>
         <button aria-label="取消" title="取消" onClick={() => setIsAdding(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
       </div>
@@ -270,7 +306,7 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
 
   const categoryTotal = category.items.reduce((sum, item) => sum + item.amount, 0);
 
-  // 自動同步項目（如股票市值、生息資產）只在總覽計算時併入，不是真正存在於此分類的
+  // 自動同步項目（如股票市值）只在總覽計算時併入，不是真正存在於此分類的
   // 項目，不能被排序或編輯，故排除在拖曳排序清單之外，維持固定顯示在最後。
   const realItems = category.items.filter(item => !item.id.startsWith('auto-'));
   const autoItems = category.items.filter(item => item.id.startsWith('auto-'));

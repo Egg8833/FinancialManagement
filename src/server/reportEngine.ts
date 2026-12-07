@@ -17,6 +17,7 @@ import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
 import { applyFxToAssets, type FxRates } from '../lib/fx';
 import { monthlyPrincipalRepayment } from '../lib/loanUtils';
+import { monthlyInterestFromAssets } from '../lib/assetInterest';
 import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
   CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry, CreditCard, InsurancePolicy,
@@ -161,7 +162,8 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
   const borrowItems = fin.stakingItems.filter(i => isBorrow(i));
   const earnItems = fin.stakingItems.filter(i => isEarn(i));
   const stakingEarnTotal = earnItems.reduce((s, i) => s + i.value, 0);
-  const stakingEarnIncome = earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
+  // 利息收入:資產項目年利率 + 尚未搬移的舊版生息資產(與前端 useInterestIncome 一致)
+  const stakingEarnIncome = earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0) + monthlyInterestFromAssets(fin.assets);
   const stakingBorrowInterest = borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
   const totalLoanMonthlyPayments = fin.loans.reduce((s, l) => s + l.monthlyPayment, 0);
 
