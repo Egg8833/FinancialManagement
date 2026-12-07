@@ -16,12 +16,14 @@ import { parseFinancialState } from './appStateParse';
 import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
+import { MARKET_SYMBOLS, toMarketSnapshot } from '../lib/marketIndex';
 import { applyFxToAssets, type FxRates } from '../lib/fx';
 import { monthlyPrincipalRepayment, totalMonthlyLoanPayments } from '../lib/loanUtils';
 import { monthlyInterestFromAssets } from '../lib/assetInterest';
 import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
   CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry, CreditCard, InsurancePolicy,
+  MarketIndexPoint,
 } from '../types';
 import { isBorrow, isEarn, stakingTypeOf } from '../lib/stakingType';
 
@@ -125,6 +127,8 @@ export async function prefetchAllQuotes(db: Db): Promise<QuoteMap> {
       if (typeof sym === 'string' && isValidSymbol(sym)) symbols.add(sym);
     }
   }
+  // 大盤指數:每日快照都要記錄,一起查
+  for (const sym of MARKET_SYMBOLS) symbols.add(sym);
   const list = [...symbols].sort();
   const result: QuoteMap = {};
   for (let i = 0; i < list.length; i += QUOTE_BATCH_SIZE) {
@@ -153,6 +157,24 @@ async function loadQuotes(stockItems: StockItem[], prefetched?: QuoteMap): Promi
     Object.assign(result, data);
   }
   return result;
+}
+
+/** 大盤指數報價(每日快照用);查詢失敗不影響快照本身,回傳空陣列 */
+async function loadMarket(prefetched?: QuoteMap): Promise<MarketIndexPoint[]> {
+  const result: QuoteMap = {};
+  const missing = MARKET_SYMBOLS.filter(sym => {
+    if (prefetched?.[sym]) { result[sym] = prefetched[sym]; return false; }
+    return true;
+  });
+  if (missing.length > 0) {
+    try {
+      const { data } = await getQuotes(missing);
+      Object.assign(result, data);
+    } catch (e) {
+      console.error('[loadMarket] failed:', e instanceof Error ? e.message : 'unknown');
+    }
+  }
+  return toMarketSnapshot(result);
 }
 
 /**
@@ -218,7 +240,9 @@ export async function computeUserSnapshot(
   const stockQuotes = await loadQuotes(fin.stockItems, opts.quotes);
   const pf = computePortfolio(fin, stockQuotes, opts.date.slice(0, 7));
   if (pf.totalAssets === 0 && pf.netWorth === 0) return null;
+  const market = await loadMarket(opts.quotes);
   return buildSnapshot({
+    market,
     assets: fin.assets,
     combinedAssets: pf.combinedAssets,
     totalAssets: pf.totalAssets,

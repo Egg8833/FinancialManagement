@@ -9,6 +9,7 @@ import {
 import type { AssetSnapshot } from '../../types';
 import { diffCategories, diffLines, previousSnapshot, type DiffRow } from '../../lib/snapshotDetail';
 import { useSnapshotDetails } from '../../hooks/useSnapshotDetails';
+import { marketIndexName, marketPointPct } from '../../lib/marketIndex';
 
 /**
  * 顏色語意(與全站一致):一律採台股慣例「漲紅跌綠」,只看數值方向。
@@ -241,6 +242,26 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
             <SummaryTile label="總負債" now={snap.totalLiabilities} before={prev?.totalLiabilities} tone="bad-up" fmt={fmt} />
             <SummaryTile label="淨資產" now={snap.netWorth} before={prev?.netWorth} tone="good-up" fmt={fmt} />
           </div>
+
+          {snap.market && snap.market.length > 0 && (
+            <div className="rounded-xl border border-gray-100 px-3 py-2.5">
+              <p className="text-xs font-bold text-gray-600 mb-1.5">當天大盤</p>
+              <ul className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1.5">
+                {snap.market.map(m => (
+                  <li key={m.s} className="text-xs min-w-0">
+                    <span className="text-gray-500">{marketIndexName(m.s)}</span>
+                    <span className="block text-sm font-semibold text-gray-900 tabular-nums">
+                      {m.c.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span className={`block tabular-nums font-medium ${deltaClass(m.d, 'stock')}`}>
+                      {m.d > 0 ? '▲' : m.d < 0 ? '▼' : ''}{Math.abs(m.d).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                      <span className="ml-1 opacity-80">({marketPointPct(m) >= 0 ? '+' : ''}{marketPointPct(m).toFixed(2)}%)</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {movers.length > 0 && (
             <div className="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2.5 text-sm">

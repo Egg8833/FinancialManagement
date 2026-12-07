@@ -4,7 +4,7 @@ import { createSharedCache, type CacheHit } from '../server/sharedCache';
 import { OPEN_TTL_MS, quoteTtlMs } from './quoteFreshness';
 
 
-export type Quote = { price: number; changePercent: number; currency: string; shortName?: string };
+export type Quote = { price: number; changePercent: number; change?: number; currency: string; shortName?: string };
 export type QuoteResult = Record<string, Quote>;
 
 /**
@@ -40,6 +40,7 @@ async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
     result[symbol] = {
       price,
       changePercent: quote.regularMarketChangePercent ?? 0,
+      ...(typeof quote.regularMarketChange === 'number' ? { change: quote.regularMarketChange } : {}),
       currency: quote.currency ?? 'USD',
       shortName,
     };

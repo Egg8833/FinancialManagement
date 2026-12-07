@@ -1,4 +1,4 @@
-import type { AssetSnapshot, AssetCategory, SnapshotDetail } from '../types';
+import type { AssetSnapshot, AssetCategory, SnapshotDetail, MarketIndexPoint } from '../types';
 import { calculateHealthScore } from './healthScore';
 import { localDateStr } from './dateUtils';
 
@@ -20,13 +20,15 @@ interface BuildSnapshotParams {
   /** 健康分數用(見 HealthScoreInput) */
   monthlyPrincipalRepaid?: number;
   monthlyDebtPayment?: number;
+  /** 當天大盤指數(查不到報價時省略) */
+  market?: MarketIndexPoint[];
 }
 
 export function buildSnapshot(params: BuildSnapshotParams): AssetSnapshot {
   const {
     assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, detail, date,
-    monthlyPrincipalRepaid, monthlyDebtPayment,
+    monthlyPrincipalRepaid, monthlyDebtPayment, market,
   } = params;
 
   const today = date ?? localDateStr();
@@ -60,5 +62,6 @@ export function buildSnapshot(params: BuildSnapshotParams): AssetSnapshot {
     fixed: fixedAmt,
     receivable: receivableAmt,
     ...(detail ? { detail } : {}),
+    ...(market?.length ? { market } : {}),
   };
 }

@@ -8,7 +8,7 @@ import { localDateStr } from '../../lib/dateUtils';
 
 /**
  * 每天第一次打開網頁時自動記錄當天快照。
- * 只在報價更新、總額變動或資料載入完成時檢查;有持股時等第一筆報價回來才記錄(避免以成本價入帳)。
+ * 只在報價更新、總額變動或資料載入完成時檢查;等第一筆報價回來才記錄(避免以成本價入帳、讓快照帶到大盤指數)。
  */
 export function useAutoDailySnapshot(params: {
   assetsLoading: boolean;
@@ -17,17 +17,19 @@ export function useAutoDailySnapshot(params: {
 }): void {
   const { assetsLoading, netWorth, takeSnapshot } = params;
   const { sessionStatus } = useRepositories();
-  const { stockItems, lastUpdated } = useStockContext();
+  const { stockItems, lastUpdated, quoteError } = useStockContext();
   const { snapshots, totalAssets, totalLiabilities } = useAssetContext();
 
   const check = useEffectEvent(() => {
     if (sessionStatus === 'loading' || assetsLoading) return;
     if (stockItems.length > 0 && !lastUpdated) return;
+    // 等第一次報價(含大盤指數)回來再記錄,快照才會帶到當天大盤;查詢失敗就不等
+    if (!lastUpdated && !quoteError) return;
     if (snapshots[snapshots.length - 1]?.date === localDateStr()) return;
     takeSnapshot();
   });
 
   useEffect(() => {
     check();
-  }, [lastUpdated, totalAssets, totalLiabilities, netWorth, assetsLoading, sessionStatus]);
+  }, [lastUpdated, quoteError, totalAssets, totalLiabilities, netWorth, assetsLoading, sessionStatus]);
 }
