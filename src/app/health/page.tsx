@@ -12,6 +12,7 @@ import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
 import type { LucideIcon } from 'lucide-react';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const HealthScoreTrendChart = dynamic(
@@ -72,6 +73,7 @@ const METRIC_ACCENT: Record<string, { iconBg: string; iconText: string; bar: str
 const DEFAULT_ACCENT = { iconBg: 'bg-gray-50', iconText: 'text-gray-500', bar: 'bg-gray-400', stripe: 'bg-gray-300' };
 
 function MetricCard({ metric }: { metric: MetricResult }) {
+  const m = useMoneyFormat();
   const Icon = METRIC_ICON[metric.key] ?? Heart;
   const accent = METRIC_ACCENT[metric.key] ?? DEFAULT_ACCENT;
 
@@ -85,7 +87,7 @@ function MetricCard({ metric }: { metric: MetricResult }) {
       return `${(metric.rawValue * 100).toFixed(1)}%`;
     }
     if (metric.key === 'liquidity') return `${metric.rawValue.toFixed(1)} 個月`;
-    if (metric.key === 'cashflow') return `${metric.rawValue >= 0 ? '+' : ''}${metric.rawValue.toLocaleString()} / 月`;
+    if (metric.key === 'cashflow') return `${m.signed(metric.rawValue)} / 月`;
     return metric.rawValue > 0 ? `最近 ${metric.rawValue} 筆快照` : '尚無資料';
   })();
 

@@ -7,11 +7,13 @@ import { calcEndDate, generateSchedule, isPaymentDue } from '../../lib/loanUtils
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onRecord, onDelete, onUpdate }: {
   loan: LoanItem; onRecord: () => void; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
 }) {
   const { showValues } = useSettingsContext();
+  const m = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -153,7 +155,7 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
               <span className="text-gray-500">
                 已還 <b className="text-gray-700 tabular-nums">{paidCount}</b> 期
                 {loan.initialPrincipal && (
-                  <span className="text-gray-400 ml-1">（−{paidAmount.toLocaleString('en-US')}）</span>
+                  <span className="text-gray-400 ml-1">（−{m.num(paidAmount)}）</span>
                 )}
               </span>
               <span className="text-gray-500">
@@ -168,15 +170,15 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-gray-50 rounded-xl p-3">
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">初始貸款</p>
-            <p className="font-bold text-gray-700">{(loan.initialPrincipal ?? loan.principal).toLocaleString('en-US')}</p>
+            <p className="font-bold text-gray-700">{m.num(loan.initialPrincipal ?? loan.principal)}</p>
           </div>
           <div className="bg-rose-50 rounded-xl p-3">
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">目前餘額</p>
-            <p className="font-bold text-rose-600">{loan.principal.toLocaleString('en-US')}</p>
+            <p className="font-bold text-rose-600">{m.num(loan.principal)}</p>
           </div>
           <div className="bg-gray-50 rounded-xl p-3">
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">每月還款</p>
-            <p className="font-bold text-gray-700">{loan.monthlyPayment.toLocaleString('en-US')}</p>
+            <p className="font-bold text-gray-700">{m.num(loan.monthlyPayment)}</p>
           </div>
           <div className="bg-indigo-50 rounded-xl p-3">
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">預計到期</p>
@@ -206,11 +208,11 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">本月利息</span>
-                <b className="text-rose-500">{interest.toLocaleString('en-US')}</b>
+                <b className="text-rose-500">{m.num(interest)}</b>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">還款後餘額</span>
-                <b className="text-gray-700">{afterPay.toLocaleString('en-US')}</b>
+                <b className="text-gray-700">{m.num(afterPay)}</b>
               </div>
             </div>
 

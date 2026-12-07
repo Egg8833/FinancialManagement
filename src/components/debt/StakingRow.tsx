@@ -84,7 +84,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
       <div className="flex items-center gap-0 shrink-0">
         {/* 股票質押的「數量」等於借款金額、沒有意義，只在加密貨幣等確實有數量時顯示 */}
         {(!isBorrow || (item.amount > 0 && item.amount !== item.value)) && (
-          <div className="w-16 px-2"><p className="text-xs text-gray-500">數量</p><p className="font-medium tabular-nums">{item.amount.toLocaleString()}</p></div>
+          <div className="w-16 px-2"><p className="text-xs text-gray-500">數量</p><p className="font-medium tabular-nums">{showValues ? item.amount.toLocaleString('en-US', { maximumFractionDigits: 8 }) : '****'}</p></div>
         )}
         <div className="w-28 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款金額' : '存入金額'}</p><p className="font-medium tabular-nums">{showValues ? `${(item.value / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬` : '****'}</p></div>
         <div className="w-20 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款利率' : '收益率'}</p><p className={`font-bold ${isBorrow ? 'text-rose-600' : 'text-emerald-600'}`}>{item.apy}%</p></div>
@@ -107,7 +107,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
         onPartial={(date, amount) => {
           repayStakingItem(item.id, date, amount);
           setIsRepaying(false);
-          toast(`已記錄還款 ${amount.toLocaleString('en-US')}`);
+          toast(showValues ? `已記錄還款 ${amount.toLocaleString('en-US')}` : '已記錄還款');
         }}
         onClose={date => {
           closeStakingItem(item.id, date);

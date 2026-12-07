@@ -56,7 +56,7 @@ export function FireProjectionChart({ result, yearsToNeutralFire, extraMonthly, 
           <p className="text-center text-sm text-gray-500 mt-4 pt-4 border-t border-gray-100">
             以中性情境，距離財務自由還有 <strong className="text-indigo-600">{yearsToNeutralFire} 年</strong>
             {extraMonthly > 0 && extraYearsSaved !== null && extraYearsSaved > 0 && (
-              <span className="text-emerald-600">（每月多存 {extraMonthly.toLocaleString()} 可提早 {extraYearsSaved} 年）</span>
+              <span className="text-emerald-600">（每月多存 {fmt(extraMonthly)} 可提早 {extraYearsSaved} 年）</span>
             )}
           </p>
         )}

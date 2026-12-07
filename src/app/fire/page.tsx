@@ -255,13 +255,13 @@ function FireCalculator() {
               label="每月額外投入"
               value={extraMonthly} onChange={setExtraMonthly}
               min={0} max={50000} step={1000}
-              format={v => v === 0 ? '不額外投入' : `+${v.toLocaleString()}`}
+              format={v => v === 0 ? '不額外投入' : `+${formatAmount(v)}`}
             />
             {extraYearsSaved !== null && extraYearsSaved > 0 && (
               <div className="bg-white rounded-xl p-3 text-center">
                 <p className="text-xs text-gray-500 mb-0.5">提早達成 FIRE</p>
                 <p className="text-2xl font-black text-emerald-600">{extraYearsSaved} 年</p>
-                <p className="text-xs text-gray-400">每月多存 {extraMonthly.toLocaleString()} 元</p>
+                <p className="text-xs text-gray-400">每月多存 {formatAmount(extraMonthly)} 元</p>
               </div>
             )}
             {extraYearsSaved === 0 && extraMonthly > 0 && (
@@ -289,7 +289,8 @@ function FireCalculator() {
               <div className="bg-white/60 rounded-xl p-3">
                 <p className="text-xs text-emerald-700 font-bold mb-1">增加儲蓄動力</p>
                 <p className="text-sm text-gray-700 leading-relaxed">
-                  若每月額外多存 <span className="font-bold text-emerald-600">5,000</span> 元，
+                  {/* 5,000 是固定的試算假設,不是使用者的資料,隱藏金額時不需遮罩 */}
+                  若每月額外多存 <span className="font-bold text-emerald-600" data-public-amount>5,000</span> 元，
                   預計可提早 <span className="font-bold text-emerald-600">
                     {(() => {
                       const opt = calculateFire({
@@ -307,8 +308,8 @@ function FireCalculator() {
               <div className="bg-white/60 rounded-xl p-3">
                 <p className="text-xs text-emerald-700 font-bold mb-1">降低支出效益</p>
                 <p className="text-sm text-gray-700 leading-relaxed">
-                  若退休後每月減少 <span className="font-bold text-emerald-600">5,000</span> 元支出，
-                  目標金額將減少 <span className="font-bold text-emerald-600">{formatTWD(5000 * 12 / (swr/100))}</span>。
+                  若退休後每月減少 <span className="font-bold text-emerald-600" data-public-amount>5,000</span> 元支出，
+                  目標金額將減少 <span className="font-bold text-emerald-600" data-public-amount>{formatTWD(5000 * 12 / (swr/100))}</span>。
                 </p>
               </div>
             </div>
