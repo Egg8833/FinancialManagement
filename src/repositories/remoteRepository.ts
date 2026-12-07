@@ -1,16 +1,14 @@
 import { ConflictError, type EntityRepository } from './types';
+import { apiFetch, ApiError, type ApiInit } from '../lib/apiClient';
 
-async function request(url: string, init?: RequestInit): Promise<unknown> {
-  const res = await fetch(url, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  });
-  if (res.status === 409) throw new ConflictError();
-  if (!res.ok) {
-    const body = await res.json().catch(() => null) as { error?: { message?: string } } | null;
-    throw new Error(body?.error?.message || `API 錯誤(${res.status})`);
+/** 409 轉成 ConflictError(樂觀鎖:其他裝置已修改),其餘錯誤沿用 ApiError */
+async function request(url: string, init?: ApiInit): Promise<unknown> {
+  try {
+    return await apiFetch(url, init);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) throw new ConflictError();
+    throw e;
   }
-  return res.json();
 }
 
 export function createRemoteRepository<T extends { id: string }>(
@@ -46,7 +44,7 @@ export function createRemoteRepository<T extends { id: string }>(
 
     create(entity) {
       return enqueue(entity.id, async () => {
-        await request(endpoint, { method: 'POST', body: JSON.stringify({ data: entity }) });
+        await request(endpoint, { method: 'POST', json: { data: entity } });
         versions.set(entity.id, 1);
       });
     },
@@ -58,7 +56,7 @@ export function createRemoteRepository<T extends { id: string }>(
         if (latestUpdateSeq.get(entity.id) !== mySeq) return; // 已有更新的值排在後面
         const version = versions.get(entity.id) ?? 1;
         const body = await request(itemUrl(entity.id), {
-          method: 'PATCH', body: JSON.stringify({ data: entity, version }),
+          method: 'PATCH', json: { data: entity, version },
         }) as { version: number };
         versions.set(entity.id, body.version);
       });
@@ -76,7 +74,7 @@ export function createRemoteRepository<T extends { id: string }>(
       // 等所有進行中的單筆寫入結束,避免整批取代後又被舊請求覆寫
       await Promise.all([...queues.values()]);
       latestUpdateSeq.clear();
-      await request(endpoint, { method: 'PUT', body: JSON.stringify({ data: entities }) });
+      await request(endpoint, { method: 'PUT', json: { data: entities } });
       versions.clear();
       for (const e of entities) versions.set(e.id, 1);
     },

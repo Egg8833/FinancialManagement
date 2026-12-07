@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext';
 import {
   buildAutoDividendRecords, earliestBuyDate, isUSDPosition, type DividendPosition,
 } from '../lib/stockCalc';
+import { apiFetch } from '../lib/apiClient';
 
 // 每次載入頁面只自動同步一次(股票頁與績效分頁共用)
 let autoSynced = false;
@@ -36,9 +37,7 @@ export function useDividendSync({ auto = false }: { auto?: boolean } = {}) {
     try {
       const results = await Promise.allSettled(
         [...fromBySymbol].map(async ([symbol, from]) => {
-          const res = await fetch(`/api/dividends?symbol=${encodeURIComponent(symbol)}&from=${from}`);
-          if (!res.ok) throw new Error(symbol);
-          const data: { date: string; dividendPerShare: number }[] = await res.json();
+          const data = await apiFetch<{ date: string; dividendPerShare: number }[]>('/api/dividends', { query: { symbol, from } });
           const currency: 'TWD' | 'USD' = isUSDPosition(symbol, stockQuotes[symbol]) ? 'USD' : 'TWD';
           return { symbol, records: buildAutoDividendRecords(symbol, data, positions, currency) };
         }),

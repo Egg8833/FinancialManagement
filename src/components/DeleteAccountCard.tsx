@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Trash2, AlertTriangle } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { signOutAndClear } from '../lib/signOutAndClear';
+import { apiFetch } from '../lib/apiClient';
 
 /** 必須和 src/server/deleteAccount.ts 的 DELETE_ACCOUNT_CONFIRM 相同 */
 const DELETE_ACCOUNT_CONFIRM = 'DELETE_MY_ACCOUNT';
@@ -20,12 +21,7 @@ export function DeleteAccountCard() {
   const handleDelete = async () => {
     setBusy(true);
     try {
-      const res = await fetch('/api/user/account', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirm: DELETE_ACCOUNT_CONFIRM }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
+      await apiFetch('/api/user/account', { method: 'DELETE', json: { confirm: DELETE_ACCOUNT_CONFIRM } });
       if (clearLocal) {
         try { localStorage.clear(); } catch { /* 隱私模式等情況無法存取,略過 */ }
       }

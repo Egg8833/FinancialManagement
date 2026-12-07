@@ -8,6 +8,7 @@ import { useAssetContext } from '../context/AssetContext';
 import { useAppStateContext } from '../context/AppStateContext';
 import { useToast } from '../context/ToastContext';
 import type { AssetCategory, LiabilityItem, AssetSnapshot } from '../types';
+import { apiTry } from '../lib/apiClient';
 
 /**
  * 其餘雲端同步網域（貸款、股票、現金流、目標、FIRE 設定…）對應的 app_state 鍵名與
@@ -103,13 +104,11 @@ export function ImportPromptModal() {
     if (mode !== 'cloud' || checkedFor === 'cloud') return;
     setCheckedFor('cloud');
     (async () => {
-      try {
-        const res = await fetch('/api/user/summary');
-        if (!res.ok) return;
-        const summary = await res.json() as { assets: boolean; liabilities: boolean; snapshots: boolean };
-        const cloudEmpty = !summary.assets && !summary.liabilities && !summary.snapshots;
-        if (cloudEmpty && hasMeaningfulLocalData()) setShow(true);
-      } catch { /* 靜默:下次登入再問 */ }
+      // 失敗時靜默:下次登入再問
+      const summary = await apiTry<{ assets: boolean; liabilities: boolean; snapshots: boolean }>('/api/user/summary');
+      if (!summary) return;
+      const cloudEmpty = !summary.assets && !summary.liabilities && !summary.snapshots;
+      if (cloudEmpty && hasMeaningfulLocalData()) setShow(true);
     })();
   }, [mode, checkedFor]);
 

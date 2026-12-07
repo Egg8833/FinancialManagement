@@ -28,6 +28,7 @@ import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { downloadShareImage, type ShareImageInput } from '../../components/review/shareImage';
 import { StatCard, Section } from '../../components/review/ReviewParts';
 import { annualDebtCost } from '../../lib/annualDebtCost';
+import { fetchHistoryBars } from '../../lib/apiClient';
 
 const ReviewNetWorthChart = dynamic(
   () => import('../../components/review/ReviewNetWorthChart').then(m => ({ default: m.ReviewNetWorthChart })),
@@ -39,15 +40,9 @@ const pctStr = (n: number, digits = 1) => `${n >= 0 ? '+' : ''}${n.toFixed(digit
 
 /** 年初(或年底)收盤價:取區間內第一筆或最後一筆 */
 async function fetchClose(symbol: string, from: string, to: string, pick: 'first' | 'last'): Promise<number | null> {
-  try {
-    const res = await fetch(`/api/history?symbol=${encodeURIComponent(symbol)}&period1=${from}&period2=${to}`);
-    if (!res.ok) return null;
-    const bars = (await res.json()) as { date: string; close: number }[];
-    if (!bars.length) return null;
-    return (pick === 'first' ? bars[0] : bars[bars.length - 1]).close;
-  } catch {
-    return null;
-  }
+  const bars = await fetchHistoryBars(symbol, from, to);
+  if (!bars?.length) return null;
+  return (pick === 'first' ? bars[0] : bars[bars.length - 1]).close;
 }
 
 export default function AnnualReviewPage() {

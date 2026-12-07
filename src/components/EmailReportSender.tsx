@@ -9,6 +9,7 @@ import { useSettingsContext } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
+import { apiFetch, ApiError } from '../lib/apiClient';
 
 /**
  * 手動寄送資產報表對話框(由頂部「資料」選單開啟):僅限登入使用者,收件人固定為登入帳號的 Email,
@@ -39,22 +40,21 @@ export function EmailReportSender({ onClose }: { onClose: () => void }) {
     setSending(true);
     setResult(null);
 
+    const fail = (msg: string) => {
+      setResult({ success: false, message: msg });
+      toast(msg, 'error');
+    };
     try {
-      const res = await fetch('/api/user/report', { method: 'POST' });
-      const data = await res.json().catch(() => ({}));
-
-      if (res.ok && data.success) {
+      const data = await apiFetch<{ success?: boolean; message?: string; error?: string }>('/api/user/report', { method: 'POST' });
+      if (data?.success) {
         setResult({ success: true, message: data.message || '報表寄送成功！' });
         toast('📧 資產報表已寄出');
         setLastReportSent(localDateStr());
       } else {
-        setResult({ success: false, message: data.error || '寄送失敗' });
-        toast(data.error || '寄送失敗', 'error');
+        fail(data?.error || '寄送失敗');
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '網路連線失敗';
-      setResult({ success: false, message: msg });
-      toast(msg, 'error');
+      fail(err instanceof ApiError ? err.message : '網路連線失敗');
     } finally {
       setSending(false);
     }

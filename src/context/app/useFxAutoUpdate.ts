@@ -5,13 +5,11 @@ import { useSettingsContext } from '../SettingsContext';
 import { useRepositories } from '../RepositoryContext';
 import { localDateStr } from '../../lib/dateUtils';
 import { FOREIGN_CURRENCIES, fxSymbol, parseFxQuotes, type FxRates } from '../../lib/fx';
+import { fetchQuotes } from '../../lib/apiClient';
 
 /** 向報價 API 查所有支援外幣對台幣的匯率;失敗時丟錯 */
 export async function fetchFxRates(): Promise<FxRates> {
-  const symbols = FOREIGN_CURRENCIES.map(fxSymbol).join(',');
-  const res = await fetch(`/api/quote?symbols=${encodeURIComponent(symbols)}`);
-  if (!res.ok) throw new Error(`quote ${res.status}`);
-  const rates = parseFxQuotes(await res.json());
+  const rates = parseFxQuotes(await fetchQuotes(FOREIGN_CURRENCIES.map(fxSymbol)));
   if (Object.keys(rates).length === 0) throw new Error('no fx data');
   return rates;
 }

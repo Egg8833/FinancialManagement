@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { AnnouncedDividend, PastDividend } from '../lib/upcomingDividends';
+import { apiTry } from '../lib/apiClient';
 
 export type UpcomingDividendData = {
   announced: Record<string, AnnouncedDividend>;
@@ -18,15 +19,12 @@ const cache = new Map<string, { at: number; promise: Promise<UpcomingDividendDat
 async function load(symbols: string[]): Promise<UpcomingDividendData> {
   const out: UpcomingDividendData = { announced: {}, history: {} };
   for (let i = 0; i < symbols.length; i += BATCH) {
-    try {
-      const res = await fetch(`/api/dividends/upcoming?symbols=${encodeURIComponent(symbols.slice(i, i + BATCH).join(','))}`);
-      if (!res.ok) continue;
-      const data = await res.json();
-      Object.assign(out.announced, data.announced ?? {});
-      Object.assign(out.history, data.history ?? {});
-    } catch {
-      // 單批失敗不影響其他批;前端會退回用自己的股利紀錄推估
-    }
+    // 單批失敗不影響其他批;前端會退回用自己的股利紀錄推估
+    const data = await apiTry<Partial<UpcomingDividendData>>('/api/dividends/upcoming', {
+      query: { symbols: symbols.slice(i, i + BATCH).join(',') },
+    });
+    Object.assign(out.announced, data?.announced ?? {});
+    Object.assign(out.history, data?.history ?? {});
   }
   return out;
 }

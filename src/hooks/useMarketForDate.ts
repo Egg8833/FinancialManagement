@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { MarketIndexPoint } from '../types';
 import { MARKET_SYMBOLS, marketPointFromBars } from '../lib/marketIndex';
 import { localDateStr } from '../lib/dateUtils';
+import { fetchHistoryBars } from '../lib/apiClient';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -22,13 +23,8 @@ export function useMarketForDate(date: string | undefined, enabled: boolean): Ma
     const p2 = localDateStr(new Date(d.getTime() + DAY));
     (async () => {
       const points = await Promise.all(MARKET_SYMBOLS.map(async sym => {
-        try {
-          const res = await fetch(`/api/history?symbol=${encodeURIComponent(sym)}&period1=${p1}&period2=${p2}`, { signal: ctrl.signal });
-          if (!res.ok) return null;
-          return marketPointFromBars(sym, await res.json(), date);
-        } catch {
-          return null;
-        }
+        const bars = await fetchHistoryBars(sym, p1, p2, ctrl.signal);
+        return bars ? marketPointFromBars(sym, bars, date) : null;
       }));
       if (!ctrl.signal.aborted) setState({ date, points: points.filter((p): p is MarketIndexPoint => p !== null) });
     })();
