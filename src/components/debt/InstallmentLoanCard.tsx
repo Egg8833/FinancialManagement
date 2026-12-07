@@ -13,6 +13,7 @@ import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onRecord, onDelete, onUpdate }: {
   loan: LoanItem; onRecord: () => void; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
 }) {
+  const mf = useMoneyFormat();
   const { showValues } = useSettingsContext();
   const m = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
@@ -77,7 +78,7 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
             {!isPaidOff && (
               confirming ? (
                 <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 text-sm">
-                  <span className="text-rose-700 font-medium">負債 −{showValues ? loan.monthlyPayment.toLocaleString('en-US') : '****'}</span>
+                  <span className="text-rose-700 font-medium">負債 −{mf.dec(loan.monthlyPayment)}</span>
                   <button aria-label="確認記錄還款" title="確認記錄還款" onClick={() => { onRecord(); setConfirming(false); }} className="text-rose-600 hover:text-rose-800"><Check className="w-4 h-4" /></button>
                   <button aria-label="取消" title="取消" onClick={() => setConfirming(false)} className="text-gray-400"><X className="w-4 h-4" /></button>
                 </div>

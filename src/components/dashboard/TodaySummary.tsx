@@ -9,7 +9,7 @@ import { useStockContext } from '../../context/StockContext';
 import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useBillsContext } from '../../context/BillsContext';
-import { formatCurrency } from '../../lib/utils';
+import { formatMoney, MASK } from '../../lib/moneyFormat';
 import { localDateStr } from '../../lib/dateUtils';
 import { daysBetween, netWorthChange, nextPayment, stockDayChange, type UpcomingPayment } from '../../lib/todaySummary';
 
@@ -20,7 +20,7 @@ import { useUpcomingDividends } from '../../hooks/useUpcomingDividends';
 
 function signed(n: number, show: boolean) {
   if (!show) return '****';
-  const s = formatCurrency(Math.abs(n), true);
+  const s = formatMoney(Math.abs(n));
   return `${n > 0 ? '+' : n < 0 ? '−' : ''}${s}`;
 }
 
@@ -174,7 +174,7 @@ export function TodaySummary() {
                 </span>
               </p>
               <p className="text-xs text-gray-500 tabular-nums">
-                {PAY_KIND_LABEL[pay.kind]}{formatCurrency(pay.amount, showValues)}
+                {PAY_KIND_LABEL[pay.kind]}{showValues ? formatMoney(pay.amount) : MASK}
               </p>
             </>
           ) : (
@@ -194,7 +194,7 @@ export function TodaySummary() {
                 {divs.slice(0, 2).map(d => `${d.symbol.replace(/\.TWO?$/, '')} ${shortDate(d.exDate)}`).join('、')}
                 {divs.length > 2 && <span className="text-xs text-gray-500"> 等 {divs.length} 檔</span>}
               </p>
-              <p className="text-xs text-gray-500 tabular-nums">約 {formatCurrency(divTotal, showValues)}</p>
+              <p className="text-xs text-gray-500 tabular-nums">約 {showValues ? formatMoney(divTotal) : MASK}</p>
             </>
           ) : (
             <p className="text-xs text-gray-400 mt-1">{stockItems.length ? '近期沒有配息' : '加入持股後會自動預估'}</p>

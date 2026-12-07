@@ -10,6 +10,7 @@ import type { AssetSnapshot } from '../../types';
 import { diffCategories, diffLines, mergeStockLines, previousSnapshot, type DiffRow } from '../../lib/snapshotDetail';
 import { useSnapshotDetails } from '../../hooks/useSnapshotDetails';
 import { useMarketForDate } from '../../hooks/useMarketForDate';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { marketIndexName, marketPointPct } from '../../lib/marketIndex';
 
 /**
@@ -30,15 +31,17 @@ function dateLabel(d: string) {
   return `${y}/${m}/${day}(${wd})`;
 }
 
-function useFmt(showValues: boolean) {
+function useFmt() {
+  const mf = useMoneyFormat();
   return useMemo(() => ({
-    money: (n: number) => (showValues ? `NT$ ${Math.round(n).toLocaleString()}` : '****'),
+    money: (n: number) => mf.money(n),
     /** 手機窄欄用:以「萬」為單位 */
-    compact: (n: number) => (showValues ? `${(n / 10_000).toLocaleString(undefined, { maximumFractionDigits: 1 })}萬` : '****'),
-    signed: (n: number) => (showValues ? `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n)).toLocaleString()}` : ''),
+    compact: (n: number) => mf.wan(n),
+    /** 隱藏金額時只留箭頭,不顯示遮罩 */
+    signed: (n: number) => (mf.show ? (n === 0 ? '±0' : mf.signed(n)) : ''),
     pct: (delta: number, before: number | null) =>
       before && before !== 0 ? `${delta >= 0 ? '+' : '−'}${Math.abs((delta / before) * 100).toFixed(1)}%` : '',
-  }), [showValues]);
+  }), [mf]);
 }
 
 function SummaryTile({ label, now, before, tone, fmt }: {
@@ -148,7 +151,7 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const fmt = useFmt(showValues);
+  const fmt = useFmt();
 
   const sorted = useMemo(() => [...snapshots].sort((a, b) => a.date.localeCompare(b.date)), [snapshots]);
   const index = sorted.findIndex(s => s.id === snapshotId);

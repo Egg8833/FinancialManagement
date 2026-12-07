@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { SnapshotDetailDialog } from './SnapshotDetailDialog';
 import { ConfirmDialog } from '../ConfirmDialog';
 import type { AssetSnapshot } from '../../types';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export function SnapshotTable({
   snapshots,
@@ -18,6 +19,7 @@ export function SnapshotTable({
   onDelete: (id: string) => void;
   loading?: boolean;
 }) {
+  const mf = useMoneyFormat();
   const [toDelete, setToDelete] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -76,18 +78,18 @@ export function SnapshotTable({
                       {(snap.detail || snap.hasDetail) && <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-indigo-400 align-middle" title="含細項" />}
                     </td>
                     <td className="px-4 py-2 text-right font-mono text-gray-800">
-                      {showValues ? `NT$${snap.totalAssets.toLocaleString()}` : '●●●●●'}
+                      {mf.money(snap.totalAssets)}
                     </td>
                     <td className="px-4 py-2 text-right font-mono text-rose-600">
-                      {showValues ? `NT$${snap.totalLiabilities.toLocaleString()}` : '●●●●●'}
+                      {mf.money(snap.totalLiabilities)}
                     </td>
                     <td className="px-4 py-2 text-right font-mono text-indigo-600">
-                      {showValues ? `NT$${snap.netWorth.toLocaleString()}` : '●●●●●'}
+                      {mf.money(snap.netWorth)}
                     </td>
                     <td className={`px-4 py-2 text-right font-mono hidden sm:table-cell ${
                       delta === null || delta === 0 ? 'text-gray-400' : delta > 0 ? 'text-rose-600' : 'text-emerald-600'
                     }`}>
-                      {delta === null ? '—' : delta === 0 ? '±0' : `${delta > 0 ? '▲' : '▼'}${showValues ? ` ${Math.abs(Math.round(delta)).toLocaleString()}` : ''}`}
+                      {delta === null ? '—' : delta === 0 ? '±0' : `${delta > 0 ? '▲' : '▼'}${mf.show ? ` ${mf.num(Math.abs(delta))}` : ''}`}
                     </td>
                     <td className="px-4 py-2 text-right font-mono hidden md:table-cell whitespace-nowrap">
                       <TwiiCell snap={snap} />

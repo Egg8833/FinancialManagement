@@ -5,15 +5,16 @@ import { Building2, CreditCard, Pencil, Trash2, Plus } from 'lucide-react';
 import type { LiabilityItem } from '../types';
 import { useToast } from '../context/ToastContext';
 import { AmountInput } from './ui/AmountInput';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 interface EditableLiabilityRowProps {
   item: LiabilityItem;
-  showValues: boolean;
   onUpdate: (name: string, amount: number) => void;
   onDelete: () => void;
 }
 
-export function EditableLiabilityRow({ item, showValues, onUpdate, onDelete }: EditableLiabilityRowProps) {
+export function EditableLiabilityRow({ item, onUpdate, onDelete }: EditableLiabilityRowProps) {
+  const mf = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(item.name);
   const [editAmount, setEditAmount] = useState(item.amount.toString());
@@ -72,7 +73,7 @@ export function EditableLiabilityRow({ item, showValues, onUpdate, onDelete }: E
         </div>
       </div>
       <div className="text-right">
-        <div className="font-bold text-gray-900">{showValues ? item.amount.toLocaleString('en-US') : '****'}</div>
+        <div className="font-bold text-gray-900">{mf.dec(item.amount)}</div>
       </div>
       
       {!item.id.startsWith('auto-') && (
@@ -134,8 +135,6 @@ export function AddLiabilityRow({ onAdd }: AddLiabilityRowProps) {
 interface LiabilitiesCardProps {
   liabilities: LiabilityItem[];
   totalLiabilities: number;
-  showValues: boolean;
-  formatCurrency: (amount: number) => string;
   onUpdateLiability: (itemId: string, name: string, amount: number) => void;
   onDeleteLiability: (itemId: string) => void;
   onAddLiability: (name: string, amount: number) => void;
@@ -144,17 +143,16 @@ interface LiabilitiesCardProps {
 export function LiabilitiesCard({
   liabilities,
   totalLiabilities,
-  showValues,
-  formatCurrency,
   onUpdateLiability,
   onDeleteLiability,
   onAddLiability
 }: LiabilitiesCardProps) {
+  const fmt = useMoneyFormat();
   return (
     <div className="bg-white rounded-2xl shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden">
       <div className="bg-slate-50 p-6 border-b border-gray-100">
         <p className="text-sm text-gray-500 mb-1">目前負債總額</p>
-        <h4 className="text-3xl font-bold text-gray-900">{formatCurrency(totalLiabilities)}</h4>
+        <h4 className="text-3xl font-bold text-gray-900">{fmt.money(totalLiabilities)}</h4>
       </div>
       
       <div className="p-4 space-y-3">
@@ -162,7 +160,6 @@ export function LiabilitiesCard({
           <EditableLiabilityRow 
             key={item.id} 
             item={item} 
-            showValues={showValues}
             onUpdate={(name, amount) => onUpdateLiability(item.id, name, amount)}
             onDelete={() => onDeleteLiability(item.id)}
           />

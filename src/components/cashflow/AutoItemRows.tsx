@@ -1,16 +1,16 @@
 "use client";
 import { useMemo } from 'react';
 import { useLoanContext } from '../../context/LoanContext';
-import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
 import { isBorrow } from '../../lib/stakingType';
 import { useInterestIncome } from '../../hooks/useInterestIncome';
 import { useBillsContext } from '../../context/BillsContext';
 import { premiumsInMonth } from '../../lib/insurance';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 /** 有年利率的資產(活存、定存等)每月利息,自動計入收入 */
 export function AutoStakingIncomeRow() {
-  const { showValues } = useSettingsContext();
+  const mf = useMoneyFormat();
   const total = useInterestIncome();
   if (total === 0) return null;
   return (
@@ -20,14 +20,14 @@ export function AutoStakingIncomeRow() {
         <span className="ml-2 px-1 py-0.5 bg-rose-100 text-rose-600 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
       </div>
       <span className="font-bold text-rose-700 text-sm tabular-nums">
-        {showValues ? Math.round(total).toLocaleString('en-US') : '****'}
+        {mf.num(total)}
       </span>
     </div>
   );
 }
 
 export function AutoStakingExpenseRow() {
-  const { showValues } = useSettingsContext();
+  const mf = useMoneyFormat();
   const { stakingItems } = useLoanContext();
   const total = useMemo(() => stakingItems
     .filter(i => isBorrow(i))
@@ -40,14 +40,14 @@ export function AutoStakingExpenseRow() {
         <span className="ml-2 px-1 py-0.5 bg-emerald-100 text-emerald-500 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
       </div>
       <span className="font-bold text-emerald-700 text-sm tabular-nums">
-        {showValues ? Math.round(total).toLocaleString('en-US') : '****'}
+        {mf.num(total)}
       </span>
     </div>
   );
 }
 
 export function AutoLoanExpenseRows() {
-  const { showValues } = useSettingsContext();
+  const mf = useMoneyFormat();
   const { loans } = useLoanContext();
   const active = loans.filter((l: LoanItem) => l.principal > 0);
   if (active.length === 0) return null;
@@ -60,7 +60,7 @@ export function AutoLoanExpenseRows() {
             <span className="ml-2 px-1 py-0.5 bg-emerald-100 text-emerald-500 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
           </div>
           <span className="font-bold text-emerald-700 text-sm tabular-nums">
-            {showValues ? loan.monthlyPayment.toLocaleString('en-US') : '****'}
+            {mf.dec(loan.monthlyPayment)}
           </span>
         </div>
       ))}
@@ -70,7 +70,7 @@ export function AutoLoanExpenseRows() {
 
 /** 保單頁的保費:只在繳費的月份列入支出(年繳出現在繳費那個月) */
 export function AutoPremiumExpenseRows({ monthKey }: { monthKey: string }) {
-  const { showValues } = useSettingsContext();
+  const mf = useMoneyFormat();
   const { insurancePolicies } = useBillsContext();
   const due = useMemo(() => insurancePolicies
     .map(p => ({ p, amount: premiumsInMonth([p], monthKey) }))
@@ -85,7 +85,7 @@ export function AutoPremiumExpenseRows({ monthKey }: { monthKey: string }) {
             <span className="ml-2 px-1 py-0.5 bg-emerald-100 text-emerald-500 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
           </div>
           <span className="font-bold text-emerald-700 text-sm tabular-nums">
-            {showValues ? amount.toLocaleString('en-US') : '****'}
+            {mf.dec(amount)}
           </span>
         </div>
       ))}

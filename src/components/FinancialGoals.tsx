@@ -8,7 +8,7 @@ import { useSettingsContext } from '../context/SettingsContext';
 import type { FinancialGoal } from '../types';
 import { useToast } from '../context/ToastContext';
 import { resolveCurrentAmount } from '../lib/goalUtils';
-import { formatCurrency } from '../lib/utils';
+import { formatMoney } from '../lib/moneyFormat';
 import { removeById, restoreInto } from '../lib/undo';
 import { GOAL_TEMPLATES, type GoalTemplate } from '../lib/demoData';
 import { GOAL_ICON_LABELS, COLOR_OPTIONS } from './goals/goalMeta';
@@ -126,7 +126,7 @@ export function FinancialGoals() {
             {newHasLinks ? (
               <div className="border border-indigo-200 rounded-lg px-3 py-2 text-sm bg-indigo-50 text-indigo-700 font-medium">
                 {showValues
-                  ? `${formatCurrency(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: newLinks.assetIds, linkedStockIds: newLinks.stockIds }, assets, stockValues), true)}（連結自動計算）`
+                  ? `${formatMoney(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: newLinks.assetIds, linkedStockIds: newLinks.stockIds }, assets, stockValues))}（連結自動計算）`
                   : '****'}
               </div>
             ) : (

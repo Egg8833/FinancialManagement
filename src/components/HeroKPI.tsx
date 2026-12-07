@@ -2,12 +2,12 @@
 
 import { useState, memo } from 'react';
 import { Wallet, ArrowUpRight, ArrowDownRight, Target, Pencil, Check, X, Trophy } from 'lucide-react';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 interface HeroKPIProps {
   netWorth: number;
   totalAssets: number;
   totalLiabilities: number;
-  formatCurrency: (amount: number) => string;
   showValues: boolean;
   netWorthGoal: number;
   setNetWorthGoal: (goal: number) => void;
@@ -15,7 +15,8 @@ interface HeroKPIProps {
   momDelta: number | null;
 }
 
-export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabilities, formatCurrency, showValues, netWorthGoal, setNetWorthGoal, monthlyNetCashFlow, momDelta }: HeroKPIProps) {
+export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabilities, showValues, netWorthGoal, setNetWorthGoal, monthlyNetCashFlow, momDelta }: HeroKPIProps) {
+  const fmt = useMoneyFormat();
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState('');
 
@@ -57,7 +58,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
           <Wallet className="w-24 h-24 text-indigo-600" />
         </div>
         <p className="text-sm font-medium text-gray-500 mb-2">我的淨資產 (TWD)</p>
-        <h2 className="text-4xl font-bold text-gray-900 mb-2">{formatCurrency(netWorth)}</h2>
+        <h2 className="text-4xl font-bold text-gray-900 mb-2">{fmt.money(netWorth)}</h2>
         {momDelta !== null && (
           <div className={`inline-flex items-center gap-1 text-xs font-semibold mb-3 px-2.5 py-1 rounded-full ${momDelta >= 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}>
             {momDelta >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
@@ -73,7 +74,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
             <div className="flex justify-between text-xs mb-1">
               <span className="flex items-center gap-1 text-gray-400">
                 <Target className="w-3 h-3" />
-                目標 {showValues ? Math.round(netWorthGoal / 10000).toLocaleString() : '****'} 萬
+                目標 {fmt.num(netWorthGoal / 10000)} 萬
               </span>
               {achieved ? (
                 <span className="flex items-center gap-1 font-bold text-amber-500">
@@ -95,7 +96,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
             <p className="text-[10px] mt-1">
               {achieved ? (
                 <span className="text-amber-500 font-medium">
-                  已超越目標 {formatCurrency(netWorth - netWorthGoal)}，恭喜達標！🎉
+                  已超越目標 {fmt.money(netWorth - netWorthGoal)}，恭喜達標！🎉
                 </span>
               ) : (
                 <span className="text-gray-400">
@@ -144,13 +145,13 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
 
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">
         <p className="text-sm font-medium text-gray-500 mb-2">總資產</p>
-        <h2 className="text-3xl font-bold text-gray-900 mb-2">{formatCurrency(totalAssets)}</h2>
+        <h2 className="text-3xl font-bold text-gray-900 mb-2">{fmt.money(totalAssets)}</h2>
         <p className="text-xs text-gray-400">含股票市值，股價即時更新</p>
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">
         <p className="text-sm font-medium text-gray-500 mb-2">總負債</p>
-        <h2 className="text-3xl font-bold text-gray-900 mb-4">{formatCurrency(totalLiabilities)}</h2>
+        <h2 className="text-3xl font-bold text-gray-900 mb-4">{fmt.money(totalLiabilities)}</h2>
         <div className="w-full bg-gray-100 rounded-full h-1.5 mb-2 overflow-hidden">
           <div className="bg-rose-400 h-1.5 rounded-full" style={{ width: totalAssets > 0 ? `${Math.min((totalLiabilities / totalAssets) * 100, 100)}%` : '0%' }}></div>
         </div>

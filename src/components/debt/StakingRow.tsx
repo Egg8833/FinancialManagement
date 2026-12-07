@@ -7,11 +7,13 @@ import { PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDelete }: {
   item: StakingItem; type: StakingType;
   onUpdate: (d: Partial<StakingItem>) => void; onDelete: () => void;
 }) {
+  const mf = useMoneyFormat();
   const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
   const [isRepaying, setIsRepaying] = useState(false);
@@ -88,7 +90,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
           )}
           {isBorrow && repaidTotal > 0 && (
             <p className="text-xs text-emerald-600 mt-0.5">
-              已部分還款 {item.repayments!.length} 筆，共 {showValues ? repaidTotal.toLocaleString('en-US') : '****'}
+              已部分還款 {item.repayments!.length} 筆，共 {mf.dec(repaidTotal)}
             </p>
           )}
         </div>
@@ -100,7 +102,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
         )}
         <div className="w-28 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款金額' : '存入金額'}</p><p className="font-medium tabular-nums">{showValues ? `${(item.value / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬` : '****'}</p></div>
         <div className="w-20 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款利率' : '收益率'}</p><p className={`font-bold ${isBorrow ? 'text-rose-600' : 'text-emerald-600'}`}>{item.apy}%</p></div>
-        <div className="w-24 px-2"><p className="text-xs text-gray-500">{isBorrow ? '月利息支出' : '月收益'}</p><p className={`font-bold tabular-nums ${isBorrow ? 'text-rose-600' : 'text-emerald-600'}`}>{showValues ? monthly.toLocaleString('en-US') : '****'}</p></div>
+        <div className="w-24 px-2"><p className="text-xs text-gray-500">{isBorrow ? '月利息支出' : '月收益'}</p><p className={`font-bold tabular-nums ${isBorrow ? 'text-rose-600' : 'text-emerald-600'}`}>{mf.dec(monthly)}</p></div>
         <div className="px-2 flex gap-2">
           {isBorrow && (
             <button onClick={() => setIsRepaying(v => !v)} className="px-3 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">

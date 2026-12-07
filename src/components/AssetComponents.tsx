@@ -18,6 +18,7 @@ import { useSettingsContext } from '../context/SettingsContext';
 import { AmountInput } from './ui/AmountInput';
 import { CURRENCY_LABELS, FOREIGN_CURRENCIES, rateFor } from '../lib/fx';
 import { staleMonths } from '../lib/dateUtils';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 /** 新增/編輯資產項目的內容;外幣項目 amount 為換算後台幣 */
 export type AssetDraft = Pick<AssetItem, 'name' | 'amount' | 'currency' | 'foreignAmount' | 'apy'>;
@@ -72,13 +73,13 @@ const NO_RATE_MSG = '尚無此幣別匯率，請到設定頁按「立即更新�
 
 interface EditableAssetRowProps {
   item: AssetItem;
-  showValues: boolean;
   onUpdate: (draft: AssetDraft) => void;
   onDelete: () => void;
   dragHandle?: { attributes: DraggableAttributes; listeners: DraggableSyntheticListeners };
 }
 
-export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHandle }: EditableAssetRowProps) {
+export function EditableAssetRow({ item, onUpdate, onDelete, dragHandle }: EditableAssetRowProps) {
+  const mf = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(item.name);
   const isForeign = !!item.currency && item.currency !== 'TWD' && typeof item.foreignAmount === 'number';
@@ -163,7 +164,7 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
         <span className="text-gray-600">{item.name}</span>
         {isForeign && (
           <span className="text-[11px] text-gray-400 whitespace-nowrap" title={`以 ${CURRENCY_LABELS[item.currency!]} 計價，依每日匯率換算台幣`}>
-            {item.currency} {showValues ? item.foreignAmount!.toLocaleString('en-US') : '****'}
+            {item.currency} {mf.dec(item.foreignAmount!)}
           </span>
         )}
         {!!item.apy && (
@@ -173,7 +174,7 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
           <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded uppercase tracking-wider animate-pulse">Live</span>
         )}
       </div>
-      <span className="font-medium text-gray-900 mx-4">{showValues ? item.amount.toLocaleString('en-US') : '****'}</span>
+      <span className="font-medium text-gray-900 mx-4">{mf.dec(item.amount)}</span>
       <div className={`flex gap-1 transition-opacity ${item.id.startsWith('auto-') ? 'invisible' : 'opacity-60 sm:opacity-0 sm:group-hover:opacity-100'}`}>
         <button aria-label="編輯項目" title="編輯項目" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
         <button aria-label="刪除項目" title="刪除項目" onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
@@ -286,8 +287,6 @@ const CARD_COLOR_OPTIONS = [
 
 interface AssetCategoryCardProps {
   category: AssetCategory;
-  showValues: boolean;
-  formatCurrency: (amount: number) => string;
   onUpdateAsset: (categoryId: string, itemId: string, draft: AssetDraft) => void;
   onDeleteAsset: (categoryId: string, itemId: string) => void;
   onAddAsset: (categoryId: string, draft: AssetDraft) => void;
@@ -296,7 +295,8 @@ interface AssetCategoryCardProps {
   onDeleteCategory?: (id: string) => void;
 }
 
-export function AssetCategoryCard({ category, showValues, formatCurrency, onUpdateAsset, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
+export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
+  const fmt = useMoneyFormat();
   const [isEditingCard, setIsEditingCard] = useState(false);
   const [confirmDeleteCard, setConfirmDeleteCard] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -424,7 +424,7 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
                 </button>
               )}
             </div>
-            <h4 className="font-bold text-2xl text-gray-900">{formatCurrency(categoryTotal)}</h4>
+            <h4 className="font-bold text-2xl text-gray-900">{fmt.money(categoryTotal)}</h4>
           </div>
           <div className="flex items-center gap-1 mt-1">
             {(onUpdateCategory || onDeleteCategory) && (
@@ -464,7 +464,6 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
                   <SortableAssetRow
                     key={item.id}
                     item={item}
-                    showValues={showValues}
                     onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                     onDelete={() => onDeleteAsset(category.id, item.id)}
                   />
@@ -476,7 +475,6 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
               <EditableAssetRow
                 key={item.id}
                 item={item}
-                showValues={showValues}
                 onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                 onDelete={() => onDeleteAsset(category.id, item.id)}
               />
@@ -487,7 +485,6 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
             <EditableAssetRow
               key={item.id}
               item={item}
-              showValues={showValues}
               onUpdate={() => {}}
               onDelete={() => {}}
             />

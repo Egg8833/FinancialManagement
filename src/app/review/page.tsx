@@ -17,7 +17,7 @@ import { useLoanContext } from '../../context/LoanContext';
 import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
-import { formatCurrency } from '../../lib/utils';
+import { formatMoney, MASK } from '../../lib/moneyFormat';
 import { localDateStr } from '../../lib/dateUtils';
 import { positionTWD } from '../../lib/stockCalc';
 import { resolveCurrentAmount } from '../../lib/goalUtils';
@@ -28,6 +28,7 @@ import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { downloadShareImage, type ShareImageInput } from '../../components/review/shareImage';
 import { StatCard, Section } from '../../components/review/ReviewParts';
 import { annualDebtCost } from '../../lib/annualDebtCost';
+import { fetchHistoryBars } from '../../lib/apiClient';
 
 const ReviewNetWorthChart = dynamic(
   () => import('../../components/review/ReviewNetWorthChart').then(m => ({ default: m.ReviewNetWorthChart })),
@@ -39,15 +40,9 @@ const pctStr = (n: number, digits = 1) => `${n >= 0 ? '+' : ''}${n.toFixed(digit
 
 /** 年初(或年底)收盤價:取區間內第一筆或最後一筆 */
 async function fetchClose(symbol: string, from: string, to: string, pick: 'first' | 'last'): Promise<number | null> {
-  try {
-    const res = await fetch(`/api/history?symbol=${encodeURIComponent(symbol)}&period1=${from}&period2=${to}`);
-    if (!res.ok) return null;
-    const bars = (await res.json()) as { date: string; close: number }[];
-    if (!bars.length) return null;
-    return (pick === 'first' ? bars[0] : bars[bars.length - 1]).close;
-  } catch {
-    return null;
-  }
+  const bars = await fetchHistoryBars(symbol, from, to);
+  if (!bars?.length) return null;
+  return (pick === 'first' ? bars[0] : bars[bars.length - 1]).close;
 }
 
 export default function AnnualReviewPage() {
@@ -74,8 +69,8 @@ export default function AnnualReviewPage() {
     return Math.min(thisYear, ...years);
   }, [snapshots, annualEntries, dividendRecords, thisYear]);
 
-  const fmt = (n: number) => formatCurrency(n, showValues);
-  const signed = (n: number) => (showValues ? `${n >= 0 ? '+' : '−'}${formatCurrency(Math.abs(n), true)}` : '****');
+  const fmt = (n: number) => (showValues ? formatMoney(n) : MASK);
+  const signed = (n: number) => (showValues ? `${n >= 0 ? '+' : '−'}${formatMoney(Math.abs(n))}` : '****');
 
   const nw = useMemo(
     () => netWorthForYear(snapshots, year, { currentNetWorth: netWorth, today }),
@@ -146,7 +141,7 @@ export default function AnnualReviewPage() {
   // 亮點文字
   const highlights = useMemo(() => {
     const out: string[] = [];
-    if (nw && nw.delta > 0) out.push(`淨資產成長 ${nw.pct !== null ? pctStr(nw.pct) : formatCurrency(nw.delta, showValues)}`);
+    if (nw && nw.delta > 0) out.push(`淨資產成長 ${nw.pct !== null ? pctStr(nw.pct) : showValues ? formatMoney(nw.delta) : MASK}`);
     if (nw?.bestMonth) out.push(`${nw.bestMonth.month} 月是淨資產增加最多的月份`);
     if (cf.savingsRate !== null && cf.savingsRate >= 20) out.push(`儲蓄率 ${cf.savingsRate.toFixed(0)}%,超過建議的 20%`);
     if (div.total > 0) out.push(`全年領到 ${div.count} 筆現金股利${div.bySymbol[0] ? `,最多來自 ${short(div.bySymbol[0].symbol)}` : ''}`);
@@ -160,14 +155,14 @@ export default function AnnualReviewPage() {
   const handleShare = async () => {
     const tone = (n: number) => (n > 0 ? 'up' as const : n < 0 ? 'down' as const : 'neutral' as const);
     // 隱藏金額時分享圖只放百分比與筆數,不洩漏金額
-    const money = (n: number) => (showValues ? formatCurrency(n, true) : '—');
+    const money = (n: number) => (showValues ? formatMoney(n) : '—');
     // 主標:有淨資產資料用成長率,否則改用儲蓄率
     const head = nw
       ? {
           headline: '淨資產成長',
           headlineValue: nw.pct !== null ? pctStr(nw.pct) : showValues ? signed(nw.delta) : '—',
           headlineTone: tone(nw.delta),
-          subline: showValues ? `${formatCurrency(nw.start, true)} → ${formatCurrency(nw.end, true)}` : undefined,
+          subline: showValues ? `${formatMoney(nw.start)} → ${formatMoney(nw.end)}` : undefined,
         }
       : {
           headline: '全年儲蓄率',

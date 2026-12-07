@@ -6,7 +6,7 @@ import { useCashflowSources } from '../../hooks/useCashflowSources';
 import { useBillsContext } from '../../context/BillsContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { CashFlowItem, AnnualEntryCategory, MonthRecord } from '../../types';
-import { formatCurrency as _fmt, monthKey } from '../../lib/utils';
+import { monthKey } from '../../lib/utils';
 import { AnnualTracker } from '../../components/AnnualTracker';
 import { useToast } from '../../context/ToastContext';
 import { removeById, restoreInto } from '../../lib/undo';
@@ -94,7 +94,6 @@ export default function CashFlowPage() {
   const [filterKeyword, setFilterKeyword] = useState('');
   const [debouncedKeyword, setDebouncedKeyword] = useState('');
 
-  const formatCurrency = (amount: number) => _fmt(amount, showValues);
   const { toast, undoToast } = useToast();
 
   useEffect(() => {
@@ -262,8 +261,8 @@ export default function CashFlowPage() {
             isAddingIncome={isAddingIncome} setIsAddingIncome={setIsAddingIncome}
             isAddingExpense={isAddingExpense} setIsAddingExpense={setIsAddingExpense}
             debouncedKeyword={debouncedKeyword}
-            customCategories={customCategories} showValues={showValues}
-            viewBaseExpense={viewBaseExpense} monthKey={viewKey} formatCurrency={formatCurrency}
+            customCategories={customCategories}
+            viewBaseExpense={viewBaseExpense} monthKey={viewKey}
             onAddIncome={handleAddFixedIncome} onAddExpense={handleAddFixedExpense}
             onUpdate={handleUpdateFixedItem} onDelete={handleDeleteFixedItem}
           />
@@ -274,7 +273,6 @@ export default function CashFlowPage() {
             monthOneTimeIncomeTotal={monthOneTimeIncomeTotal} monthOneTimeExpenseTotal={monthOneTimeExpenseTotal}
             isAddingOneTimeIncome={isAddingOneTimeIncome} setIsAddingOneTimeIncome={setIsAddingOneTimeIncome}
             isAddingOneTimeExpense={isAddingOneTimeExpense} setIsAddingOneTimeExpense={setIsAddingOneTimeExpense}
-            showValues={showValues} formatCurrency={formatCurrency}
             onAddEntry={handleAddOneTimeEntry} onDeleteEntry={handleDeleteOneTimeEntry}
           />
 
@@ -282,7 +280,6 @@ export default function CashFlowPage() {
           <MonthTrendChart
             data={monthTrend}
             showValues={showValues}
-            formatCurrency={formatCurrency}
           />
 
         </>

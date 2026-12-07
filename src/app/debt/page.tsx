@@ -33,9 +33,11 @@ import { computePledgeRatios, computeCollateralByPlatform, getPledgeAlertLevel }
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
 import { isBorrow } from '../../lib/stakingType';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export default function BorrowingPage() {
-  const { usdToTwd, showValues, enablePledgeTracking } = useSettingsContext();
+  const mf = useMoneyFormat();
+  const { usdToTwd, enablePledgeTracking } = useSettingsContext();
   const { stockItems, stockQuotes } = useStockContext();
   const { loans, setLoans, recordLoanPayment, stakingItems, setStakingItems, allLoans, allStakingItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
   const { assetsLoading } = usePortfolioSummary();
@@ -183,8 +185,8 @@ export default function BorrowingPage() {
             <span className="font-bold text-gray-700">貸款</span>
           </div>
           <p className="text-xs text-gray-500">總負債</p>
-          <p className="text-xl font-bold text-rose-600 mb-1">{showValues ? totalLoanPrincipal.toLocaleString('en-US') : '****'}</p>
-          <p className="text-xs text-gray-500">每月還款 <span className="font-semibold text-gray-800">{showValues ? totalLoanMonthly.toLocaleString('en-US') : '****'}</span></p>
+          <p className="text-xl font-bold text-rose-600 mb-1">{mf.dec(totalLoanPrincipal)}</p>
+          <p className="text-xs text-gray-500">每月還款 <span className="font-semibold text-gray-800">{mf.dec(totalLoanMonthly)}</span></p>
         </div>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
@@ -192,8 +194,8 @@ export default function BorrowingPage() {
             <span className="font-bold text-gray-700">質押借款</span>
           </div>
           <p className="text-xs text-gray-500">借款本金</p>
-          <p className="text-xl font-bold text-indigo-700 mb-1">{showValues ? totalBorrowValue.toLocaleString('en-US') : '****'}</p>
-          <p className="text-xs text-gray-500">每月利息 <span className="font-semibold text-rose-600">{showValues ? Math.round(totalBorrowInterest).toLocaleString('en-US') : '****'}</span></p>
+          <p className="text-xl font-bold text-indigo-700 mb-1">{mf.dec(totalBorrowValue)}</p>
+          <p className="text-xs text-gray-500">每月利息 <span className="font-semibold text-rose-600">{mf.num(totalBorrowInterest)}</span></p>
         </div>
       </div>
 

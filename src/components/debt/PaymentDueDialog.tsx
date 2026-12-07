@@ -2,15 +2,15 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCw, Check } from 'lucide-react';
-import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export function PaymentDueDialog({ loans, onRecord, onClose }: {
   loans: LoanItem[];
   onRecord: (id: string) => void;
   onClose: () => void;
 }) {
-  const { showValues } = useSettingsContext();
+  const mf = useMoneyFormat();
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
 
   const handleConfirm = (id: string) => {
@@ -54,7 +54,7 @@ export function PaymentDueDialog({ loans, onRecord, onClose }: {
                   <div className="text-xs text-gray-500 mt-0.5">
                     還款日 <span className="font-medium text-amber-600">{loan.nextPaymentDate}</span>
                     <span className="mx-1.5 text-gray-300">·</span>
-                    每月還款 <span className="font-semibold text-gray-700">{showValues ? loan.monthlyPayment.toLocaleString('en-US') : '****'}</span>
+                    每月還款 <span className="font-semibold text-gray-700">{mf.dec(loan.monthlyPayment)}</span>
                   </div>
                 </div>
                 {isDone ? (

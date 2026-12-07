@@ -1,11 +1,13 @@
 "use client";
 
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export function ReviewNetWorthChart({ data, showValues }: {
   data: { month: number; netWorth: number }[];
   showValues: boolean;
 }) {
+  const mf = useMoneyFormat();
   const fmt = (v: number) => `${Math.round(v / 10_000).toLocaleString()}萬`;
   return (
     <div className="h-56">
@@ -25,7 +27,7 @@ export function ReviewNetWorthChart({ data, showValues }: {
             domain={['auto', 'auto']}
           />
           <Tooltip
-            formatter={(v: unknown) => [showValues ? `NT$ ${Math.round(v as number).toLocaleString()}` : '****', '淨資產']}
+            formatter={(v: unknown) => [mf.money(v as number), '淨資產']}
             contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }}
           />
           <Area type="monotone" dataKey="netWorth" stroke="#6366f1" strokeWidth={2.5} fill="url(#reviewNw)" dot={{ r: 3 }} />

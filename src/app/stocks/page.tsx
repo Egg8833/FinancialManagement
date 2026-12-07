@@ -187,8 +187,11 @@ export default function StocksPage() {
       ? prev.map(i => i.id === id ? remaining : i)
       : prev.filter(i => i.id !== id));
     const pnl = realizedProfit(soldCost, { ...sell, shares: soldShares });
-    toast(`已賣出 ${item.symbol} ${formatQty(soldShares, getMarket(item.symbol))}，已實現 ${pnl >= 0 ? '+' : ''}${Math.round(pnl).toLocaleString()}`, 'success');
-  }, [setSoldStocks, setStockItems, toast]);
+    // 隱藏金額時不在提示裡露出股數與損益
+    toast(f.show
+      ? `已賣出 ${item.symbol} ${formatQty(soldShares, getMarket(item.symbol))}，已實現 ${f.signed(pnl)}`
+      : `已賣出 ${item.symbol}`, 'success');
+  }, [setSoldStocks, setStockItems, toast, f]);
 
   const handleBuy = useCallback((id: string, buy: BuyInput) => {
     setStockItems(prev => prev.map(i => i.id === id ? applyBuy(i, buy, () => crypto.randomUUID()) : i));

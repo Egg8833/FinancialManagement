@@ -1,5 +1,6 @@
 "use client";
 import { TrendingUp } from 'lucide-react';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
   ResponsiveContainer, ReferenceLine,
@@ -15,10 +16,10 @@ interface TrendDataPoint {
 interface Props {
   data: TrendDataPoint[];
   showValues: boolean;
-  formatCurrency: (v: number) => string;
 }
 
-export function MonthTrendChart({ data, showValues, formatCurrency }: Props) {
+export function MonthTrendChart({ data, showValues }: Props) {
+  const fmt = useMoneyFormat();
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm mb-8">
       <div className="flex items-center gap-2 mb-1">
@@ -37,7 +38,7 @@ export function MonthTrendChart({ data, showValues, formatCurrency }: Props) {
             width={38}
           />
           <Tooltip
-            formatter={(v, name) => [formatCurrency(Number(v)), String(name)]}
+            formatter={(v, name) => [fmt.money(Number(v)), String(name)]}
             contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }}
           />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />

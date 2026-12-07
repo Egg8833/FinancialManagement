@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { AssetSnapshot, SnapshotDetail } from '../types';
+import { apiFetch, ApiError } from '../lib/apiClient';
 
 /** 已載入的細項(id → detail),跨開關視窗共用;快照建立後細項不會再變 */
 const cache = new Map<string, SnapshotDetail | null>();
@@ -12,14 +13,16 @@ function fetchDetail(id: string): Promise<SnapshotDetail | null> {
   if (cached !== undefined) return Promise.resolve(cached);
   let p = inflight.get(id);
   if (!p) {
-    p = fetch(`/api/user/snapshots/${encodeURIComponent(id)}`)
-      .then(res => (res.ok ? res.json() : null))
-      .then((row: { data?: AssetSnapshot } | null) => {
-        const detail = row?.data?.detail ?? null;
-        cache.set(id, detail);
-        return detail;
+    p = apiFetch<{ data?: AssetSnapshot } | null>(`/api/user/snapshots/${encodeURIComponent(id)}`)
+      .then(
+        row => row?.data?.detail ?? null,
+        // 伺服器回錯誤(例如已刪除)視為沒有細項並快取;網路錯誤不快取,下次開啟再試
+        err => (err instanceof ApiError ? null : undefined),
+      )
+      .then(detail => {
+        if (detail !== undefined) cache.set(id, detail);
+        return detail ?? null;
       })
-      .catch(() => null) // 網路錯誤不快取,下次開啟再試
       .finally(() => inflight.delete(id));
     inflight.set(id, p);
   }

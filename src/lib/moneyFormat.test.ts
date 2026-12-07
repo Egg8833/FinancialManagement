@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeMoneyFormat, MASK } from './moneyFormat';
+import { makeMoneyFormat, formatMoney, MASK } from './moneyFormat';
 
 describe('makeMoneyFormat', () => {
   const f = makeMoneyFormat(true);
@@ -17,6 +17,14 @@ describe('makeMoneyFormat', () => {
     expect(f.signed(0)).toBe('0');
     expect(f.wan(123_456)).toBe('12.3萬');
     expect(f.qty(12.3456789)).toBe('12.3457');
+  });
+
+  it('dec 保留小數,formatMoney 不遮罩', () => {
+    expect(f.dec(1234.5678)).toBe('1,234.568');
+    expect(f.dec(1234.5678, 1)).toBe('1,234.6');
+    expect(f.dec(1000)).toBe('1,000');
+    expect(formatMoney(-1234.4)).toBe('−NT$1,234');
+    expect(makeMoneyFormat(false).dec(1)).toBe(MASK);
   });
 
   it('隱藏時一律遮罩', () => {

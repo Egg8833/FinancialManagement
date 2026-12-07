@@ -8,6 +8,7 @@ import { useAppStateContext } from './AppStateContext';
 import type { StockItem, StockQuote, DividendRecord, SoldStockItem } from '../types';
 import { anyHeldMarketOpen, marketOpenStatus } from '../lib/stockCalc';
 import { MARKET_SYMBOLS } from '../lib/marketIndex';
+import { fetchQuotes } from '../lib/apiClient';
 
 interface StockContextType {
   stockItems: StockItem[];
@@ -75,21 +76,15 @@ export function StockProvider({ children }: { children: ReactNode }) {
     const held = Array.from(new Set(symbolsRef.current));
     const symbols = Array.from(new Set([...held, ...MARKET_SYMBOLS]));
     try {
-      const res = await fetch(`/api/quote?symbols=${encodeURIComponent(symbols.join(','))}`);
-      if (res.ok) {
-        const data = await res.json();
-        const { _stale, ...all } = data as Record<string, StockQuote> & { _stale?: boolean };
-        const pick = (list: string[]) => Object.fromEntries(list.flatMap(s => (all[s] ? [[s, all[s]]] : []))) as Record<string, StockQuote>;
-        const quotes = pick(held);
-        const market = pick(MARKET_SYMBOLS);
-        // 價格都沒變(例如收盤後)就沿用原物件,避免整站跟著重新計算與渲染
-        setStockQuotes(prev => (sameQuotes(prev, quotes) ? prev : quotes));
-        setMarketQuotes(prev => (sameQuotes(prev, market) ? prev : market));
-        setLastUpdated(new Date().toLocaleTimeString());
-        setQuoteError(!!_stale);
-      } else {
-        setQuoteError(true);
-      }
+      const { _stale, ...all } = await fetchQuotes<Record<string, StockQuote> & { _stale?: boolean }>(symbols);
+      const pick = (list: string[]) => Object.fromEntries(list.flatMap(s => (all[s] ? [[s, all[s]]] : []))) as Record<string, StockQuote>;
+      const quotes = pick(held);
+      const market = pick(MARKET_SYMBOLS);
+      // 價格都沒變(例如收盤後)就沿用原物件,避免整站跟著重新計算與渲染
+      setStockQuotes(prev => (sameQuotes(prev, quotes) ? prev : quotes));
+      setMarketQuotes(prev => (sameQuotes(prev, market) ? prev : market));
+      setLastUpdated(new Date().toLocaleTimeString());
+      setQuoteError(!!_stale);
     } catch {
       setQuoteError(true);
     }

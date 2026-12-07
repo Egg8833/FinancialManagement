@@ -11,6 +11,7 @@ import {
   buildDonutData, buildCategoryMonthData, getCategoryColor,
 } from '../../lib/categoryUtils';
 import { CategoryManager } from './CategoryManager';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
   expenseItems: CashFlowItem[];
@@ -27,6 +28,7 @@ export function CategoryAnalysisTab({
   setExpenseItems,
   showValues,
 }: Props) {
+  const mf = useMoneyFormat();
   const { categoryBudgets, setCategoryBudgets } = useCashFlowContext();
   const donutData = useMemo(() => buildDonutData(expenseItems), [expenseItems]);
   const categoryMonthData = useMemo(() => buildCategoryMonthData(expenseItems), [expenseItems]);
@@ -80,7 +82,7 @@ export function CategoryAnalysisTab({
                           />
                         </div>
                         <div className="flex justify-between text-[10px] text-gray-400">
-                          <span>已用 {showValues ? spent.toLocaleString() : '****'}</span>
+                          <span>已用 {mf.dec(spent)}</span>
                           <span>{pct.toFixed(0)}%</span>
                         </div>
                       </>
@@ -108,7 +110,7 @@ export function CategoryAnalysisTab({
                     })}
                   </Pie>
                   <Tooltip
-                    formatter={(v, name) => [showValues ? `NT$${Number(v).toLocaleString()}` : '****', String(name)]}
+                    formatter={(v, name) => [mf.money(Number(v)), String(name)]}
                     contentStyle={{ borderRadius: 8, fontSize: 11 }}
                   />
                   <Legend
@@ -131,7 +133,7 @@ export function CategoryAnalysisTab({
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} interval="preserveStartEnd" />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => showValues ? `${(v / 1000).toFixed(0)}K` : ''} width={35} />
                   <Tooltip
-                    formatter={(v, name) => [showValues ? `NT$${Number(v).toLocaleString()}` : '****', String(name)]}
+                    formatter={(v, name) => [mf.money(Number(v)), String(name)]}
                     contentStyle={{ borderRadius: 8, fontSize: 11 }}
                   />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />

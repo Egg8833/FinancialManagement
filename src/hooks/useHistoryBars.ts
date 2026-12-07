@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { localDateStr } from '../lib/dateUtils';
 import type { DailyBar } from '../lib/portfolioSeries';
+import { fetchHistoryBars } from '../lib/apiClient';
 
 /**
  * 取一組代號近 days 天的每日收盤價(/api/history,伺服器端有快取)。
@@ -25,17 +26,9 @@ export function useHistoryBars(symbols: string[], days: number): {
     (async () => {
       let failed = 0;
       const results = await Promise.all(list.map(async (symbol): Promise<[string, DailyBar[]]> => {
-        try {
-          const res = await fetch(
-            `/api/history?symbol=${encodeURIComponent(symbol)}&period1=${p1}&period2=${p2}`,
-            { signal: ctrl.signal },
-          );
-          if (!res.ok) { failed++; return [symbol, []]; }
-          return [symbol, (await res.json()) as DailyBar[]];
-        } catch {
-          failed++;
-          return [symbol, []];
-        }
+        const bars = await fetchHistoryBars(symbol, p1, p2, ctrl.signal);
+        if (!bars) failed++;
+        return [symbol, bars ?? []];
       }));
       if (ctrl.signal.aborted) return;
       setState({ key: `${key}|${days}`, bars: new Map(results), error: failed === list.length });

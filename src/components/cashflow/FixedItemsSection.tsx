@@ -4,6 +4,7 @@ import type { CashFlowItem } from '../../types';
 import { CashFlowRow } from './CashFlowRow';
 import { AddFixedItemRow } from './AddFixedItemRow';
 import { AutoStakingIncomeRow, AutoStakingExpenseRow, AutoLoanExpenseRows, AutoPremiumExpenseRows } from './AutoItemRows';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
   filterType: 'all' | 'income' | 'expense';
@@ -15,11 +16,9 @@ interface Props {
   setIsAddingExpense: (v: boolean) => void;
   debouncedKeyword: string;
   customCategories: string[];
-  showValues: boolean;
   viewBaseExpense: number;
   /** 顯示中的月份 YYYY-MM(保費只列在繳費月份) */
   monthKey: string;
-  formatCurrency: (n: number) => string;
   onAddIncome: (name: string, amount: number, customCategory?: string) => void;
   onAddExpense: (name: string, amount: number, customCategory?: string) => void;
   onUpdate: (type: 'income' | 'expense', id: string, name: string, amount: number, customCategory?: string) => void;
@@ -30,10 +29,11 @@ export function FixedItemsSection({
   filterType, incomeItems, expenseItems,
   isAddingIncome, setIsAddingIncome,
   isAddingExpense, setIsAddingExpense,
-  debouncedKeyword, customCategories, showValues,
-  viewBaseExpense, monthKey, formatCurrency,
+  debouncedKeyword, customCategories,
+  viewBaseExpense, monthKey,
   onAddIncome, onAddExpense, onUpdate, onDelete,
 }: Props) {
+  const fmt = useMoneyFormat();
   const filtered = (items: CashFlowItem[]) =>
     items.filter(item => !debouncedKeyword || item.name.toLowerCase().includes(debouncedKeyword.toLowerCase()));
 
@@ -58,7 +58,7 @@ export function FixedItemsSection({
                   <AddFixedItemRow type="income" customCategories={customCategories} onConfirm={onAddIncome} onCancel={() => setIsAddingIncome(false)} />
                 )}
                 {filtered(incomeItems).map(item => (
-                  <CashFlowRow key={item.id} item={item} type="income" customCategories={customCategories} showValues={showValues}
+                  <CashFlowRow key={item.id} item={item} type="income" customCategories={customCategories}
                     onUpdate={(n, a, c) => onUpdate('income', item.id, n, a, c)}
                     onDelete={() => onDelete('income', item.id)}
                   />
@@ -86,7 +86,7 @@ export function FixedItemsSection({
                   <AddFixedItemRow type="expense" customCategories={customCategories} onConfirm={onAddExpense} onCancel={() => setIsAddingExpense(false)} />
                 )}
                 {filtered(expenseItems).map(item => (
-                  <CashFlowRow key={item.id} item={item} type="expense" customCategories={customCategories} showValues={showValues}
+                  <CashFlowRow key={item.id} item={item} type="expense" customCategories={customCategories}
                     onUpdate={(n, a, c) => onUpdate('expense', item.id, n, a, c)}
                     onDelete={() => onDelete('expense', item.id)}
                   />
@@ -100,7 +100,7 @@ export function FixedItemsSection({
               </div>
               <div className="border-t-2 border-gray-100 px-4 py-3 flex items-center justify-between bg-gray-50">
                 <span className="text-sm font-bold text-gray-600">固定支出合計</span>
-                <span className="text-base font-bold text-emerald-600">{formatCurrency(viewBaseExpense)}</span>
+                <span className="text-base font-bold text-emerald-600">{fmt.money(viewBaseExpense)}</span>
               </div>
             </div>
           </div>
