@@ -6,6 +6,7 @@ import {
 } from 'recharts';
 import type { AssetSnapshot } from '../types';
 import { ChartSkeleton } from './ui/Skeleton';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 type Range = '1M' | '3M' | '6M' | '1Y';
 
@@ -14,13 +15,13 @@ const RANGE_DAYS: Record<Range, number> = { '1M': 30, '3M': 90, '6M': 180, '1Y':
 interface NetWorthChartProps {
   snapshots: AssetSnapshot[];
   showValues: boolean;
-  formatCurrency: (n: number) => string;
   loading?: boolean;
   /** 歷史快照不足時改用的「範例趨勢」（僅預覽，不會寫入） */
   previewSnapshots?: AssetSnapshot[];
 }
 
-export function NetWorthChart({ snapshots: realSnapshots, showValues, formatCurrency, loading = false, previewSnapshots }: NetWorthChartProps) {
+export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = false, previewSnapshots }: NetWorthChartProps) {
+  const fmt = useMoneyFormat();
   const isPreview = realSnapshots.length < 2 && (previewSnapshots?.length ?? 0) >= 2;
   const snapshots = isPreview ? previewSnapshots! : realSnapshots;
   const [range, setRange] = useState<Range>(isPreview ? '6M' : '3M');
@@ -92,7 +93,7 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, formatCurr
               width={48}
             />
             <Tooltip
-              formatter={(value) => [formatCurrency(Number(value)), '淨值']}
+              formatter={(value) => [fmt.money(Number(value)), '淨值']}
               labelStyle={{ color: '#6b7280', fontSize: 12 }}
               contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
             />

@@ -24,7 +24,7 @@ import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 import { useAssetContext } from '../context/AssetContext';
 import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
-import { formatCurrency as _fmt } from '../lib/utils';
+import { formatMoney, MASK } from '../lib/moneyFormat';
 import { CashflowSummaryBar } from '../components/dashboard/CashflowSummaryBar';
 import { TodaySummary } from '../components/dashboard/TodaySummary';
 import { SnapshotTable } from '../components/dashboard/SnapshotTable';
@@ -62,7 +62,6 @@ export default function DashboardPage() {
   const demoPersona = useMemo(() => (isDemoData ? detectDemoPersona(assets) : null), [isDemoData, assets]);
   const [demoDismissed, setDemoDismissed] = useState(false);
 
-  const formatCurrency = (amount: number) => _fmt(amount, showValues);
 
   // 新手（尚無足夠歷史快照）時，淨值趨勢圖以目前數字模擬一條「範例趨勢」給使用者預覽
   const previewSnapshots = useMemo(
@@ -96,7 +95,7 @@ export default function DashboardPage() {
     if (assetsLoading) return result; // 雲端資料載入中，避免用空資料算出誤導性警示
 
     if (monthlyNetCashFlow < 0) {
-      result.push({ level: 'warn', message: `本月預計現金流為負（${_fmt(monthlyNetCashFlow, showValues)}），支出超過收入`, href: '/cashflow', cta: '調整預算' });
+      result.push({ level: 'warn', message: `本月預計現金流為負（${showValues ? formatMoney(monthlyNetCashFlow) : MASK}），支出超過收入`, href: '/cashflow', cta: '調整預算' });
     }
 
     if (runwayMonths !== null && runwayMonths < 3) {
@@ -263,7 +262,6 @@ export default function DashboardPage() {
             totalMonthlyExpense={totalMonthlyExpense}
             monthlyNetCashFlow={monthlyNetCashFlow}
             runwayMonths={runwayMonths}
-            formatCurrency={formatCurrency}
           />
         </div>
         <div className="min-w-0 lg:col-span-4">
@@ -276,7 +274,6 @@ export default function DashboardPage() {
         netWorth={netWorth}
         totalAssets={totalAssets}
         totalLiabilities={totalLiabilities}
-        formatCurrency={formatCurrency}
         showValues={showValues}
         netWorthGoal={netWorthGoal}
         setNetWorthGoal={setNetWorthGoal}
@@ -382,7 +379,6 @@ export default function DashboardPage() {
                 key={category.id}
                 category={category}
                 showValues={showValues}
-                formatCurrency={formatCurrency}
                 onUpdateAsset={handleUpdateAsset}
                 onDeleteAsset={handleDeleteAsset}
                 onAddAsset={handleAddAsset}
@@ -409,7 +405,6 @@ export default function DashboardPage() {
             liabilities={combinedLiabilities}
             totalLiabilities={totalLiabilities}
             showValues={showValues}
-            formatCurrency={formatCurrency}
             onUpdateLiability={handleUpdateLiability}
             onDeleteLiability={handleDeleteLiability}
             onAddLiability={handleAddLiability}
@@ -429,7 +424,6 @@ export default function DashboardPage() {
         <NetWorthChart
           snapshots={snapshots}
           showValues={showValues}
-          formatCurrency={formatCurrency}
           loading={assetsLoading}
           previewSnapshots={previewSnapshots}
         />

@@ -9,7 +9,7 @@ import { getLinkedItemIds, getLinkedStockIds } from '../../lib/goalUtils';
 import { useStockContext } from '../../context/StockContext';
 import { positionTWD } from '../../lib/stockCalc';
 import type { StockItem } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatMoney, MASK } from '../../lib/moneyFormat';
 
 export type Links = { assetIds: string[]; stockIds: string[] };
 
@@ -43,7 +43,7 @@ export function LinkPicker({
       <input type="checkbox" checked={opts.checked} disabled={opts.taken} onChange={e => opts.onToggle(e.target.checked)} className="rounded" />
       <span className="flex-1 truncate">{opts.name}</span>
       <span className="text-xs text-gray-400 shrink-0">
-        {opts.takenBy ? `已連結：${opts.takenBy}` : formatCurrency(opts.amount, showValues)}
+        {opts.takenBy ? `已連結：${opts.takenBy}` : showValues ? formatMoney(opts.amount) : MASK}
       </span>
     </label>
   );

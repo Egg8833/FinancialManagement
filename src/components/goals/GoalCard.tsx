@@ -6,7 +6,7 @@ import type { FinancialGoal } from '../../types';
 import type { AssetCategory } from '../../types';
 import { resolveCurrentAmount } from '../../lib/goalUtils';
 import type { StockItem } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatMoney, MASK } from '../../lib/moneyFormat';
 import { GOAL_ICONS, GOAL_ICON_LABELS, COLOR_OPTIONS, daysUntil } from './goalMeta';
 import { LinkPicker, type Links } from './LinkPicker';
 
@@ -103,12 +103,12 @@ export function GoalCard({
             <label className="text-xs text-gray-400 mb-1 block">目前已存</label>
             {isNetWorth ? (
               <p className="px-3 py-2 text-sm bg-gray-50 rounded-lg text-indigo-600 font-bold">
-                {showValues ? `${formatCurrency(netWorth, true)}（淨資產）` : '****'}
+                {showValues ? `${formatMoney(netWorth)}（淨資產）` : '****'}
               </p>
             ) : hasEditLinks ? (
               <p className="px-3 py-2 text-sm bg-gray-50 rounded-lg text-indigo-600 font-bold">
                 {showValues
-                  ? `${formatCurrency(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: links.assetIds, linkedStockIds: links.stockIds }, assets, stockValues), true)}（連結自動計算）`
+                  ? `${formatMoney(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: links.assetIds, linkedStockIds: links.stockIds }, assets, stockValues))}（連結自動計算）`
                   : '****'}
               </p>
             ) : (
@@ -194,7 +194,7 @@ export function GoalCard({
       {/* 進度條 */}
       <div className="mb-2">
         <div className="flex justify-between text-xs text-gray-500 mb-1">
-          <span>{showValues ? `${formatCurrency(effectiveCurrent, true)} / ${formatCurrency(goal.targetAmount, true)}` : '****'}</span>
+          <span>{showValues ? `${formatMoney(effectiveCurrent)} / ${formatMoney(goal.targetAmount)}` : '****'}</span>
           <span className="font-bold" style={{ color: progressColor }}>{progress.toFixed(0)}%</span>
         </div>
         <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
@@ -226,7 +226,7 @@ export function GoalCard({
             {shown.map(c => (
               <span key={c.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-xs">
                 {c.stock && <LineChart className="w-3 h-3" />}
-                {c.label}{showValues ? ` ${formatCurrency(c.amount, true)}` : ''}
+                {c.label}{showValues ? ` ${formatMoney(c.amount)}` : ''}
               </span>
             ))}
             {extra > 0 && <span className="text-xs text-gray-400 self-center">+{extra} 個</span>}
@@ -238,10 +238,10 @@ export function GoalCard({
         {progress >= 100 ? (
           <span className="text-emerald-600 font-bold">🎉 目標達成！</span>
         ) : (
-          <span>還差 {formatCurrency(remaining, showValues)}</span>
+          <span>還差 {showValues ? formatMoney(remaining) : MASK}</span>
         )}
         {monthlyNeeded && monthlyNeeded > 0 && (
-          <span className="text-indigo-500">每月需存 {formatCurrency(monthlyNeeded, showValues)}</span>
+          <span className="text-indigo-500">每月需存 {showValues ? formatMoney(monthlyNeeded) : MASK}</span>
         )}
       </div>
     </div>

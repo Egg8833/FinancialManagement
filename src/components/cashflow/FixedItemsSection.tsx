@@ -4,6 +4,7 @@ import type { CashFlowItem } from '../../types';
 import { CashFlowRow } from './CashFlowRow';
 import { AddFixedItemRow } from './AddFixedItemRow';
 import { AutoStakingIncomeRow, AutoStakingExpenseRow, AutoLoanExpenseRows, AutoPremiumExpenseRows } from './AutoItemRows';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
   filterType: 'all' | 'income' | 'expense';
@@ -19,7 +20,6 @@ interface Props {
   viewBaseExpense: number;
   /** 顯示中的月份 YYYY-MM(保費只列在繳費月份) */
   monthKey: string;
-  formatCurrency: (n: number) => string;
   onAddIncome: (name: string, amount: number, customCategory?: string) => void;
   onAddExpense: (name: string, amount: number, customCategory?: string) => void;
   onUpdate: (type: 'income' | 'expense', id: string, name: string, amount: number, customCategory?: string) => void;
@@ -31,9 +31,10 @@ export function FixedItemsSection({
   isAddingIncome, setIsAddingIncome,
   isAddingExpense, setIsAddingExpense,
   debouncedKeyword, customCategories, showValues,
-  viewBaseExpense, monthKey, formatCurrency,
+  viewBaseExpense, monthKey,
   onAddIncome, onAddExpense, onUpdate, onDelete,
 }: Props) {
+  const fmt = useMoneyFormat();
   const filtered = (items: CashFlowItem[]) =>
     items.filter(item => !debouncedKeyword || item.name.toLowerCase().includes(debouncedKeyword.toLowerCase()));
 
@@ -100,7 +101,7 @@ export function FixedItemsSection({
               </div>
               <div className="border-t-2 border-gray-100 px-4 py-3 flex items-center justify-between bg-gray-50">
                 <span className="text-sm font-bold text-gray-600">固定支出合計</span>
-                <span className="text-base font-bold text-emerald-600">{formatCurrency(viewBaseExpense)}</span>
+                <span className="text-base font-bold text-emerald-600">{fmt.money(viewBaseExpense)}</span>
               </div>
             </div>
           </div>

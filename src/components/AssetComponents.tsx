@@ -18,6 +18,7 @@ import { useSettingsContext } from '../context/SettingsContext';
 import { AmountInput } from './ui/AmountInput';
 import { CURRENCY_LABELS, FOREIGN_CURRENCIES, rateFor } from '../lib/fx';
 import { staleMonths } from '../lib/dateUtils';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 /** 新增/編輯資產項目的內容;外幣項目 amount 為換算後台幣 */
 export type AssetDraft = Pick<AssetItem, 'name' | 'amount' | 'currency' | 'foreignAmount' | 'apy'>;
@@ -287,7 +288,6 @@ const CARD_COLOR_OPTIONS = [
 interface AssetCategoryCardProps {
   category: AssetCategory;
   showValues: boolean;
-  formatCurrency: (amount: number) => string;
   onUpdateAsset: (categoryId: string, itemId: string, draft: AssetDraft) => void;
   onDeleteAsset: (categoryId: string, itemId: string) => void;
   onAddAsset: (categoryId: string, draft: AssetDraft) => void;
@@ -296,7 +296,8 @@ interface AssetCategoryCardProps {
   onDeleteCategory?: (id: string) => void;
 }
 
-export function AssetCategoryCard({ category, showValues, formatCurrency, onUpdateAsset, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
+export function AssetCategoryCard({ category, showValues, onUpdateAsset, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
+  const fmt = useMoneyFormat();
   const [isEditingCard, setIsEditingCard] = useState(false);
   const [confirmDeleteCard, setConfirmDeleteCard] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -424,7 +425,7 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
                 </button>
               )}
             </div>
-            <h4 className="font-bold text-2xl text-gray-900">{formatCurrency(categoryTotal)}</h4>
+            <h4 className="font-bold text-2xl text-gray-900">{fmt.money(categoryTotal)}</h4>
           </div>
           <div className="flex items-center gap-1 mt-1">
             {(onUpdateCategory || onDeleteCategory) && (

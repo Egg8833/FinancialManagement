@@ -21,13 +21,17 @@ export type MoneyFormat = {
 
 const int = (n: number) => Math.round(n).toLocaleString('en-US');
 
+/** 不遮罩的帶幣別金額;只給「外層已判斷過 showValues」的地方用,其他請用 makeMoneyFormat / useMoneyFormat */
+export function formatMoney(n: number, currency: 'TWD' | 'USD' | string = 'TWD'): string {
+  return `${n < 0 ? '−' : ''}${currency === 'USD' ? '$' : 'NT$'}${int(Math.abs(n))}`;
+}
+
 export function makeMoneyFormat(show: boolean): MoneyFormat {
   const guard = <A extends unknown[]>(f: (...a: A) => string) => (...a: A) => (show ? f(...a) : MASK);
   return {
     show,
     num: guard((n: number) => int(n)),
-    money: guard((n: number, currency: string = 'TWD') =>
-      `${n < 0 ? '−' : ''}${currency === 'USD' ? '$' : 'NT$'}${int(Math.abs(n))}`),
+    money: guard(formatMoney),
     signed: guard((n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${int(Math.abs(n))}`),
     wan: guard((n: number, digits = 1) =>
       `${(n / 10_000).toLocaleString('en-US', { maximumFractionDigits: digits })}萬`),

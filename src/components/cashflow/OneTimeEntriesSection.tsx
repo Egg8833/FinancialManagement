@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import type { AnnualEntry, AnnualEntryCategory } from '../../types';
 import { OneTimeEntryRow } from './OneTimeEntryRow';
 import { AddOneTimeEntryRow } from './AddOneTimeEntryRow';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
   selectedYear: number;
@@ -16,7 +17,6 @@ interface Props {
   isAddingOneTimeExpense: boolean;
   setIsAddingOneTimeExpense: (v: boolean) => void;
   showValues: boolean;
-  formatCurrency: (n: number) => string;
   onAddEntry: (category: AnnualEntryCategory, name: string, amount: number) => void;
   onDeleteEntry: (id: string) => void;
 }
@@ -27,9 +27,10 @@ export function OneTimeEntriesSection({
   monthOneTimeIncomeTotal, monthOneTimeExpenseTotal,
   isAddingOneTimeIncome, setIsAddingOneTimeIncome,
   isAddingOneTimeExpense, setIsAddingOneTimeExpense,
-  showValues, formatCurrency,
+  showValues,
   onAddEntry, onDeleteEntry,
 }: Props) {
+  const fmt = useMoneyFormat();
   return (
     <>
       <div className="flex items-center gap-2 mb-4">
@@ -59,7 +60,7 @@ export function OneTimeEntriesSection({
             {monthOneTimeIncomeTotal > 0 && (
               <div className="border-t border-gray-100 px-4 py-2.5 flex items-center justify-between bg-rose-50/40">
                 <span className="text-xs font-bold text-gray-500">本月小計</span>
-                <span className="text-sm font-bold text-rose-700">{formatCurrency(monthOneTimeIncomeTotal)}</span>
+                <span className="text-sm font-bold text-rose-700">{fmt.money(monthOneTimeIncomeTotal)}</span>
               </div>
             )}
           </div>
@@ -87,7 +88,7 @@ export function OneTimeEntriesSection({
             {monthOneTimeExpenseTotal > 0 && (
               <div className="border-t border-gray-100 px-4 py-2.5 flex items-center justify-between bg-emerald-50/40">
                 <span className="text-xs font-bold text-gray-500">本月小計</span>
-                <span className="text-sm font-bold text-emerald-700">{formatCurrency(monthOneTimeExpenseTotal)}</span>
+                <span className="text-sm font-bold text-emerald-700">{fmt.money(monthOneTimeExpenseTotal)}</span>
               </div>
             )}
           </div>
