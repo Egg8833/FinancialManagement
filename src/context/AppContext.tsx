@@ -33,8 +33,6 @@ import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
 const EMPTY_GOALS: FinancialGoal[] = [];
 
-const STORAGE_SCHEMA_VERSION = 1;
-
 // ─── Context 定義 ────────────────────────────────────────────────────────────
 
 interface PortfolioSummary {
@@ -121,15 +119,6 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     setLegacyNetWorthGoal(0);
   }, [assetsLoading, legacyNetWorthGoal, setGoals, setLegacyNetWorthGoal]);
   useLegacyDemoMigration({ assetsLoading, loadDemoDataset });
-
-  // Schema version migration(runs once on mount)
-  useEffect(() => {
-    const stored = localStorage.getItem('app-schema-version');
-    const version = stored ? parseInt(stored) : 0;
-    if (version < STORAGE_SCHEMA_VERSION) {
-      localStorage.setItem('app-schema-version', String(STORAGE_SCHEMA_VERSION));
-    }
-  }, []);
 
   const summary = useMemo<PortfolioSummary>(() => ({
     assetsLoading, netWorth, momDelta,
