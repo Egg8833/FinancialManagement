@@ -3,12 +3,13 @@ import { useMemo } from 'react';
 import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
+import { isBorrow, isEarn } from '../../lib/stakingType';
 
 export function AutoStakingIncomeRow() {
   const { showValues } = useSettingsContext();
   const { stakingItems } = useLoanContext();
   const total = useMemo(() => stakingItems
-    .filter(i => (i.stakingType ?? 'borrow') === 'earn')
+    .filter(i => isEarn(i))
     .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [stakingItems]);
   if (total === 0) return null;
   return (
@@ -28,7 +29,7 @@ export function AutoStakingExpenseRow() {
   const { showValues } = useSettingsContext();
   const { stakingItems } = useLoanContext();
   const total = useMemo(() => stakingItems
-    .filter(i => (i.stakingType ?? 'borrow') === 'borrow')
+    .filter(i => isBorrow(i))
     .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [stakingItems]);
   if (total === 0) return null;
   return (

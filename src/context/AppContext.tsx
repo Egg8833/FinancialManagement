@@ -28,6 +28,7 @@ import { buildDemoDataset, ASSET_CATEGORY_TEMPLATES, planLegacyDemoMigration, ty
 import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals, resolveMonthRecord } from '../lib/cashflowCalc';
 import { withDividendIncome } from '../lib/dividendIncome';
 import { localDateStr } from '../lib/dateUtils';
+import { isBorrow } from '../lib/stakingType';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
 const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
@@ -363,7 +364,7 @@ function AppProviderInner({ children }: { children: ReactNode }) {
   );
 
   const borrowItems = useMemo(
-    () => stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'borrow'),
+    () => stakingItems.filter(i => isBorrow(i)),
     [stakingItems]
   );
 

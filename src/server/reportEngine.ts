@@ -19,6 +19,7 @@ import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
   CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry,
 } from '../types';
+import { isBorrow, isEarn, stakingTypeOf } from '../lib/stakingType';
 
 const assetsStore = createEntityStore(assets);
 const liabilitiesStore = createEntityStore(liabilities);
@@ -144,8 +145,8 @@ async function loadQuotes(stockItems: StockItem[], prefetched?: QuoteMap): Promi
  * monthKeyStr:要計算的月份(伺服器以台灣時區決定,避免月初清晨算到上個月)。
  */
 function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, StockQuote>, monthKeyStr: string) {
-  const borrowItems = fin.stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'borrow');
-  const earnItems = fin.stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'earn');
+  const borrowItems = fin.stakingItems.filter(i => isBorrow(i));
+  const earnItems = fin.stakingItems.filter(i => isEarn(i));
   const stakingEarnTotal = earnItems.reduce((s, i) => s + i.value, 0);
   const stakingEarnIncome = earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
   const stakingBorrowInterest = borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
@@ -237,7 +238,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
     })),
     stakingItems: fin.stakingItems.map(item => ({
       name: item.name, protocol: item.protocol, value: item.value, apy: item.apy,
-      stakingType: item.stakingType ?? 'borrow', monthlyInterest: item.value * item.apy / 100 / 12,
+      stakingType: stakingTypeOf(item), monthlyInterest: item.value * item.apy / 100 / 12,
       borrowDate: item.borrowDate, repayDate: item.repayDate,
     })),
     stockItems: fin.stockItems.map(stock => {
