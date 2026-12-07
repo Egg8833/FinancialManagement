@@ -29,6 +29,18 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
   const isBorrow = type === 'borrow';
   const monthly = Math.round(item.value * item.apy / 100 / 12);
 
+  // 每次開始編輯都以目前資料為準(部分還款後再編輯不會把金額改回還款前)
+  const startEdit = () => {
+    setEName(item.name);
+    setEProtocol(item.protocol);
+    setEAmount(item.amount.toString());
+    setEValue(item.value.toString());
+    setEApy(item.apy.toString());
+    setEBorrowDate(item.borrowDate || '');
+    setERepayDate(item.repayDate || '');
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
     onUpdate({ name: eName, protocol: eProtocol, amount: Number(eAmount) || 0, value: Number(eValue) || 0, apy: Number(eApy) || 0, borrowDate: eBorrowDate, repayDate: eRepayDate });
     setIsEditing(false);
@@ -95,7 +107,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
               <HandCoins className="w-3.5 h-3.5" /> 還款
             </button>
           )}
-          <button onClick={() => setIsEditing(true)} className="px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg text-sm hover:bg-indigo-50 flex items-center gap-1">
+          <button onClick={startEdit} className="px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg text-sm hover:bg-indigo-50 flex items-center gap-1">
             <Pencil className="w-3.5 h-3.5" /> 管理
           </button>
         </div>

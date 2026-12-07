@@ -19,6 +19,14 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
   const [er, setEr] = useState(loan.interestRate.toString());
   const [em, setEm] = useState(loan.monthlyPayment.toString());
 
+  // 每次開始編輯都以目前資料為準(還款後再編輯不會沿用舊餘額)
+  const startEdit = () => {
+    setEp(loan.principal.toString());
+    setEr(loan.interestRate.toString());
+    setEm(loan.monthlyPayment.toString());
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
     onUpdate({ principal: Number(ep) || 0, interestRate: Number(er) || 0, monthlyPayment: Number(em) || 0 });
     setIsEditing(false);
@@ -67,7 +75,7 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
         <button onClick={() => setIsClosing(v => !v)} title="提前清償或已繳完,移到已還清" className="px-2.5 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">
           <HandCoins className="w-3.5 h-3.5" /> 已還清
         </button>
-        <button aria-label="編輯貸款" title="編輯貸款" onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
+        <button aria-label="編輯貸款" title="編輯貸款" onClick={startEdit} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
           <Pencil className="w-4 h-4" />
         </button>
       </div>

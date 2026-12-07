@@ -1,12 +1,13 @@
 "use client";
 import { useState, memo } from 'react';
-import { CreditCard, Pencil, Trash2, Check, X, ChevronDown, RefreshCw, HandCoins } from 'lucide-react';
+import { CreditCard, Pencil, Check, X, ChevronDown, RefreshCw, HandCoins } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
 import { calcEndDate, generateSchedule, isPaymentDue } from '../../lib/loanUtils';
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
+import { InstallmentLoanEditForm } from './InstallmentLoanEditForm';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onRecord, onDelete, onUpdate }: {
@@ -21,15 +22,6 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
   const [isClosing, setIsClosing] = useState(false);
   const { closeLoanItem } = useLoanContext();
   const { toast } = useToast();
-  const [ep, setEp] = useState(loan.principal.toString());
-  const [eip, setEip] = useState((loan.initialPrincipal ?? '').toString());
-  const [er, setEr] = useState(loan.interestRate.toString());
-  const [em, setEm] = useState(loan.monthlyPayment.toString());
-  const [ed, setEd] = useState(loan.paymentDay.toString());
-  const [ek, setEk] = useState(loan.remainingPeriods.toString());
-  const [eop, setEop] = useState(loan.originalPeriods.toString());
-  const [enpd, setEnpd] = useState(loan.nextPaymentDate ?? '');
-
   const interest = Math.round(loan.principal * loan.interestRate / 100 / 12);
   const principalPart = loan.monthlyPayment - interest;
   const afterPay = Math.max(0, loan.principal - principalPart);
@@ -40,41 +32,13 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
   const schedule = isExpanded ? generateSchedule(loan) : [];
   const paidCount = loan.originalPeriods - loan.remainingPeriods;
 
-  const handleSave = () => {
-    onUpdate({
-      principal: Number(ep) || 0,
-      initialPrincipal: eip ? Number(eip) : undefined,
-      interestRate: Number(er) || 0,
-      monthlyPayment: Number(em) || 0,
-      paymentDay: Number(ed) || 0,
-      remainingPeriods: Number(ek) || 0,
-      originalPeriods: Number(eop) || 0,
-      nextPaymentDate: enpd || undefined,
-    });
-    setIsEditing(false);
-  };
-
   if (isEditing) return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-      <div className="flex justify-between items-center mb-3">
-        <span className="font-bold text-gray-800">{loan.name}（{loan.bank}）</span>
-        <button aria-label="刪除貸款" title="刪除貸款" onClick={onDelete} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div><label className="block text-xs text-gray-500 mb-1">初始貸款金額</label><input type="number" value={eip} onChange={e => setEip(e.target.value)} className="w-full border rounded-lg p-2 text-sm" placeholder="選填" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">目前餘額</label><input type="number" value={ep} onChange={e => setEp(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">年利率 (%)</label><input type="number" step="0.01" value={er} onChange={e => setEr(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">月還款額</label><input type="number" value={em} onChange={e => setEm(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">繳款日（幾號）</label><input type="number" value={ed} min="1" max="31" onChange={e => setEd(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">剩餘期數</label><input type="number" value={ek} onChange={e => setEk(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">初始總期數</label><input type="number" value={eop} onChange={e => setEop(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">下次還款日</label><input type="date" value={enpd} onChange={e => setEnpd(e.target.value)} className="w-full border rounded-lg p-2 text-sm text-gray-600" /></div>
-      </div>
-      <div className="mt-4 flex gap-2">
-        <button onClick={handleSave} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 flex items-center gap-1"><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={() => setIsEditing(false)} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm flex items-center gap-1"><X className="w-4 h-4" /> 取消</button>
-      </div>
-    </div>
+    <InstallmentLoanEditForm
+      loan={loan}
+      onSave={patch => { onUpdate(patch); setIsEditing(false); }}
+      onCancel={() => setIsEditing(false)}
+      onDelete={onDelete}
+    />
   );
 
   const initPrincipal = loan.initialPrincipal ?? loan.principal;

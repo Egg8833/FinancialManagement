@@ -35,6 +35,18 @@ test.describe('負債頁:年度借款成本', () => {
     await expect(card.getByText('25,000')).toHaveCount(0);
   });
 
+  test('部分還款後開啟編輯,表單顯示還款後的金額(儲存不會把還款蓋回去)', async ({ seeded: page }) => {
+    await page.goto('/debt');
+    await page.getByRole('button', { name: '還款' }).first().click();
+    await page.getByPlaceholder(/最多/).fill('400000');
+    await page.getByRole('button', { name: '部分還款' }).click();
+    await expect(page.getByText(/已部分還款 1 筆/)).toBeVisible();
+
+    await page.getByRole('button', { name: '管理' }).first().click();
+    const valueInput = page.getByText('借款金額', { exact: true }).locator('xpath=following-sibling::input[1]');
+    await expect(valueInput).toHaveValue('600000');
+  });
+
   test('部分還款、全部還清後:移到已還清,年度利息仍保留,可復原', async ({ seeded: page }) => {
     await page.goto('/debt');
     const cost = page.getByText('年度借款成本').locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]');
