@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
-import type { CashFlowItem, AnnualEntryCategory } from '../../types';
+import type { CashFlowItem, AnnualEntryCategory, MonthRecord } from '../../types';
 import { formatCurrency as _fmt, monthKey } from '../../lib/utils';
 import { AnnualTracker } from '../../components/AnnualTracker';
 import { useToast } from '../../context/ToastContext';
@@ -17,7 +17,8 @@ import { CashflowKPICards } from '../../components/cashflow/CashflowKPICards';
 import { FixedItemsSection } from '../../components/cashflow/FixedItemsSection';
 import { OneTimeEntriesSection } from '../../components/cashflow/OneTimeEntriesSection';
 import { useIncomeEntries } from '../../hooks/useIncomeEntries';
-import { ONE_TIME_INCOME_CATEGORIES } from '../../lib/cashflowCalc';
+import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord } from '../../lib/cashflowCalc';
+import { useAppStateContext } from '../../context/AppStateContext';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const CategoryAnalysisTab = dynamic(
@@ -33,12 +34,28 @@ const MonthTrendChart = dynamic(
 
 const INCOME_ENTRY_KEYS = ONE_TIME_INCOME_CATEGORIES;
 
+/** 沿用來的項目換成該月專屬、固定的 id(同一月份每次 render 都相同,編輯/刪除才能對上) */
+function withMonthIds(rec: MonthRecord, key: string): MonthRecord {
+  return {
+    income: rec.income.map((item, i) => ({ ...item, id: `${key}-inc-${i}` })),
+    expense: rec.expense.map((item, i) => ({ ...item, id: `${key}-exp-${i}` })),
+  };
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function CashFlowPage() {
   const { showValues } = useSettingsContext();
-  const { stakingItems, loans } = useLoanContext();
-  const { monthlyRecords, setMonthlyRecords, cashflowTemplate, annualEntries, setAnnualEntries, customCategories, setCustomCategories } = useCashFlowContext();
+  // 質押利息、貸款月付直接用 LoanContext 的值,與首頁、Email 報表同一套計算
+  const {
+    stakingEarnIncome, stakingBorrowInterest: stakingBorrowCost, totalLoanMonthlyPayments: totalLoanPayments,
+  } = useLoanContext();
+  const {
+    monthlyRecords, setMonthlyRecords, cashflowTemplate, annualEntries, setAnnualEntries,
+    customCategories, setCustomCategories, currentMonthKey,
+  } = useCashFlowContext();
+  // 雲端資料載入完成前不自動建立本月紀錄(寫入會被拒絕,且會誤判為「沒有紀錄」)
+  const { ready: stateReady } = useAppStateContext();
 
   const [viewDate, setViewDate] = useState(() => {
     const now = new Date();
@@ -47,10 +64,13 @@ export default function CashFlowPage() {
   const selectedYear  = viewDate.year;
   const selectedMonth = viewDate.month;
   const viewKey = `${viewDate.year}-${String(viewDate.month).padStart(2, '0')}`;
-  const viewRecord = monthlyRecords[viewKey] ?? {
-    income: cashflowTemplate.income,
-    expense: cashflowTemplate.expense,
-  };
+  const storedRecord = monthlyRecords[viewKey];
+  const isFutureMonth = viewKey > currentMonthKey;
+  // 沒有紀錄的月份:沿用最近一個有紀錄的月份(id 依月份固定產生,編輯時才寫入)
+  const viewRecord = useMemo(
+    () => storedRecord ?? withMonthIds(resolveMonthRecord(monthlyRecords, viewKey, cashflowTemplate), viewKey),
+    [storedRecord, monthlyRecords, viewKey, cashflowTemplate],
+  );
   const incomeItems  = viewRecord.income;
   const expenseItems = viewRecord.expense;
 
@@ -80,48 +100,19 @@ export default function CashFlowPage() {
   const formatCurrency = (amount: number) => _fmt(amount, showValues);
   const { toast, undoToast } = useToast();
 
-  const stakingEarnIncome = useMemo(() =>
-    stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'earn')
-      .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0),
-    [stakingItems]
-  );
-  const stakingBorrowCost = useMemo(() =>
-    stakingItems.filter(i => (i.stakingType ?? 'borrow') === 'borrow')
-      .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0),
-    [stakingItems]
-  );
-  const totalLoanPayments = useMemo(() =>
-    loans.filter(l => l.principal > 0).reduce((s, l) => s + l.monthlyPayment, 0),
-    [loans]
-  );
-
   useEffect(() => {
     const t = setTimeout(() => setDebouncedKeyword(filterKeyword), 200);
     return () => clearTimeout(t);
   }, [filterKeyword]);
 
-  // Auto-seed: when navigating to a month with no data, copy from most recent previous month
+  // 本月與過去月份沒有紀錄時,自動以沿用的項目建立紀錄;未來月份只顯示預估,不寫入
+  const shouldSeed = stateReady && !storedRecord && !isFutureMonth
+    && (viewRecord.income.length > 0 || viewRecord.expense.length > 0);
   useEffect(() => {
-    if (monthlyRecords[viewKey]) return;
-
-    let source: { income: CashFlowItem[]; expense: CashFlowItem[] } | null = null;
-    for (let i = 1; i <= 24; i++) {
-      const d = new Date(viewDate.year, viewDate.month - 1 - i, 1);
-      const k = monthKey(d);
-      if (monthlyRecords[k]) { source = monthlyRecords[k]; break; }
-    }
-    if (!source) source = { income: cashflowTemplate.income, expense: cashflowTemplate.expense };
-    if (source.income.length === 0 && source.expense.length === 0) return;
-
-    setMonthlyRecords(prev => ({
-      ...prev,
-      [viewKey]: {
-        income:  source!.income.map( item => ({ ...item, id: `${viewKey}-inc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` })),
-        expense: source!.expense.map(item => ({ ...item, id: `${viewKey}-exp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` })),
-      },
-    }));
-    toast('已從上月複製收支項目，可直接編輯本月實際金額');
-  }, [viewKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!shouldSeed) return;
+    setMonthlyRecords(prev => (prev[viewKey] ? prev : { ...prev, [viewKey]: viewRecord }));
+    toast('已沿用上月收支項目建立本月紀錄，可直接編輯實際金額');
+  }, [shouldSeed, viewKey, viewRecord, setMonthlyRecords, toast]);
 
   // Month navigation — compound state avoids stale-closure bugs at year boundaries
   const prevMonth = () => setViewDate(({ year, month }) =>
@@ -168,7 +159,7 @@ export default function CashFlowPage() {
     const key = viewKey;
     undoToast(`已刪除「${removed.name}」`, () => {
       setMonthlyRecords(prev => {
-        const rec = prev[key] ?? { income: cashflowTemplate.income, expense: cashflowTemplate.expense };
+        const rec = resolveMonthRecord(prev, key, cashflowTemplate);
         return { ...prev, [key]: { ...rec, [type]: restoreInto(rec[type], removed, index) } };
       });
     });
@@ -204,7 +195,7 @@ export default function CashFlowPage() {
       const y   = d.getFullYear();
       const m   = d.getMonth() + 1;
       const key = monthKey(d);
-      const rec = monthlyRecords[key] ?? { income: cashflowTemplate.income, expense: cashflowTemplate.expense };
+      const rec = resolveMonthRecord(monthlyRecords, key, cashflowTemplate);
       let inc = rec.income.reduce( (s, it) => s + it.amount, 0) + Math.round(stakingEarnIncome);
       let exp = rec.expense.reduce((s, it) => s + it.amount, 0) + Math.round(stakingBorrowCost) + totalLoanPayments;
       for (const entry of incomeEntries) {
@@ -241,6 +232,12 @@ export default function CashFlowPage() {
             oneTimeExpenseTotal={monthOneTimeExpenseTotal}
             formatCurrency={formatCurrency}
           />
+
+          {isFutureMonth && !storedRecord && (
+            <p className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-2 text-sm text-indigo-700">
+              未來月份：以下為沿用最近月份的預估，編輯任一項目後才會建立這個月的紀錄。
+            </p>
+          )}
 
           <FixedItemsSection
             filterType={filterType}

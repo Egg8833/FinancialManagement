@@ -1,7 +1,7 @@
 // src/lib/cashflowCalc.test.ts
 import { describe, it, expect } from 'vitest';
 import { computeMonthlyIncome, computeMonthlyExpense } from './cashflowCalc';
-import { oneTimeTotals } from './cashflowCalc';
+import { oneTimeTotals, resolveMonthRecord } from './cashflowCalc';
 import type { CashflowTemplate, MonthRecord } from '../types';
 
 const template: CashflowTemplate = {
@@ -40,5 +40,32 @@ describe('oneTimeTotals', () => {
       { id: '4', year: 2026, month: 11, name: '其他', amount: 999, category: 'other_income' },
     ], '2026-12');
     expect(r).toEqual({ income: 54000, expense: 30000 });
+  });
+});
+
+describe('resolveMonthRecord', () => {
+  const rec = (amount: number): MonthRecord => ({
+    income: [{ id: `i${amount}`, name: '薪資', amount, category: 'Salary', isRecurring: true }],
+    expense: [],
+  });
+
+  it('有當月紀錄就用當月', () => {
+    const own = rec(1);
+    expect(resolveMonthRecord({ '2026-03': own, '2026-02': rec(2) }, '2026-03', template)).toBe(own);
+  });
+
+  it('沒有當月紀錄時沿用最近的前月(跨年)', () => {
+    const dec = rec(12);
+    expect(resolveMonthRecord({ '2025-12': dec, '2025-10': rec(10) }, '2026-02', template)).toBe(dec);
+  });
+
+  it('不會沿用未來月份;都沒有時用範本', () => {
+    const r = resolveMonthRecord({ '2026-05': rec(5) }, '2026-03', template);
+    expect(r).toEqual({ income: template.income, expense: template.expense });
+  });
+
+  it('超過 24 個月前的紀錄不沿用', () => {
+    const r = resolveMonthRecord({ '2023-01': rec(1) }, '2026-01', template);
+    expect(r.income).toBe(template.income);
   });
 });

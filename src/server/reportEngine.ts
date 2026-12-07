@@ -4,7 +4,7 @@ import { assets, liabilities, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
 import { getQuotes } from '../lib/quoteService';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
-import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals } from '../lib/cashflowCalc';
+import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals, resolveMonthRecord } from '../lib/cashflowCalc';
 import { withDividendIncome } from '../lib/dividendIncome';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
 import { monthKey } from '../lib/utils';
@@ -160,7 +160,7 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
   const totalLiabilities = computeTotalLiabilities(combinedLiabilities);
   const netWorth = totalAssets - totalLiabilities;
 
-  const monthRecord = fin.monthlyRecords[monthKeyStr];
+  const monthRecord = resolveMonthRecord(fin.monthlyRecords, monthKeyStr, fin.cashflowTemplate);
   // 當月一次性收支(含自動股利收入),與前端首頁、收支頁一致
   const oneTime = oneTimeTotals(withDividendIncome(fin.annualEntries, fin.dividendRecords, fin.usdToTwd), monthKeyStr);
   const totalMonthlyIncome = computeMonthlyIncome(monthRecord, fin.cashflowTemplate, stakingEarnIncome) + oneTime.income;
