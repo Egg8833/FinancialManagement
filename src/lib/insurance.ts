@@ -142,3 +142,12 @@ export function pruneBillReminderSent(sent: string[], todayStr: string): string[
     return date >= cutoffStr;
   });
 }
+
+/** 某月(YYYY-MM)要繳的保費合計 */
+export function premiumsInMonth(policies: InsurancePolicy[], monthKey: string): number {
+  const [y, m] = monthKey.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const from = `${monthKey}-01`;
+  const to = `${monthKey}-${String(last).padStart(2, '0')}`;
+  return policies.reduce((s, p) => s + premiumDates(p, from, to).length * p.premium, 0);
+}

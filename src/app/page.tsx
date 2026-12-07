@@ -105,7 +105,7 @@ export default function DashboardPage() {
     const borrowItems = stakingItems.filter(isBorrow);
     for (const item of borrowItems) {
       if (item.apy > 10) {
-        result.push({ level: 'warn', message: `「${item.name}」借貸年利率 ${item.apy}%，注意資金成本`, href: '/debt', cta: '查看借貸' });
+        result.push({ level: 'warn', message: `「${item.name}」借貸年利率 ${item.apy}%，注意資金成本`, href: '/debt', cta: '查看負債' });
       }
     }
 
@@ -185,7 +185,7 @@ export default function DashboardPage() {
             </p>
             <p className="text-xs text-amber-700 mt-1 leading-relaxed">
               {demoPersona ? `${demoPersona.summary}。` : ''}
-              所有頁面（收支、股票、借貸、FIRE）都已填好同一套範例，可以先到處逛逛看看效果。
+              所有頁面（收支、投資、負債、FIRE）都已填好同一套範例，可以先到處逛逛看看效果。
               你可以直接修改這些項目，或清除範例後開始輸入自己的資料。
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -399,7 +399,7 @@ export default function DashboardPage() {
             <SectionHint title="負債明細">
               <ul className="list-disc pl-4 space-y-1">
                 <li>填入所有還沒還完的錢：房貸、車貸、信用卡未繳款、親友借款等。</li>
-                <li>「借貸」頁的分期貸款與質押借款會自動列入，不需重複填寫。</li>
+                <li>「負債」頁的分期貸款與質押借款會自動列入，不需重複填寫。</li>
                 <li><b>淨資產 = 總資產 − 總負債</b>，是衡量財務狀況最重要的數字。</li>
               </ul>
             </SectionHint>

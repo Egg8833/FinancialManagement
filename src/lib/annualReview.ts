@@ -1,9 +1,8 @@
 import type {
-  AnnualEntry, AssetSnapshot, CashflowTemplate, DividendRecord,
-  MonthRecord, SoldStockItem, StockItem, StockQuote,
+  AssetSnapshot, DividendRecord, SoldStockItem, StockItem, StockQuote,
 } from '../types';
 import { isUSDPosition, toTWDRate } from './stockCalc';
-import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord } from './cashflowCalc';
+import { computeMonthCashflow, type CashflowSources } from './cashflowCalc';
 
 // ─── 淨資產 ──────────────────────────────────────────────────────────────────
 
@@ -69,8 +68,6 @@ export function netWorthForYear(
 
 // ─── 收支 ────────────────────────────────────────────────────────────────────
 
-const INCOME_ENTRY_KEYS = ONE_TIME_INCOME_CATEGORIES;
-
 export type CashflowYear = {
   months: number;
   income: number;
@@ -83,46 +80,29 @@ export type CashflowYear = {
 };
 
 /**
- * 年度收支(與收支頁「近 12 個月趨勢」同一套算法):
- * 每月 = 該月紀錄(沒有則用範本)+ 質押收益/利息 + 貸款月繳 + 一次性項目。
- * 今年只算到本月。
+ * 年度收支:每月用 computeMonthCashflow(與收支頁、首頁同一個函式)加總。今年只算到本月。
  */
 export function cashflowForYear(params: {
   year: number;
-  monthlyRecords: Record<string, MonthRecord>;
-  template: CashflowTemplate;
-  annualEntries: AnnualEntry[];
-  stakingEarnIncome: number;
-  stakingBorrowCost: number;
-  totalLoanPayments: number;
+  sources: CashflowSources;
   today: string;
 }): CashflowYear {
-  const { year, monthlyRecords, template, annualEntries, today } = params;
+  const { year, sources, today } = params;
   const [ty, tm] = today.split('-').map(Number);
   const lastMonth = year < ty ? 12 : year === ty ? tm : 0;
   const monthly: CashflowYear['monthly'] = [];
   const categories = new Map<string, number>();
+  const add = (name: string, amount: number) => {
+    if (amount) categories.set(name, (categories.get(name) ?? 0) + amount);
+  };
 
   for (let m = 1; m <= lastMonth; m++) {
-    const key = `${year}-${String(m).padStart(2, '0')}`;
-    const rec = resolveMonthRecord(monthlyRecords, key, template);
-    let income = rec.income.reduce((s, i) => s + i.amount, 0) + Math.round(params.stakingEarnIncome);
-    let expense = rec.expense.reduce((s, i) => s + i.amount, 0)
-      + Math.round(params.stakingBorrowCost) + params.totalLoanPayments;
-    for (const it of rec.expense) {
-      const name = it.customCategory || '未分類';
-      categories.set(name, (categories.get(name) ?? 0) + it.amount);
-    }
-    if (params.totalLoanPayments) categories.set('貸款月繳', (categories.get('貸款月繳') ?? 0) + params.totalLoanPayments);
-    for (const e of annualEntries) {
-      if (e.year !== year || e.month !== m) continue;
-      if (INCOME_ENTRY_KEYS.has(e.category)) income += e.amount;
-      else {
-        expense += e.amount;
-        categories.set('一次性支出', (categories.get('一次性支出') ?? 0) + e.amount);
-      }
-    }
-    monthly.push({ month: m, income, expense });
+    const cf = computeMonthCashflow(sources, `${year}-${String(m).padStart(2, '0')}`);
+    for (const it of cf.record.expense) add(it.customCategory || '未分類', it.amount);
+    add('貸款月繳', cf.loanPayments);
+    add('保費', cf.premiums);
+    add('一次性支出', cf.oneTimeExpense);
+    monthly.push({ month: m, income: cf.income, expense: cf.expense });
   }
 
   const income = monthly.reduce((s, m) => s + m.income, 0);

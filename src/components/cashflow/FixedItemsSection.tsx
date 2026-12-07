@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import type { CashFlowItem } from '../../types';
 import { CashFlowRow } from './CashFlowRow';
 import { AddFixedItemRow } from './AddFixedItemRow';
-import { AutoStakingIncomeRow, AutoStakingExpenseRow, AutoLoanExpenseRows } from './AutoItemRows';
+import { AutoStakingIncomeRow, AutoStakingExpenseRow, AutoLoanExpenseRows, AutoPremiumExpenseRows } from './AutoItemRows';
 
 interface Props {
   filterType: 'all' | 'income' | 'expense';
@@ -17,6 +17,8 @@ interface Props {
   customCategories: string[];
   showValues: boolean;
   viewBaseExpense: number;
+  /** 顯示中的月份 YYYY-MM(保費只列在繳費月份) */
+  monthKey: string;
   formatCurrency: (n: number) => string;
   onAddIncome: (name: string, amount: number, customCategory?: string) => void;
   onAddExpense: (name: string, amount: number, customCategory?: string) => void;
@@ -29,7 +31,7 @@ export function FixedItemsSection({
   isAddingIncome, setIsAddingIncome,
   isAddingExpense, setIsAddingExpense,
   debouncedKeyword, customCategories, showValues,
-  viewBaseExpense, formatCurrency,
+  viewBaseExpense, monthKey, formatCurrency,
   onAddIncome, onAddExpense, onUpdate, onDelete,
 }: Props) {
   const filtered = (items: CashFlowItem[]) =>
@@ -91,6 +93,7 @@ export function FixedItemsSection({
                 ))}
                 <AutoStakingExpenseRow />
                 <AutoLoanExpenseRows />
+                <AutoPremiumExpenseRows monthKey={monthKey} />
                 {expenseItems.length === 0 && !isAddingExpense && (
                   <div className="p-8 text-center text-gray-400 text-sm">尚無固定支出項目</div>
                 )}

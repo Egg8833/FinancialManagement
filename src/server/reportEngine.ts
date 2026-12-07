@@ -4,7 +4,8 @@ import { assets, liabilities, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
 import { getQuotes } from '../lib/quoteService';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
-import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals, resolveMonthRecord } from '../lib/cashflowCalc';
+import { computeMonthCashflow } from '../lib/cashflowCalc';
+import { premiumsInMonth } from '../lib/insurance';
 import { withDividendIncome } from '../lib/dividendIncome';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
 import { monthKey } from '../lib/utils';
@@ -176,17 +177,24 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
   const totalLiabilities = computeTotalLiabilities(combinedLiabilities);
   const netWorth = totalAssets - totalLiabilities;
 
-  const monthRecord = resolveMonthRecord(fin.monthlyRecords, monthKeyStr, fin.cashflowTemplate);
-  // 當月一次性收支(含自動股利收入),與前端首頁、收支頁一致
-  const oneTime = oneTimeTotals(withDividendIncome(fin.annualEntries, fin.dividendRecords, fin.usdToTwd), monthKeyStr);
-  const totalMonthlyIncome = computeMonthlyIncome(monthRecord, fin.cashflowTemplate, stakingEarnIncome) + oneTime.income;
-  const totalMonthlyExpense = computeMonthlyExpense(monthRecord, fin.cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments) + oneTime.expense;
-  const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
+  // 當月收支:與前端收支頁、首頁同一個函式(含一次性、股利、利息、貸款、保費)
+  const monthCf = computeMonthCashflow({
+    monthlyRecords: fin.monthlyRecords,
+    template: fin.cashflowTemplate,
+    entries: withDividendIncome(fin.annualEntries, fin.dividendRecords, fin.usdToTwd),
+    interestIncome: stakingEarnIncome,
+    borrowInterest: stakingBorrowInterest,
+    loanPayments: totalLoanMonthlyPayments,
+    premiumsForMonth: key => premiumsInMonth(fin.insurancePolicies, key),
+  }, monthKeyStr);
+  const totalMonthlyIncome = monthCf.income;
+  const totalMonthlyExpense = monthCf.expense;
+  const monthlyNetCashFlow = monthCf.net;
 
   return {
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    expenseItems: (monthRecord ?? fin.cashflowTemplate).expense,
+    expenseItems: monthCf.record.expense,
     monthlyPrincipalRepaid: monthlyPrincipalRepayment(fin.loans),
     monthlyDebtPayment: totalLoanMonthlyPayments + stakingBorrowInterest,
   };
