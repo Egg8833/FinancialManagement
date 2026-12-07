@@ -174,11 +174,12 @@ export default function SettingsPage() {
           <div className="p-6 space-y-5">
             {/* Name Field */}
             <div>
-              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="settings-name" className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
                 <User className="w-4 h-4 text-gray-400" />
                 使用者名稱
               </label>
               <input
+                id="settings-name"
                 type="text"
                 value={localName}
                 onChange={e => setLocalName(e.target.value)}
@@ -193,11 +194,12 @@ export default function SettingsPage() {
 
             {/* Email Field */}
             <div>
-              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="settings-email" className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
                 <Mail className="w-4 h-4 text-gray-400" />
                 個人信箱
               </label>
               <input
+                id="settings-email"
                 type="email"
                 value={localEmail}
                 onChange={e => setLocalEmail(e.target.value)}
@@ -212,12 +214,13 @@ export default function SettingsPage() {
 
             {/* USD/TWD Rate Field */}
             <div>
-              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="settings-usd-rate" className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
                 <DollarSign className="w-4 h-4 text-gray-400" />
                 USD / TWD 匯率
               </label>
               <div className="flex items-center gap-3">
                 <input
+                  id="settings-usd-rate"
                   type="number"
                   min="1"
                   step="0.01"

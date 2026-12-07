@@ -69,9 +69,9 @@ function ScenarioPanel({
         <NumberInput label="當前年齡" value={params.currentAge} onChange={v => set('currentAge', v)} />
         <NumberInput label="目標退休年齡" value={params.targetRetirementAge} onChange={v => set('targetRetirementAge', v)} />
       </div>
-      <NumberInput label="現有可投資淨資產（TWD）" value={params.currentNetWorth} onChange={v => set('currentNetWorth', v)} prefix="$" />
-      <NumberInput label="每月可投入金額（TWD）" value={params.monthlyInvestment} onChange={v => set('monthlyInvestment', v)} prefix="$" />
-      <NumberInput label="退休後預計月支出（TWD）" value={params.retirementMonthlyExpense} onChange={v => set('retirementMonthlyExpense', v)} prefix="$" />
+      <NumberInput label="現有可投資淨資產（TWD）" value={params.currentNetWorth} onChange={v => set('currentNetWorth', v)} prefix="$" sensitive />
+      <NumberInput label="每月可投入金額（TWD）" value={params.monthlyInvestment} onChange={v => set('monthlyInvestment', v)} prefix="$" sensitive />
+      <NumberInput label="退休後預計月支出（TWD）" value={params.retirementMonthlyExpense} onChange={v => set('retirementMonthlyExpense', v)} prefix="$" sensitive />
       <SliderInput label="預期年化報酬率" value={params.annualReturnRate} onChange={setAnnualReturnRate => set('annualReturnRate', setAnnualReturnRate)} min={1} max={15} step={0.5} format={v => `${v}%`} />
       <SliderInput label="通膨率" value={params.inflationRate} onChange={v => set('inflationRate', v)} min={0} max={5} step={0.1} format={v => `${v}%`} />
       <SliderInput label="實質稅率 (Tax)" value={params.taxRate} onChange={v => set('taxRate', v)} min={0} max={40} step={1} format={v => `${v}%`} />

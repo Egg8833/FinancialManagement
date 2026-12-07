@@ -333,19 +333,19 @@ export default function StocksPage() {
             </h3>
             {stockItems.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <select value={marketFilter} onChange={e => setMarketFilter(e.target.value as typeof marketFilter)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                <select aria-label="篩選市場" value={marketFilter} onChange={e => setMarketFilter(e.target.value as typeof marketFilter)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
                   <option value="all">全部市場</option>
                   <option value="台股">台股</option>
                   <option value="海外">海外（美股等）</option>
                 </select>
                 {allPlatforms.length > 1 && (
-                  <select value={platformFilter} onChange={e => setPlatformFilter(e.target.value)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                  <select aria-label="篩選證券戶" value={platformFilter} onChange={e => setPlatformFilter(e.target.value)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
                     <option value="all">全部證券戶</option>
                     {allPlatforms.map(p => <option key={p} value={p}>{p}</option>)}
                   </select>
                 )}
                 <span className="flex items-center gap-1 text-gray-400"><ArrowUpDown className="w-3.5 h-3.5" /></span>
-                <select value={sortKey} onChange={e => setSortKey(e.target.value as typeof sortKey)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
+                <select aria-label="排序方式" value={sortKey} onChange={e => setSortKey(e.target.value as typeof sortKey)} className="border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-600">
                   <option value="default">預設順序</option>
                   <option value="value">市值</option>
                   <option value="profit">損益金額</option>
