@@ -14,6 +14,7 @@ import { useUpcomingDividends } from '../hooks/useUpcomingDividends';
 import { useDividendSync } from '../hooks/useDividendSync';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { UpcomingDividendsCard } from './stocks/performance/UpcomingDividendsCard';
+import { DividendTaxCard } from './stocks/performance/DividendTaxCard';
 import { StockPerformanceRow, CONCENTRATION_PCT } from './stocks/performance/StockPerformanceRow';
 
 type SortKey = 'default' | 'return_desc' | 'return_asc' | 'value_desc' | 'holding_desc';
@@ -164,6 +165,8 @@ export function StocksPerformanceTab() {
           </div>
         </div>
       )}
+
+      <DividendTaxCard records={dividendRecords} currentYear={currentYear} month={Number(localDateStr().slice(5, 7))} />
 
       <UpcomingDividendsCard list={upcomingList} names={symbolNames} usdToTwd={usdToTwd} />
 

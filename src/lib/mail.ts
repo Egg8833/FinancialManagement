@@ -571,6 +571,64 @@ export function buildDividendReminderHtml(items: DividendOutlookItem[]): string 
 </html>`;
 }
 
+/** 信用卡繳款與保費繳費提醒信 */
+export interface BillReminderItem {
+  kind: 'card' | 'premium';
+  name: string;
+  dueDate: string;
+  daysLeft: number;
+  amount: number;
+  /** 信用卡自動扣繳;保費為保險公司名稱 */
+  note?: string;
+}
+
+export function billReminderSubject(items: BillReminderItem[]): string {
+  const overdue = items.some(i => i.daysLeft < 0);
+  const first = items[0];
+  const what = first.kind === 'card' ? '信用卡' : '保費';
+  if (items.length === 1) return `[${overdue ? '逾期' : '繳費提醒'}] ${first.name} ${what} ${first.dueDate} 到期`;
+  return `[${overdue ? '逾期' : '繳費提醒'}] ${first.name} 等 ${items.length} 筆帳單即將到期`;
+}
+
+export function buildBillReminderHtml(items: BillReminderItem[]): string {
+  const fmt = (n: number) => `NT$ ${Math.round(n).toLocaleString('en-US')}`;
+  const dateStr = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const total = items.reduce((s, i) => s + i.amount, 0);
+  const when = (d: number) => (d < 0 ? `<span style="color:#dc2626;font-weight:700;">逾期 ${-d} 天</span>` : d === 0 ? '<span style="color:#d97706;font-weight:700;">今天</span>' : `${d} 天後`);
+  const rows = items.map(i => `
+    <tr>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${esc(i.dueDate)}<br><span style="font-size:11px;">${when(i.daysLeft)}</span></td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${i.kind === 'card' ? '信用卡' : '保費'}｜${esc(i.name)}${i.note ? ` <span style="color:#9ca3af;">${esc(i.note)}</span>` : ''}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;">${fmt(i.amount)}</td>
+    </tr>`).join('');
+  return `<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;">
+<div style="max-width:600px;margin:20px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+  <div style="background:#f0f9ff;border-bottom:3px solid #bae6fd;padding:24px 28px;">
+    <div style="font-size:20px;font-weight:700;color:#0369a1;">🧾 繳費提醒</div>
+    <p style="margin:6px 0 0;font-size:13px;color:#6b7280;">${dateStr}</p>
+  </div>
+  <div style="padding:24px 28px;">
+    <p style="font-size:14px;color:#374151;margin:0 0 16px;">以下帳單即將到期，合計 <strong style="color:#0369a1;">${fmt(total)}</strong>。繳完後請到資產羅盤按「已繳」，就不會再收到這筆提醒。</p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr style="background:#f9fafb;">
+        <th style="padding:8px 6px;text-align:left;color:#6b7280;font-weight:600;">到期日</th>
+        <th style="padding:8px 6px;text-align:left;color:#6b7280;font-weight:600;">項目</th>
+        <th style="padding:8px 6px;text-align:right;color:#6b7280;font-weight:600;">金額</th>
+      </tr>
+      ${rows}
+    </table>
+  </div>
+  <div style="padding:16px 28px;border-top:1px solid #e5e7eb;">
+    <p style="font-size:11px;color:#9ca3af;margin:0;text-align:center;">此信件由資產羅盤自動產生 · 可在「設定」關閉繳費提醒</p>
+  </div>
+</div>
+</body>
+</html>`;
+}
+
 /** 到價提醒信 */
 export function priceAlertSubject(hits: PriceAlertHit[]): string {
   const first = hits[0];

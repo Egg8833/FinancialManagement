@@ -15,9 +15,10 @@ import { parseFinancialState } from './appStateParse';
 import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../lib/snapshotDetail';
+import { applyFxToAssets, type FxRates } from '../lib/fx';
 import type {
   AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
-  CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry,
+  CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry, CreditCard, InsurancePolicy,
 } from '../types';
 import { isBorrow, isEarn, stakingTypeOf } from '../lib/stakingType';
 
@@ -34,6 +35,7 @@ interface UserFinancialData {
   cashflowTemplate: CashflowTemplate;
   monthlyRecords: Record<string, MonthRecord>;
   usdToTwd: number;
+  fxRates: Record<string, number>;
   reportSchedule: 'none' | 'weekly' | 'monthly';
   lastReportSent: string;
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
@@ -43,6 +45,10 @@ interface UserFinancialData {
   dividendReminderSent: string[];
   priceAlertEmail: boolean;
   priceAlertSent: string[];
+  billReminder: boolean;
+  billReminderSent: string[];
+  creditCards: CreditCard[];
+  insurancePolicies: InsurancePolicy[];
 }
 
 async function loadAppState(db: Db, userId: string): Promise<Record<string, unknown>> {
@@ -67,11 +73,13 @@ async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinanc
     loadAppState(db, userId),
   ]);
 
+  // app_state 為任意 JSON(可能是舊格式或損壞資料),逐欄寬鬆驗證後再計算
+  const parsed = withoutClosed(parseFinancialState(state));
   return {
-    assets: assetRows.map(r => r.data as AssetCategory),
+    ...parsed,
+    // 外幣資產依最新匯率換算(與前端 AssetContext 同一套)
+    assets: applyFxToAssets(assetRows.map(r => r.data as AssetCategory), parsed.fxRates as FxRates, parsed.usdToTwd),
     liabilities: liabilityRows.map(r => r.data as LiabilityItem),
-    // app_state 為任意 JSON(可能是舊格式或損壞資料),逐欄寬鬆驗證後再計算
-    ...withoutClosed(parseFinancialState(state)),
   };
 }
 
@@ -87,6 +95,10 @@ export interface UserReportResult {
   dividendReminderSent: string[];
   priceAlertEmail: boolean;
   priceAlertSent: string[];
+  billReminder: boolean;
+  billReminderSent: string[];
+  creditCards: CreditCard[];
+  insurancePolicies: InsurancePolicy[];
 }
 
 export type QuoteMap = Record<string, StockQuote>;
@@ -285,5 +297,9 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
     dividendReminderSent: fin.dividendReminderSent,
     priceAlertEmail: fin.priceAlertEmail,
     priceAlertSent: fin.priceAlertSent,
+    billReminder: fin.billReminder,
+    billReminderSent: fin.billReminderSent,
+    creditCards: fin.creditCards,
+    insurancePolicies: fin.insurancePolicies,
   };
 }

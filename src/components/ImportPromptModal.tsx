@@ -36,6 +36,11 @@ const EXTRA_STATE_KEYS: { key: string; localStorageKey: string }[] = [
   { key: 'fireSettings', localStorageKey: 'app-fire-settings-v1' },
   { key: 'lifeEvents', localStorageKey: 'app-life-events-v1' },
   { key: 'pledgeAlertLastSent', localStorageKey: 'app-pledge-alert-v1' },
+  { key: 'creditCards', localStorageKey: 'app-credit-cards-v1' },
+  { key: 'insurancePolicies', localStorageKey: 'app-insurance-v1' },
+  { key: 'billReminder', localStorageKey: 'app-bill-reminder-v1' },
+  { key: 'fxRates', localStorageKey: 'app-fx-rates-v1' },
+  { key: 'fxAutoUpdate', localStorageKey: 'app-fx-auto-v1' },
 ];
 
 function readLocal<T>(key: string): T[] {

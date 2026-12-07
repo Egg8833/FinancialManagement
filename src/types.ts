@@ -1,7 +1,14 @@
+export type AssetCurrency = 'TWD' | 'USD' | 'JPY' | 'EUR' | 'CNY' | 'HKD' | 'GBP' | 'AUD';
+
 export type AssetItem = {
   id: string;
   name: string;
+  /** 台幣金額(外幣項目為依匯率換算後的值,所有加總都用這個欄位) */
   amount: number;
+  /** 幣別;省略或 TWD 表示台幣 */
+  currency?: AssetCurrency;
+  /** 外幣原幣金額(currency 為外幣時才有) */
+  foreignAmount?: number;
 };
 
 export type AssetCategory = {
@@ -230,4 +237,48 @@ export type MonthRecord = {
 export type CashflowTemplate = {
   income: CashFlowItem[];
   expense: CashFlowItem[];
+};
+
+/** 信用卡帳單(只做繳費追蹤與提醒,不計入淨資產;要計入請在負債明細登錄) */
+export type CreditCard = {
+  id: string;
+  name: string;
+  bank: string;
+  /** 結帳日(每月幾號,1-31,超過當月天數時以月底計) */
+  statementDay: number;
+  /** 繳款截止日(每月幾號,1-31) */
+  dueDay: number;
+  /** 本期應繳金額 */
+  billAmount: number;
+  /** 已繳清的期別(繳款截止日所在月份 YYYY-MM) */
+  paidPeriod?: string;
+  /** 自動扣繳 */
+  autopay?: boolean;
+  creditLimit?: number;
+  notes?: string;
+};
+
+export type InsuranceType = 'life' | 'medical' | 'accident' | 'cancer' | 'critical' | 'disability' | 'savings' | 'investment' | 'property' | 'other';
+export type PremiumFrequency = 'annual' | 'semiannual' | 'quarterly' | 'monthly';
+
+/** 保單 */
+export type InsurancePolicy = {
+  id: string;
+  name: string;
+  insurer: string;
+  type: InsuranceType;
+  /** 被保險人 */
+  insured?: string;
+  /** 每期保費(台幣) */
+  premium: number;
+  frequency: PremiumFrequency;
+  /** 契約生效日 YYYY-MM-DD(繳費日以此推算) */
+  startDate: string;
+  /** 繳費年期;0 表示終身繳費或不限 */
+  payYears: number;
+  /** 保額(台幣;醫療日額等請填主要給付額) */
+  coverage: number;
+  /** 目前解約金/保單價值準備金 */
+  cashValue?: number;
+  notes?: string;
 };

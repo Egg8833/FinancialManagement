@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { resetGuideStorage } from '../../lib/onboardingKeys';
 import { isDemoAssets } from '../../lib/demoData';
 import { ReportScheduleCard } from '../../components/settings/ReportScheduleCard';
+import { FxRatesCard } from '../../components/settings/FxRatesCard';
 
 export default function SettingsPage() {
   const { userName, setUserName, userEmail, setUserEmail, usdToTwd, setUsdToTwd, setOnboardingDone } = useSettingsContext();
@@ -231,7 +232,7 @@ export default function SettingsPage() {
                 />
                 <span className="text-sm text-gray-500">1 USD = {localUsdRate || '32'} TWD</span>
               </div>
-              <p className="text-xs text-gray-400 mt-1.5">用於換算美股市值與質押擔保品（TWD）</p>
+              <p className="text-xs text-gray-400 mt-1.5">用於換算美股市值、美元資產與質押擔保品（TWD）；開啟下方「每天自動更新匯率」時會自動更新</p>
             </div>
 
             {/* Save Button */}
@@ -255,6 +256,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        <FxRatesCard />
 
         {/* Backup Card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">

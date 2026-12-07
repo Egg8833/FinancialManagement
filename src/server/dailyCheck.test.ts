@@ -32,6 +32,10 @@ const baseReport = (overrides: Partial<UserReportResult> = {}): UserReportResult
   dividendReminderSent: [],
   priceAlertEmail: false,
   priceAlertSent: [],
+  billReminder: false,
+  billReminderSent: [],
+  creditCards: [],
+  insurancePolicies: [],
   ...overrides,
 });
 
@@ -45,7 +49,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, billRemindersSent: 0, notProcessed: 0, failures: [] });
   });
 
   it('reportSchedule=weekly 且今天是週一時寄送報表,並把 lastReportSent 寫回 appState', async () => {
@@ -60,7 +64,7 @@ describe('runDailyCheck', () => {
       computeUserReport: async () => baseReport({ reportSchedule: 'weekly' }),
     });
 
-    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 1, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, billRemindersSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].to).toBe('u1@test.local');
 
@@ -112,7 +116,7 @@ describe('runDailyCheck', () => {
     const summary = await runDailyCheck({
       getDb: () => db2, sendEmail, computeUserReport: vi.fn(),
     });
-    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, notProcessed: 0, failures: [] });
+    expect(summary).toEqual({ processed: 1, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, billRemindersSent: 0, notProcessed: 0, failures: [] });
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
@@ -279,6 +283,39 @@ describe('runDailyCheck', () => {
         computeUserReport: async () => baseReport({ reportPayload: payloadWith(true) }),
       });
       expect(s.priceAlertsSent).toBe(0);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+  });
+  describe('繳費提醒', () => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const card = { id: 'c1', name: '御璽卡', bank: '國泰', statementDay: 1, dueDay: Number(todayStr.slice(8, 10)), billAmount: 8000 };
+    const readSent = async () => {
+      const rows = await appStateStore.getAll(db, 'u1');
+      return (rows.find(r => r.id === 'billReminderSent')?.data as { value: string[] } | undefined)?.value ?? [];
+    };
+
+    it('開啟時寄一次並記錄,隔天同一期不重複寄', async () => {
+      await createTestUser(db, 'u1');
+      const sendEmail = vi.fn().mockResolvedValue({ messageId: '1' });
+      const deps = {
+        getDb: () => db, sendEmail,
+        computeUserReport: async () => baseReport({ billReminder: true, creditCards: [card], billReminderSent: await readSent() }),
+      };
+      expect((await runDailyCheck(deps)).billRemindersSent).toBe(1);
+      expect(sendEmail.mock.calls[0][0].subject).toContain('國泰 御璽卡');
+      expect(await readSent()).toEqual([`card:c1:${todayStr.slice(0, 7)}`]);
+      expect((await runDailyCheck(deps)).billRemindersSent).toBe(0);
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('未開啟時不寄', async () => {
+      await createTestUser(db, 'u1');
+      const sendEmail = vi.fn();
+      const s = await runDailyCheck({
+        getDb: () => db, sendEmail,
+        computeUserReport: async () => baseReport({ creditCards: [card] }),
+      });
+      expect(s.billRemindersSent).toBe(0);
       expect(sendEmail).not.toHaveBeenCalled();
     });
   });

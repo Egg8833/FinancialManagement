@@ -14,6 +14,8 @@ export const assetItemSchema = z.object({
   id,
   name: shortText,
   amount: z.number(),
+  currency: z.enum(['TWD', 'USD', 'JPY', 'EUR', 'CNY', 'HKD', 'GBP', 'AUD']).optional(),
+  foreignAmount: z.number().finite().optional(),
 });
 
 export const assetCategorySchema = z.object({

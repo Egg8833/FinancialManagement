@@ -155,8 +155,24 @@ describe('backup v2 欄位', () => {
     expect(isBackupLike(null)).toBe(false);
   });
 
-  it('匯出時版本為 2', () => {
-    expect(BACKUP_VERSION).toBe(2);
-    expect(buildBackup(baseInput).version).toBe(2);
+  it('匯出時版本為 3', () => {
+    expect(BACKUP_VERSION).toBe(3);
+    expect(buildBackup(baseInput).version).toBe(3);
+  });
+
+  it('v3 欄位:信用卡、保單、繳費提醒、匯率', async () => {
+    const setCreditCards = vi.fn();
+    const setInsurancePolicies = vi.fn();
+    const setBillReminder = vi.fn();
+    const setFxRates = vi.fn();
+    const card = { id: 'c1', name: '卡', bank: '', statementDay: 5, dueDay: 20, billAmount: 0 };
+    await applyBackup(
+      { version: 3, assets: [], creditCards: [card], insurancePolicies: [], billReminder: true, fxRates: { JPY: 0.2 } },
+      { ...makeSetters(), setCreditCards, setInsurancePolicies, setBillReminder, setFxRates },
+    );
+    expect(setCreditCards).toHaveBeenCalledWith([card]);
+    expect(setInsurancePolicies).toHaveBeenCalledWith([]);
+    expect(setBillReminder).toHaveBeenCalledWith(true);
+    expect(setFxRates).toHaveBeenCalledWith({ JPY: 0.2 });
   });
 });

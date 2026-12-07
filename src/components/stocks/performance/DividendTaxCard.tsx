@@ -1,0 +1,110 @@
+"use client";
+
+import { useMemo, useState } from 'react';
+import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
+import type { DividendRecord } from '../../../types';
+import { useStickyState } from '../../../hooks/useStickyState';
+import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
+import { AmountInput } from '../../ui/AmountInput';
+import {
+  compareDividendTax, domesticDividends, TAX_BRACKET_YEAR, DIVIDEND_CREDIT_CAP, SEPARATE_RATE,
+} from '../../../lib/dividendTax';
+
+/** 股利所得稅:合併計稅(8.5% 抵減)與分開計稅(28%)比較 */
+export function DividendTaxCard({ records, currentYear, month }: { records: DividendRecord[]; currentYear: number; month: number }) {
+  const f = useMoneyFormat();
+  // 5 月報稅季之前預設試算去年(要申報的那一年)
+  const [year, setYear] = useState(month <= 5 ? currentYear - 1 : currentYear);
+  const [open, setOpen] = useStickyState<boolean>(false, 'compass-dividend-tax-open');
+  // 只存在這台裝置
+  const [otherIncome, setOtherIncome] = useStickyState<string>('', 'compass-tax-other-net-income');
+
+  const dividends = useMemo(() => domesticDividends(records, year), [records, year]);
+  const result = useMemo(() => compareDividendTax(Number(otherIncome) || 0, dividends), [otherIncome, dividends]);
+
+  if (dividends === 0 && domesticDividends(records, currentYear) === 0 && domesticDividends(records, currentYear - 1) === 0) return null;
+
+  const tax = (n: number) => (n < 0 ? `退稅 ${f.money(-n)}` : f.money(n));
+
+  return (
+    <div className="bg-white border border-gray-100 shadow-sm rounded-xl">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center gap-3 px-4 py-3 text-left"
+        aria-expanded={open}
+      >
+        <Calculator className="w-4 h-4 text-indigo-500 shrink-0" />
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-bold text-gray-800">股利所得稅試算</span>
+          <span className="block text-xs text-gray-500 mt-0.5">
+            {otherIncome
+              ? <>{year} 年建議<b className="text-indigo-700">{result.better === 'combined' ? '合併計稅' : '分開計稅'}</b>，可少繳 {f.money(result.saving)}</>
+              : '比較合併計稅與分開計稅，看哪個比較省'}
+          </span>
+        </span>
+        {open ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+      </button>
+
+      {open && (
+        <div className="px-4 pb-4 space-y-4 border-t border-gray-50 pt-4">
+          <div className="flex flex-wrap items-end gap-4">
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">所得年度</label>
+              <select value={year} onChange={e => setYear(Number(e.target.value))} className="border rounded-lg p-2 text-sm bg-white">
+                <option value={currentYear - 1}>{currentYear - 1} 年</option>
+                <option value={currentYear}>{currentYear} 年（至今）</option>
+              </select>
+            </div>
+            <div className="w-56">
+              <label className="block text-xs text-gray-500 mb-1">股利以外的綜合所得淨額</label>
+              <AmountInput value={otherIncome} onChange={setOtherIncome} className="w-full border rounded-lg p-2 text-sm text-right" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 mb-1">{year} 年國內股利</p>
+              <p className="text-sm font-semibold py-2">{f.money(dividends)}</p>
+            </div>
+          </div>
+          <p className="text-xs text-gray-400 -mt-2">
+            綜合所得淨額 = 薪資等所得總額 − 免稅額 − 扣除額 − 特別扣除額，可參考去年報稅的「綜合所得淨額」。只存在這台裝置。
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Option
+              title="合併計稅"
+              best={result.better === 'combined'}
+              value={tax(result.combinedTax)}
+              detail={`股利併入所得課累進稅，再抵減 8.5%（本例 ${f.money(result.credit)}，上限 ${f.money(DIVIDEND_CREDIT_CAP)}）`}
+            />
+            <Option
+              title="分開計稅"
+              best={result.better === 'separate'}
+              value={f.money(result.separateTax)}
+              detail={`其他所得課累進稅，股利單獨以 ${SEPARATE_RATE * 100}% 計稅`}
+            />
+          </div>
+
+          <p className="text-xs text-gray-500">
+            股利併入後的最高邊際稅率為 <b>{(result.marginalWithDividends * 100).toFixed(0)}%</b>。一般來說邊際稅率 30% 以下選合併計稅較省，40% 時分開計稅較省；30% 級距要實際算過。
+          </p>
+          <p className="text-[11px] text-gray-400 leading-relaxed">
+            依 {TAX_BRACKET_YEAR} 年度級距估算，只計台幣計價的股利（股票股利以面額計），美股等海外股利屬海外所得，不在此試算。
+            未計入二代健保補充保費、最低稅負制與其他抵減，實際稅額以財政部報稅系統為準。
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Option({ title, best, value, detail }: { title: string; best: boolean; value: string; detail: string }) {
+  return (
+    <div className={`rounded-xl border px-4 py-3 ${best ? 'border-indigo-300 bg-indigo-50/60' : 'border-gray-100 bg-gray-50'}`}>
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-bold text-gray-800">{title}</span>
+        {best && <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">較省</span>}
+      </div>
+      <p className="text-lg font-bold text-gray-900 mt-1 tabular-nums">{value}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{detail}</p>
+    </div>
+  );
+}

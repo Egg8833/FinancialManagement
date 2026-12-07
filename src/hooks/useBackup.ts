@@ -7,6 +7,7 @@ import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
 import { useGoals } from '../context/AppContext';
+import { useBillsContext } from '../context/BillsContext';
 import { buildBackup, applyBackup, type ApplyBackupSetters, type ApplyBackupResult } from '../lib/backup';
 import { localDateStr } from '../lib/dateUtils';
 import { useRepositories } from '../context/RepositoryContext';
@@ -23,6 +24,7 @@ export function useBackup() {
   const cash = useCashFlowContext();
   const asset = useAssetContext();
   const { goals, setGoals } = useGoals();
+  const bills = useBillsContext();
   const { status } = useSession();
   const { mode } = useRepositories();
   const isGoogleLinked = status === 'authenticated';
@@ -68,6 +70,11 @@ export function useBackup() {
       reportSchedule: settings.reportSchedule,
       dividendReminder: settings.dividendReminder,
       priceAlertEmail: settings.priceAlertEmail,
+      creditCards: bills.creditCards,
+      insurancePolicies: bills.insurancePolicies,
+      billReminder: bills.billReminder,
+      fxRates: settings.fxRates,
+      fxAutoUpdate: settings.fxAutoUpdate,
     });
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -111,6 +118,11 @@ export function useBackup() {
     setReportSchedule: settings.setReportSchedule,
     setDividendReminder: settings.setDividendReminder,
     setPriceAlertEmail: settings.setPriceAlertEmail,
+    setCreditCards: bills.setCreditCards,
+    setInsurancePolicies: bills.setInsurancePolicies,
+    setBillReminder: bills.setBillReminder,
+    setFxRates: settings.setFxRates,
+    setFxAutoUpdate: settings.setFxAutoUpdate,
     ...overrides,
   }, { allowIdentityOverride: !isGoogleLinked });
 

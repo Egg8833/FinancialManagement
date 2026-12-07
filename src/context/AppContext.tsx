@@ -17,6 +17,7 @@ import { useSettingsContext, SettingsProvider } from './SettingsContext';
 import { useLoanContext, LoanProvider } from './LoanContext';
 import { CashFlowProvider } from './CashFlowContext';
 import { AssetProvider } from './AssetContext';
+import { BillsProvider } from './BillsContext';
 import { totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import { buildDemoDataset, type DemoPersonaKey } from '../lib/demoData';
 import { isBorrow } from '../lib/stakingType';
@@ -24,6 +25,7 @@ import { usePortfolioMetrics } from './app/usePortfolioMetrics';
 import { useDataActionHandlers, useLegacyDemoMigration } from './app/useDataActionHandlers';
 import { useGoogleIdentitySync } from './app/useGoogleIdentitySync';
 import { useAutoDailySnapshot } from './app/useAutoDailySnapshot';
+import { useFxAutoUpdate } from './app/useFxAutoUpdate';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
 const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
@@ -96,6 +98,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
 
   useGoogleIdentitySync();
   useAutoDailySnapshot({ assetsLoading, netWorth, takeSnapshot });
+  useFxAutoUpdate(assetsLoading);
   useLegacyDemoMigration({ assetsLoading, loadDemoDataset });
 
   // Schema version migration(runs once on mount)
@@ -165,11 +168,13 @@ function AppProviderInner({ children }: { children: ReactNode }) {
 export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <SettingsProvider>
-      <LoanProvider>
-        <CashFlowProvider>
-          <AppProviderInner>{children}</AppProviderInner>
-        </CashFlowProvider>
-      </LoanProvider>
+      <BillsProvider>
+        <LoanProvider>
+          <CashFlowProvider>
+            <AppProviderInner>{children}</AppProviderInner>
+          </CashFlowProvider>
+        </LoanProvider>
+      </BillsProvider>
     </SettingsProvider>
   );
 }

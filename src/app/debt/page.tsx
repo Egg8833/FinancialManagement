@@ -15,6 +15,7 @@ import { ChartSkeleton } from '../../components/ui/Skeleton';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { AnnualDebtCostCard } from '../../components/debt/AnnualDebtCostCard';
 import { ClosedDebtsSection } from '../../components/debt/ClosedDebtsSection';
+import { CreditCardSection } from '../../components/debt/CreditCardSection';
 
 const LoanRefinanceCalc = dynamic(
   () => import('../../components/LoanRefinanceCalc').then(m => ({ default: m.LoanRefinanceCalc })),
@@ -174,6 +175,7 @@ export default function BorrowingPage() {
           <>到了繳款日會提醒你，按「確認已還款」就會自動扣減剩餘期數與本金。</>,
           <>有 <Term k="質押" /> 借款的話可以追蹤 <Term k="維持率" />，並用「股價下跌模擬」看看跌多少會被追繳。</>,
           <>「還款進度總覽」一眼看出每筆貸款何時還清；「貸款再融資試算」幫你算換到較低利率能省多少利息。</>,
+          <>「信用卡帳單」記錄每張卡的結帳日與繳款日，快到期會提醒你繳費。</>,
           <>「生息資產」可記錄活存、穩定幣理財等有利息收入的部位，收益會自動計入首頁資產。</>,
         ]}
         tip="沒有貸款的話這頁可以先略過；有的話先從金額最大的那筆開始填。"
@@ -222,6 +224,10 @@ export default function BorrowingPage() {
 
       <ErrorBoundary><LoanPayoffTimeline /></ErrorBoundary>
       <ErrorBoundary><LoanRefinanceCalc /></ErrorBoundary>
+
+      <div className="my-8 border-t border-gray-100" />
+
+      <CreditCardSection />
 
       <div className="my-8 border-t border-gray-100" />
 
