@@ -101,3 +101,16 @@ describe('createSharedCache(有 Redis)', () => {
     expect(await c.get('zzz')).toBeUndefined();
   });
 });
+
+describe('createSharedCache 單筆期限', () => {
+  it('setMany 可指定每筆的新鮮期限', async () => {
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
+    vi.stubEnv('KV_REST_API_URL', '');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const c = createSharedCache<number>({ namespace: 'per-entry', maxEntries: 10, ttlMs: 1000 });
+    await c.setMany([['short', 1], ['long', 2, 10_000]]);
+    vi.advanceTimersByTime(2000);
+    expect(await c.get('short')).toEqual({ value: 1, fresh: false });
+    expect(await c.get('long')).toEqual({ value: 2, fresh: true });
+  });
+});

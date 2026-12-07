@@ -14,6 +14,9 @@ vi.mock('./twse-names', () => ({
   getStockNameMap: vi.fn().mockResolvedValue(new Map([['2330', '台積電']])),
 }));
 
+// 新鮮期限固定 60 秒,測試結果不受執行當下是否開盤影響
+vi.mock('./quoteFreshness', () => ({ OPEN_TTL_MS: 60_000, quoteTtlMs: () => 60_000 }));
+
 import { getQuotes } from './quoteService';
 
 beforeEach(() => {

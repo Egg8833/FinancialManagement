@@ -1,19 +1,20 @@
 import { yf } from '../server/yahoo';
 import { getStockNameMap } from './twse-names';
 import { createSharedCache, type CacheHit } from '../server/sharedCache';
+import { OPEN_TTL_MS, quoteTtlMs } from './quoteFreshness';
 
 
 export type Quote = { price: number; changePercent: number; currency: string; shortName?: string };
 export type QuoteResult = Record<string, Quote>;
 
-const CACHE_TTL_MS = 60_000;
 /**
  * 每個代號各自快取(不同使用者、不同持股組合、不同伺服器實例皆共用)。
+ * 新鮮期限依市場時段:盤中 5 分鐘,收盤後最長 1 小時(見 quoteFreshness)。
  * 值為 null 表示 Yahoo 查得到代號但沒有有效價格(下市、暫停交易…),短時間內不重查。
  * 過期報價在共用快取保留 1 天,Yahoo 失敗時當作舊資料回傳。
  */
 const quoteCache = createSharedCache<Quote | null>({
-  namespace: 'quote', maxEntries: 2000, ttlMs: CACHE_TTL_MS, keepMs: 24 * 60 * 60_000,
+  namespace: 'quote', maxEntries: 2000, ttlMs: OPEN_TTL_MS, keepMs: 24 * 60 * 60_000,
 });
 /** 進行中的查詢:同一實例內同一代號同時只查一次 */
 const inflight = new Map<string, Promise<QuoteResult>>();
@@ -47,7 +48,7 @@ async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
 }
 
 /**
- * 依代號個別快取 60 秒(跨實例共用),只向 Yahoo 查快取中沒有(或已過期)的代號;同一代號進行中的查詢共用。
+ * 依代號個別快取(盤中 5 分鐘、收盤後較長,跨實例共用),只向 Yahoo 查快取中沒有(或已過期)的代號;同一代號進行中的查詢共用。
  * 查詢失敗時,有舊快取的代號回傳舊資料並標記 stale:true;所有代號都沒有任何資料時才把錯誤往外丟。
  */
 export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult; stale: boolean }> {
@@ -71,7 +72,8 @@ export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult;
   if (toFetch.length > 0) {
     // 寫入快取也在 promise 內等完成:serverless 回應送出後可能被凍結,背景寫入不可靠
     const batch = fetchQuotes(toFetch).then(async result => {
-      await quoteCache.setMany(toFetch.map(sym => [sym, result[sym] ?? null]));
+      const now = new Date();
+      await quoteCache.setMany(toFetch.map(sym => [sym, result[sym] ?? null, quoteTtlMs(sym, now)]));
       return result;
     });
     toFetch.forEach(sym => inflight.set(sym, batch));
