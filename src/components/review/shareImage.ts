@@ -17,8 +17,8 @@ const H = 1350;
 const FONT = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
 
 const TONE: Record<'up' | 'down' | 'neutral', string> = {
-  up: '#34d399',
-  down: '#fb7185',
+  up: '#fb7185', // 漲紅跌綠
+  down: '#34d399',
   neutral: '#e0e7ff',
 };
 

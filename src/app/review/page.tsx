@@ -182,8 +182,8 @@ export default function AnnualReviewPage() {
             <Section title="淨資產走勢" icon={<TrendingUp className="w-4 h-4 text-indigo-500" />}>
               <ReviewNetWorthChart data={nw.monthly} showValues={showValues} />
               <div className="flex flex-wrap gap-x-6 gap-y-1 mt-2 text-xs text-gray-500">
-                {nw.bestMonth && <span>最佳月份：<b className="text-emerald-600">{nw.bestMonth.month} 月 {signed(nw.bestMonth.delta)}</b></span>}
-                {nw.worstMonth && <span>最差月份：<b className="text-rose-600">{nw.worstMonth.month} 月 {signed(nw.worstMonth.delta)}</b></span>}
+                {nw.bestMonth && <span>最佳月份：<b className="text-rose-600">{nw.bestMonth.month} 月 {signed(nw.bestMonth.delta)}</b></span>}
+                {nw.worstMonth && <span>最差月份：<b className="text-emerald-600">{nw.worstMonth.month} 月 {signed(nw.worstMonth.delta)}</b></span>}
               </div>
             </Section>
           )}
