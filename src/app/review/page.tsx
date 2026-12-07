@@ -11,6 +11,7 @@ import {
 import { useAssetContext } from '../../context/AssetContext';
 import { usePortfolioSummary, useGoals } from '../../context/AppContext';
 import { useStockContext } from '../../context/StockContext';
+import { useInterestIncome } from '../../hooks/useInterestIncome';
 import { useLoanContext } from '../../context/LoanContext';
 import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useSettingsContext } from '../../context/SettingsContext';
@@ -55,7 +56,8 @@ export default function AnnualReviewPage() {
   const { netWorth, assetsLoading } = usePortfolioSummary();
   const { goals } = useGoals();
   const { stockItems, stockQuotes, dividendRecords, soldStocks } = useStockContext();
-  const { stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments, allStakingItems, allLoans } = useLoanContext();
+  const { stakingBorrowInterest, totalLoanMonthlyPayments, allStakingItems, allLoans } = useLoanContext();
+  const stakingEarnIncome = useInterestIncome();
   const { monthlyRecords, cashflowTemplate, annualEntries } = useCashFlowContext();
   const incomeEntries = useIncomeEntries();
   const { toast } = useToast();

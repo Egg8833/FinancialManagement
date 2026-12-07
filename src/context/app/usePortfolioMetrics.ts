@@ -14,11 +14,13 @@ import { toTWDRate } from '../../lib/stockCalc';
 import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals, resolveMonthRecord } from '../../lib/cashflowCalc';
 import { withDividendIncome } from '../../lib/dividendIncome';
 import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
+import { useInterestIncome } from '../../hooks/useInterestIncome';
 
 /** 跨網域的衍生數值:淨值、本月收支、擔保品市值、與上月差額,以及「記錄今天快照」 */
 export function usePortfolioMetrics() {
   const { usdToTwd } = useSettingsContext();
-  const { loans, stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
+  const { loans, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
+  const stakingEarnIncome = useInterestIncome();
   const { monthlyRecords, currentMonthKey, cashflowTemplate, annualEntries } = useCashFlowContext();
   const { stockItems, dividendRecords, stockQuotes } = useStockContext();
   const {

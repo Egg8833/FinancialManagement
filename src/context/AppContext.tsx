@@ -26,6 +26,7 @@ import { useDataActionHandlers, useLegacyDemoMigration } from './app/useDataActi
 import { useGoogleIdentitySync } from './app/useGoogleIdentitySync';
 import { useAutoDailySnapshot } from './app/useAutoDailySnapshot';
 import { useFxAutoUpdate } from './app/useFxAutoUpdate';
+import { useEarnMigration } from './app/useEarnMigration';
 import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
@@ -105,6 +106,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   useGoogleIdentitySync();
   useAutoDailySnapshot({ assetsLoading, netWorth, takeSnapshot });
   useFxAutoUpdate(assetsLoading);
+  useEarnMigration(assetsLoading);
 
   // 一次性:舊版獨立的「淨資產目標」(settings.netWorthGoal)搬進財務目標
   const { netWorthGoal: legacyNetWorthGoal, setNetWorthGoal: setLegacyNetWorthGoal } = useSettingsContext();

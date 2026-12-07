@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useCashFlowContext } from '../../context/CashFlowContext';
+import { useInterestIncome } from '../../hooks/useInterestIncome';
 import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { CashFlowItem, AnnualEntryCategory, MonthRecord } from '../../types';
@@ -48,8 +49,10 @@ export default function CashFlowPage() {
   const { showValues } = useSettingsContext();
   // 質押利息、貸款月付直接用 LoanContext 的值,與首頁、Email 報表同一套計算
   const {
-    stakingEarnIncome, stakingBorrowInterest: stakingBorrowCost, totalLoanMonthlyPayments: totalLoanPayments,
+    stakingBorrowInterest: stakingBorrowCost, totalLoanMonthlyPayments: totalLoanPayments,
   } = useLoanContext();
+  // 利息收入:資產項目年利率 + 舊版生息資產
+  const stakingEarnIncome = useInterestIncome();
   const {
     monthlyRecords, setMonthlyRecords, cashflowTemplate, annualEntries, setAnnualEntries,
     customCategories, setCustomCategories, currentMonthKey,

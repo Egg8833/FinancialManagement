@@ -10,6 +10,7 @@ import { ConflictError } from '../repositories/types';
 import { useToast } from './ToastContext';
 import { useSettingsContext } from './SettingsContext';
 import { applyFxToAssets } from '../lib/fx';
+import { monthlyInterestFromAssets } from '../lib/assetInterest';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
 
 /** 最後修改時間(ISO 8601);範例資料仍沿用舊值以便比對是否為未修改的範例 */
@@ -24,10 +25,12 @@ interface AssetContextType {
   combinedLiabilities: LiabilityItem[];
   totalAssets: number;
   totalLiabilities: number;
-  addCategory(input: { title: string; description: string; colorClass: string; bgClass: string }): void;
+  /** 有年利率的資產項目每月利息合計 */
+  monthlyAssetInterest: number;
+  addCategory(input: { title: string; description: string; colorClass: string; bgClass: string; id?: string; items?: AssetItem[] }): void;
   updateCategory(id: string, patch: Partial<Omit<AssetCategory, 'id'>>): void;
   removeCategory(id: string): void;
-  addAssetItem(categoryId: string, name: string, amount: number, fx?: Pick<AssetItem, 'currency' | 'foreignAmount'>): void;
+  addAssetItem(categoryId: string, name: string, amount: number, extra?: Pick<AssetItem, 'currency' | 'foreignAmount' | 'apy'>): void;
   updateAssetItem(categoryId: string, itemId: string, patch: Partial<Omit<AssetItem, 'id'>>): void;
   removeAssetItem(categoryId: string, itemId: string): void;
   /** 復原刪除:把項目放回原位置(以最新狀態計算,可在刪除數秒後呼叫) */
@@ -96,8 +99,9 @@ export function AssetProvider({
   latest.current = { assets, liabilities, assetsCol, liabCol };
 
   // ── 資產分類操作 ──────────────────────────────────────────────
-  const addCategory = useCallback((input: { title: string; description: string; colorClass: string; bgClass: string }) => {
-    const cat: AssetCategory = { id: `cat-${Date.now()}`, ...input, updatedAt: nowTs(), items: [] };
+  const addCategory = useCallback((input: { title: string; description: string; colorClass: string; bgClass: string; id?: string; items?: AssetItem[] }) => {
+    const { id, items, ...rest } = input;
+    const cat: AssetCategory = { id: id ?? `cat-${Date.now()}`, ...rest, updatedAt: nowTs(), items: items ?? [] };
     assetsCol.apply([...assets, cat], r => r.create(cat));
   }, [assets, assetsCol]);
 
@@ -119,13 +123,14 @@ export function AssetProvider({
     assetsCol.apply(assets.map(c => (c.id === categoryId ? updated : c)), r => r.update(updated));
   }, [assets, assetsCol]);
 
-  const addAssetItem = useCallback((categoryId: string, name: string, amount: number, fx?: Pick<AssetItem, 'currency' | 'foreignAmount'>) => {
+  const addAssetItem = useCallback((categoryId: string, name: string, amount: number, extra?: Pick<AssetItem, 'currency' | 'foreignAmount' | 'apy'>) => {
     if (!name.trim()) return;
     const item: AssetItem = { id: Date.now().toString(), name, amount };
-    if (fx?.currency && fx.currency !== 'TWD' && typeof fx.foreignAmount === 'number') {
-      item.currency = fx.currency;
-      item.foreignAmount = fx.foreignAmount;
+    if (extra?.currency && extra.currency !== 'TWD' && typeof extra.foreignAmount === 'number') {
+      item.currency = extra.currency;
+      item.foreignAmount = extra.foreignAmount;
     }
+    if (extra?.apy && extra.apy > 0) item.apy = extra.apy;
     mutateCategoryItems(categoryId, items => [...items, item]);
   }, [mutateCategoryItems]);
 
@@ -226,10 +231,11 @@ export function AssetProvider({
 
   const totalAssets = useMemo(() => computeTotalAssets(combinedAssets), [combinedAssets]);
   const totalLiabilities = useMemo(() => computeTotalLiabilities(combinedLiabilities), [combinedLiabilities]);
+  const monthlyAssetInterest = useMemo(() => monthlyInterestFromAssets(assets), [assets]);
 
   const value = useMemo(() => ({
     assets, liabilities, snapshots, assetsLoading,
-    combinedAssets, combinedLiabilities, totalAssets, totalLiabilities,
+    combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
     addCategory, updateCategory, removeCategory,
     addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,
     addLiability, updateLiability, removeLiability, restoreLiability,
@@ -237,7 +243,7 @@ export function AssetProvider({
     replaceAssets, replaceLiabilities, replaceSnapshots,
     clearAssetData,
   }), [assets, liabilities, snapshots, assetsLoading,
-      combinedAssets, combinedLiabilities, totalAssets, totalLiabilities,
+      combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
       addCategory, updateCategory, removeCategory,
       addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,
       addLiability, updateLiability, removeLiability, restoreLiability,

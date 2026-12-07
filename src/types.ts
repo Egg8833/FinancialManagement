@@ -9,6 +9,8 @@ export type AssetItem = {
   currency?: AssetCurrency;
   /** 外幣原幣金額(currency 為外幣時才有) */
   foreignAmount?: number;
+  /** 年利率 %(活存、定存、理財等有利息的項目);每月利息自動計入收入 */
+  apy?: number;
 };
 
 export type AssetCategory = {
