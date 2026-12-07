@@ -56,10 +56,10 @@ export function CategoryManager({ customCategories, setCustomCategories, setExpe
                 }}
                 className="text-xs border border-indigo-300 rounded px-2 py-0.5 w-20 outline-none"
               />
-              <button onClick={() => handleRename(cat)} className="text-indigo-600 hover:text-indigo-800">
+              <button aria-label="儲存分類名稱" title="儲存分類名稱" onClick={() => handleRename(cat)} className="text-indigo-600 hover:text-indigo-800">
                 <Check className="w-3 h-3" />
               </button>
-              <button onClick={() => setEditingCat(null)} className="text-gray-400 hover:text-gray-600">
+              <button aria-label="取消" title="取消" onClick={() => setEditingCat(null)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-3 h-3" />
               </button>
             </div>
@@ -75,10 +75,10 @@ export function CategoryManager({ customCategories, setCustomCategories, setExpe
               <span className="cursor-pointer" onDoubleClick={() => { setEditingCat(cat); setEditValue(cat); }}>
                 {cat}
               </span>
-              <button onClick={() => { setEditingCat(cat); setEditValue(cat); }} className="opacity-50 hover:opacity-100 ml-0.5">
+              <button aria-label="重新命名分類" title="重新命名分類" onClick={() => { setEditingCat(cat); setEditValue(cat); }} className="opacity-50 hover:opacity-100 ml-0.5">
                 <Pencil className="w-2.5 h-2.5" />
               </button>
-              <button onClick={() => handleDelete(cat)} className="opacity-50 hover:opacity-100">
+              <button aria-label="刪除分類" title="刪除分類" onClick={() => handleDelete(cat)} className="opacity-50 hover:opacity-100">
                 <X className="w-2.5 h-2.5" />
               </button>
             </div>
@@ -92,7 +92,7 @@ export function CategoryManager({ customCategories, setCustomCategories, setExpe
             placeholder="新增類別"
             className="text-xs border border-gray-200 rounded px-2 py-0.5 w-20 outline-none focus:border-indigo-300"
           />
-          <button onClick={handleAdd} className="text-indigo-600 hover:text-indigo-800">
+          <button aria-label="新增分類" title="新增分類" onClick={handleAdd} className="text-indigo-600 hover:text-indigo-800">
             <Plus className="w-3.5 h-3.5" />
           </button>
         </div>

@@ -90,7 +90,7 @@ export function EmailReportSender() {
             <Mail className="w-5 h-5" />
             <h3 className="font-bold text-lg">寄送資產報表</h3>
           </div>
-          <button onClick={() => setIsOpen(false)} className="text-white/70 hover:text-white transition-colors">
+          <button aria-label="關閉" title="關閉" onClick={() => setIsOpen(false)} className="text-white/70 hover:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>

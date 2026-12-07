@@ -30,6 +30,13 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
   const [editAmount, setEditAmount] = useState(item.amount.toString());
   const { toast } = useToast();
 
+  // 每次開始編輯都以目前資料為準(其他裝置同步或匯入後不會沿用舊值)
+  const startEdit = () => {
+    setEditName(item.name);
+    setEditAmount(item.amount.toString());
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
     onUpdate(editName, Number(editAmount) || 0);
     setIsEditing(false);
@@ -63,8 +70,8 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
           />
         </div>
         <div className="flex gap-1 mt-4">
-          <button onClick={handleSave} className="p-1 text-green-600 hover:bg-green-50 rounded"><Check className="w-4 h-4" /></button>
-          <button onClick={() => setIsEditing(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
+          <button aria-label="儲存" title="儲存" onClick={handleSave} className="p-1 text-green-600 hover:bg-green-50 rounded"><Check className="w-4 h-4" /></button>
+          <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
         </div>
       </div>
     );
@@ -90,8 +97,8 @@ export function EditableAssetRow({ item, showValues, onUpdate, onDelete, dragHan
       </div>
       <span className="font-medium text-gray-900 mx-4">{showValues ? item.amount.toLocaleString('en-US') : '****'}</span>
       <div className={`flex gap-1 transition-opacity ${item.id.startsWith('auto-') ? 'invisible' : 'opacity-60 sm:opacity-0 sm:group-hover:opacity-100'}`}>
-        <button onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
-        <button onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+        <button aria-label="編輯項目" title="編輯項目" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
+        <button aria-label="刪除項目" title="刪除項目" onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
     </div>
   );
@@ -165,8 +172,8 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
         />
       </div>
       <div className="flex gap-1 mt-4">
-        <button onClick={handleAdd} className="p-1 text-indigo-600 hover:bg-indigo-100 rounded"><Plus className="w-4 h-4" /></button>
-        <button onClick={() => setIsAdding(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
+        <button aria-label="新增項目" title="新增項目" onClick={handleAdd} className="p-1 text-indigo-600 hover:bg-indigo-100 rounded"><Plus className="w-4 h-4" /></button>
+        <button aria-label="取消" title="取消" onClick={() => setIsAdding(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
       </div>
     </div>
   );
@@ -234,10 +241,17 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
     toast('已更新資產類別');
   };
 
-  const handleCancelEdit = () => {
+  const resetCardForm = () => {
     setEditTitle(category.title);
     setEditDesc(category.description);
     setEditColor({ colorClass: category.colorClass, bgClass: category.bgClass });
+  };
+  const startEditCard = () => {
+    resetCardForm();
+    setIsEditingCard(true);
+  };
+  const handleCancelEdit = () => {
+    resetCardForm();
     setIsEditingCard(false);
   };
 
@@ -305,12 +319,12 @@ export function AssetCategoryCard({ category, showValues, formatCurrency, onUpda
             {(onUpdateCategory || onDeleteCategory) && (
               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 {onUpdateCategory && (
-                  <button onClick={() => setIsEditingCard(true)} className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
+                  <button aria-label="編輯類別" title="編輯類別" onClick={startEditCard} className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                 )}
                 {onDeleteCategory && (
-                  <button onClick={() => setConfirmDeleteCard(true)} className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg">
+                  <button aria-label="刪除類別" title="刪除類別" onClick={() => setConfirmDeleteCard(true)} className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}

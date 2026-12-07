@@ -54,6 +54,18 @@ export function GoalCard({
 
   const IconComp = GOAL_ICONS[goal.icon];
 
+  // 每次開始編輯都以目前資料為準
+  const startEdit = () => {
+    setName(goal.name);
+    setTarget(String(goal.targetAmount));
+    setCurrent(String(goal.currentAmount));
+    setDeadline(goal.deadline ?? '');
+    setColor(goal.color);
+    setIcon(goal.icon);
+    setLinks(initialLinks());
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
     onUpdate({
       ...goal,
@@ -164,8 +176,8 @@ export function GoalCard({
           </div>
         </div>
         <div className="opacity-0 group-hover:opacity-100 flex gap-1">
-          <button onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600"><Pencil className="w-3.5 h-3.5" /></button>
-          <button onClick={onDelete} className="p-1 text-gray-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
+          <button aria-label="編輯目標" title="編輯目標" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600"><Pencil className="w-3.5 h-3.5" /></button>
+          <button aria-label="刪除目標" title="刪除目標" onClick={onDelete} className="p-1 text-gray-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       </div>
 

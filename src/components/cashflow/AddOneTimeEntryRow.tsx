@@ -59,10 +59,10 @@ export function AddOneTimeEntryRow({ type, onConfirm, onCancel }: Props) {
         >
           {cats.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
-        <button onClick={submit} className="p-1.5 text-indigo-600 hover:text-indigo-800 shrink-0">
+        <button aria-label="新增" title="新增" onClick={submit} className="p-1.5 text-indigo-600 hover:text-indigo-800 shrink-0">
           <Check className="w-4 h-4" />
         </button>
-        <button onClick={onCancel} className="p-1.5 text-gray-400 hover:text-gray-600 shrink-0">
+        <button aria-label="取消" title="取消" onClick={onCancel} className="p-1.5 text-gray-400 hover:text-gray-600 shrink-0">
           <X className="w-4 h-4" />
         </button>
       </div>

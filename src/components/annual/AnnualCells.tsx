@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Plus, X, Trash2, RotateCcw, Pencil } from 'lucide-react';
 import type { AnnualEntry } from '../../types';
 import { isAutoEntry } from '../../lib/dividendIncome';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface CellModalProps {
   year: number; month: number; label: string;
@@ -14,6 +15,7 @@ interface CellModalProps {
 }
 
 export function CellModal({ year, month, label, entries, onAdd, onDelete, onClose }: CellModalProps) {
+  const m = useMoneyFormat();
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
 
@@ -38,7 +40,7 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
             <p className="text-xs text-gray-400">{year} 年 {month} 月</p>
             <h3 className="font-bold text-gray-900">{label}</h3>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg">
+          <button aria-label="關閉" title="關閉" onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg">
             <X className="w-4 h-4 text-gray-400" />
           </button>
         </div>
@@ -51,7 +53,7 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
             <div key={e.id} className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
               <span className="text-sm text-gray-700 flex-1 truncate">{e.name}</span>
               <span className="text-sm font-bold text-gray-900 shrink-0">
-                {e.amount.toLocaleString('en-US')}
+                {m.num(e.amount)}
               </span>
               {isAutoEntry(e) ? (
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-600 shrink-0" title="依股票頁的股利紀錄自動計入">自動</span>
@@ -81,7 +83,7 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
             className="w-24 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400 text-right"
             onKeyDown={e => { if (e.key === 'Enter') submit(); }}
           />
-          <button
+          <button aria-label="新增" title="新增"
             onClick={submit}
             className="p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
           >
@@ -91,7 +93,7 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
 
         {entries.length > 0 && (
           <p className="text-right text-xs text-gray-500 font-medium mt-3">
-            小計{'　'}{entries.reduce((s, e) => s + e.amount, 0).toLocaleString('en-US')}
+            小計{'　'}{m.num(entries.reduce((s, e) => s + e.amount, 0))}
           </p>
         )}
       </div>

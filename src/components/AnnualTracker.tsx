@@ -119,11 +119,11 @@ export function AnnualTracker() {
           </p>
         </div>
         <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
-          <button onClick={() => setYear(y => y - 1)} className="p-1 hover:bg-gray-100 rounded-lg">
+          <button aria-label="上一年" title="上一年" onClick={() => setYear(y => y - 1)} className="p-1 hover:bg-gray-100 rounded-lg">
             <ChevronLeft className="w-4 h-4 text-gray-500" />
           </button>
           <span className="font-bold text-gray-900 w-12 text-center">{year}</span>
-          <button onClick={() => setYear(y => y + 1)} className="p-1 hover:bg-gray-100 rounded-lg">
+          <button aria-label="下一年" title="下一年" onClick={() => setYear(y => y + 1)} className="p-1 hover:bg-gray-100 rounded-lg">
             <ChevronRight className="w-4 h-4 text-gray-500" />
           </button>
         </div>

@@ -29,6 +29,18 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
   const isBorrow = type === 'borrow';
   const monthly = Math.round(item.value * item.apy / 100 / 12);
 
+  // 每次開始編輯都以目前資料為準(部分還款後再編輯不會把金額改回還款前)
+  const startEdit = () => {
+    setEName(item.name);
+    setEProtocol(item.protocol);
+    setEAmount(item.amount.toString());
+    setEValue(item.value.toString());
+    setEApy(item.apy.toString());
+    setEBorrowDate(item.borrowDate || '');
+    setERepayDate(item.repayDate || '');
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
     onUpdate({ name: eName, protocol: eProtocol, amount: Number(eAmount) || 0, value: Number(eValue) || 0, apy: Number(eApy) || 0, borrowDate: eBorrowDate, repayDate: eRepayDate });
     setIsEditing(false);
@@ -38,7 +50,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
     <div className="p-5 bg-gray-50 border-b border-gray-100">
       <div className="flex justify-between mb-3">
         <span className="text-sm font-bold text-gray-700">編輯</span>
-        <button onClick={onDelete} className="p-1 text-rose-500 hover:bg-rose-50 rounded"><Trash2 className="w-4 h-4" /></button>
+        <button aria-label="刪除" title="刪除" onClick={onDelete} className="p-1 text-rose-500 hover:bg-rose-50 rounded"><Trash2 className="w-4 h-4" /></button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <div className="col-span-2 lg:col-span-1"><label className="block text-xs text-gray-500 mb-1">名稱</label><input type="text" value={eName} onChange={e => setEName(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
@@ -84,7 +96,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
       <div className="flex items-center gap-0 shrink-0">
         {/* 股票質押的「數量」等於借款金額、沒有意義，只在加密貨幣等確實有數量時顯示 */}
         {(!isBorrow || (item.amount > 0 && item.amount !== item.value)) && (
-          <div className="w-16 px-2"><p className="text-xs text-gray-500">數量</p><p className="font-medium tabular-nums">{item.amount.toLocaleString()}</p></div>
+          <div className="w-16 px-2"><p className="text-xs text-gray-500">數量</p><p className="font-medium tabular-nums">{showValues ? item.amount.toLocaleString('en-US', { maximumFractionDigits: 8 }) : '****'}</p></div>
         )}
         <div className="w-28 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款金額' : '存入金額'}</p><p className="font-medium tabular-nums">{showValues ? `${(item.value / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬` : '****'}</p></div>
         <div className="w-20 px-2"><p className="text-xs text-gray-500">{isBorrow ? '借款利率' : '收益率'}</p><p className={`font-bold ${isBorrow ? 'text-rose-600' : 'text-emerald-600'}`}>{item.apy}%</p></div>
@@ -95,7 +107,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
               <HandCoins className="w-3.5 h-3.5" /> 還款
             </button>
           )}
-          <button onClick={() => setIsEditing(true)} className="px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg text-sm hover:bg-indigo-50 flex items-center gap-1">
+          <button onClick={startEdit} className="px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg text-sm hover:bg-indigo-50 flex items-center gap-1">
             <Pencil className="w-3.5 h-3.5" /> 管理
           </button>
         </div>
@@ -107,7 +119,7 @@ export const StakingRow = memo(function StakingRow({ item, type, onUpdate, onDel
         onPartial={(date, amount) => {
           repayStakingItem(item.id, date, amount);
           setIsRepaying(false);
-          toast(`已記錄還款 ${amount.toLocaleString('en-US')}`);
+          toast(showValues ? `已記錄還款 ${amount.toLocaleString('en-US')}` : '已記錄還款');
         }}
         onClose={date => {
           closeStakingItem(item.id, date);

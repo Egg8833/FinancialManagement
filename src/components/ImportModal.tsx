@@ -354,7 +354,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
               步驟 {step} / 3 — {step === 1 ? '選擇類型' : step === 2 ? '上傳檔案' : '確認匯入'}
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button aria-label="關閉" title="關閉" onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>

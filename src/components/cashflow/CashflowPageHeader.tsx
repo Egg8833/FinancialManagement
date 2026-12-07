@@ -67,6 +67,7 @@ export function CashflowPageHeader({
           ))}
         </div>
         <button
+          aria-label="管理類別"
           onClick={() => onTabChange('category')}
           className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-800 border border-gray-200 hover:border-gray-300 rounded-xl transition-colors bg-white"
         >

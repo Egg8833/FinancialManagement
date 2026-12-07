@@ -126,8 +126,8 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
               />
               <span className="pr-2 text-xs text-gray-400 font-medium">萬</span>
             </div>
-            <button onClick={handleSaveGoal} className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"><Check className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditingGoal(false)} className="p-1.5 bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200"><X className="w-3.5 h-3.5" /></button>
+            <button aria-label="儲存目標" title="儲存目標" onClick={handleSaveGoal} className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"><Check className="w-3.5 h-3.5" /></button>
+            <button aria-label="取消" title="取消" onClick={() => setEditingGoal(false)} className="p-1.5 bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200"><X className="w-3.5 h-3.5" /></button>
           </div>
         ) : (
           <div className="flex items-center gap-2">

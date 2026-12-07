@@ -19,6 +19,14 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
   const [er, setEr] = useState(loan.interestRate.toString());
   const [em, setEm] = useState(loan.monthlyPayment.toString());
 
+  // 每次開始編輯都以目前資料為準(還款後再編輯不會沿用舊餘額)
+  const startEdit = () => {
+    setEp(loan.principal.toString());
+    setEr(loan.interestRate.toString());
+    setEm(loan.monthlyPayment.toString());
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
     onUpdate({ principal: Number(ep) || 0, interestRate: Number(er) || 0, monthlyPayment: Number(em) || 0 });
     setIsEditing(false);
@@ -28,7 +36,7 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <div className="flex justify-between items-center mb-3">
         <span className="font-bold text-gray-800">{loan.name}（{loan.bank}）</span>
-        <button onClick={onDelete} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+        <button aria-label="刪除貸款" title="刪除貸款" onClick={onDelete} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div><label className="block text-xs text-gray-500 mb-1">目前借款餘額</label><input type="number" value={ep} onChange={e => setEp(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
@@ -67,7 +75,7 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
         <button onClick={() => setIsClosing(v => !v)} title="提前清償或已繳完,移到已還清" className="px-2.5 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">
           <HandCoins className="w-3.5 h-3.5" /> 已還清
         </button>
-        <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
+        <button aria-label="編輯貸款" title="編輯貸款" onClick={startEdit} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
           <Pencil className="w-4 h-4" />
         </button>
       </div>
