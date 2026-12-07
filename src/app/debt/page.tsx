@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useEffectEvent } from 'react';
 import { AlertTriangle, AlertOctagon } from 'lucide-react';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useLoanContext } from '../../context/LoanContext';
@@ -52,13 +52,16 @@ export default function BorrowingPage() {
     [installmentLoans]
   );
 
+  // 只在載入完成時判斷一次;之後 dueLoans 變動(例如剛記錄還款)不重新彈出
+  const openDueDialog = useEffectEvent(() => {
+    if (dueLoans.length > 0) setShowPaymentDialog(true);
+  });
   useEffect(() => {
     // 雲端資料載入完成前，loans 可能仍是示範資料；等載入完成再檢查一次到期提醒，
     // 避免對已刪除或尚未真正到期的示範貸款彈出還款提醒（且此彈窗只會 mount 時判斷一次，
     // 若在示範資料上誤觸發不會自動收回）
     if (assetsLoading) return;
-    if (dueLoans.length > 0) setShowPaymentDialog(true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    openDueDialog();
   }, [assetsLoading]);
 
   const expiringItems = useMemo(() => {

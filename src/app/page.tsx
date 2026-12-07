@@ -75,7 +75,7 @@ export default function DashboardPage() {
     setDemoDismissed(false);
   };
   const handleApplyCategoryTemplates = () => {
-    void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: '剛剛' }))]);
+    void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: new Date().toISOString() }))]);
   };
 
   const liquidAssets = useMemo(

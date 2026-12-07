@@ -10,7 +10,8 @@ import { ConflictError } from '../repositories/types';
 import { useToast } from './ToastContext';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
 
-const nowTs = () => '剛剛';
+/** 最後修改時間(ISO 8601);範例資料仍沿用舊值以便比對是否為未修改的範例 */
+const nowTs = () => new Date().toISOString();
 
 interface AssetContextType {
   assets: AssetCategory[];
