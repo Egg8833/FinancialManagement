@@ -224,9 +224,9 @@ function FireCalculator() {
               <NumberInput label="當前年齡" value={currentAge} onChange={setCurrentAge} />
               <NumberInput label="目標退休年齡" value={targetRetirementAge} onChange={setTargetRetirementAge} />
             </div>
-            <NumberInput label="現有可投資淨資產（TWD）" value={currentNetWorth} onChange={setCurrentNetWorth} prefix="$" />
-            <NumberInput label="每月可投入金額（TWD）" value={monthlyInvestment} onChange={setMonthlyInvestment} prefix="$" />
-            <NumberInput label="退休後預計月支出（TWD）" value={retirementMonthlyExpense} onChange={setRetirementMonthlyExpense} prefix="$" />
+            <NumberInput label="現有可投資淨資產（TWD）" value={currentNetWorth} onChange={setCurrentNetWorth} prefix="$" sensitive />
+            <NumberInput label="每月可投入金額（TWD）" value={monthlyInvestment} onChange={setMonthlyInvestment} prefix="$" sensitive />
+            <NumberInput label="退休後預計月支出（TWD）" value={retirementMonthlyExpense} onChange={setRetirementMonthlyExpense} prefix="$" sensitive />
           </div>
 
           <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm space-y-5">

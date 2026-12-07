@@ -30,7 +30,12 @@ async function findLeaks(page: Page): Promise<{ leaks: string[]; lines: string[]
   const leaks = [...new Set(text.match(AMOUNT) ?? [])].filter(n => !allowed.has(n));
   // 列出每個外露數字所在的那一行,方便定位
   const lines = text.split('\n').filter(l => leaks.some(n => l.includes(n)));
-  return { leaks, lines };
+  // 輸入框的值不在 innerText 裡:預先帶入個人金額的輸入框(例如 FIRE 的淨資產)也不能露出
+  const inputLeaks = await page.locator('main').evaluate(main => [...main.querySelectorAll('input')]
+    .filter(i => i.offsetParent !== null && !['password', 'range', 'hidden', 'checkbox', 'radio', 'date'].includes(i.type))
+    .filter(i => /\d{4,}|\d,\d{3}/.test(i.value))
+    .map(i => `輸入框「${i.getAttribute('aria-label') || i.labels?.[0]?.innerText || i.name}」= ${i.value}`));
+  return { leaks: [...leaks, ...inputLeaks], lines: [...lines, ...inputLeaks] };
 }
 
 for (const { path, tab } of TARGETS) {
