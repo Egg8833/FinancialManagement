@@ -27,18 +27,21 @@ export const RATE_LIMITS = {
 } satisfies Record<string, RateLimitRule>;
 
 /**
- * 固定時間窗計數器,以單一 upsert 原子完成「過期就歸零、否則 +1」,
- * 多個 serverless 實例共用同一份計數。
+ * 固定時間窗計數器,以單一 upsert 原子完成「過期就歸零、否則 +amount」,
+ * 多個 serverless 實例共用同一份計數。amount 供批次回報(一次記多次請求)使用。
  */
-export async function hitRateLimit(db: Db, rule: RateLimitRule, subject: string, now = new Date()): Promise<RateLimitResult> {
+export async function hitRateLimit(
+  db: Db, rule: RateLimitRule, subject: string, now = new Date(), amount = 1,
+): Promise<RateLimitResult> {
   const key = `${rule.name}:${subject}`;
   const resetAt = new Date(now.getTime() + rule.windowMs);
+  const n = Math.max(1, Math.floor(amount));
   const [row] = await db.insert(rateLimits)
-    .values({ key, count: 1, resetAt })
+    .values({ key, count: n, resetAt })
     .onConflictDoUpdate({
       target: rateLimits.key,
       set: {
-        count: sql`CASE WHEN ${rateLimits.resetAt} <= ${now.toISOString()}::timestamptz THEN 1 ELSE ${rateLimits.count} + 1 END`,
+        count: sql`CASE WHEN ${rateLimits.resetAt} <= ${now.toISOString()}::timestamptz THEN ${n} ELSE ${rateLimits.count} + ${n} END`,
         resetAt: sql`CASE WHEN ${rateLimits.resetAt} <= ${now.toISOString()}::timestamptz THEN excluded.reset_at ELSE ${rateLimits.resetAt} END`,
       },
     })
@@ -60,6 +63,33 @@ export async function limitUserWrite(db: Db, userId: string): Promise<void> {
     return;
   }
   if (!r.allowed) throw new ApiError(429, 'rate_limited', '操作太頻繁,請稍後再試');
+}
+
+/**
+ * 在單一實例內批次回報的頻率限制:資料庫回報剩餘額度充足時,接下來幾次請求先在記憶體累計、
+ * 不寫資料庫,累計到上限(或剩餘額度的一半)才一次回報。
+ * 適合上限寬鬆、量大的端點(市場資料);多實例時最多可能略為超出上限(每實例 maxBatch 次以內)。
+ */
+export function createBatchedLimiter(
+  hit: (subject: string, now: Date, amount: number) => Promise<RateLimitResult>,
+  opts: { maxBatch?: number; maxSubjects?: number } = {},
+) {
+  const maxBatch = opts.maxBatch ?? 10;
+  const maxSubjects = opts.maxSubjects ?? 5000;
+  const local = new Map<string, { pending: number; remaining: number; resetAt: Date }>();
+
+  return async function check(subject: string, now = new Date()): Promise<RateLimitResult> {
+    const s = local.get(subject);
+    const live = s && now < s.resetAt ? s : undefined;
+    if (live && live.pending < Math.min(maxBatch, Math.floor(live.remaining / 2))) {
+      live.pending += 1;
+      return { allowed: true, remaining: live.remaining - live.pending, resetAt: live.resetAt };
+    }
+    const r = await hit(subject, now, (live?.pending ?? 0) + 1);
+    if (!local.has(subject) && local.size >= maxSubjects) local.clear(); // 防止記憶體無限成長
+    local.set(subject, { pending: 0, remaining: r.allowed ? r.remaining : 0, resetAt: r.resetAt });
+    return r;
+  };
 }
 
 /** 刪除已過期的計數(由每日排程呼叫) */
