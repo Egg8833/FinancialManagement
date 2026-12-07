@@ -1,7 +1,6 @@
 "use client";
 import { useState, memo } from 'react';
 import { CreditCard, Pencil, Check, X, ChevronDown, RefreshCw, HandCoins } from 'lucide-react';
-import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
 import { calcEndDate, generateSchedule, isPaymentDue } from '../../lib/loanUtils';
 import { useLoanContext } from '../../context/LoanContext';
@@ -9,12 +8,11 @@ import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
 import { InstallmentLoanEditForm } from './InstallmentLoanEditForm';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { MASK } from '../../lib/moneyFormat';
 
 export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onRecord, onDelete, onUpdate }: {
   loan: LoanItem; onRecord: () => void; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
 }) {
-  const mf = useMoneyFormat();
-  const { showValues } = useSettingsContext();
   const m = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -78,7 +76,7 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
             {!isPaidOff && (
               confirming ? (
                 <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 text-sm">
-                  <span className="text-rose-700 font-medium">負債 −{mf.dec(loan.monthlyPayment)}</span>
+                  <span className="text-rose-700 font-medium">負債 −{m.dec(loan.monthlyPayment)}</span>
                   <button aria-label="確認記錄還款" title="確認記錄還款" onClick={() => { onRecord(); setConfirming(false); }} className="text-rose-600 hover:text-rose-800"><Check className="w-4 h-4" /></button>
                   <button aria-label="取消" title="取消" onClick={() => setConfirming(false)} className="text-gray-400"><X className="w-4 h-4" /></button>
                 </div>
@@ -214,11 +212,11 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
                             {row.period === paidCount + 1 && !row.isPaid && <span className="ml-1 text-amber-500 text-[10px]">← 本期</span>}
                           </td>
                           <td className="px-4 py-2 text-gray-500">{row.date}</td>
-                          <td className="px-4 py-2 text-right text-gray-700 font-medium">{showValues ? `$${row.endingBalance.toLocaleString('en-US')}` : '****'}</td>
+                          <td className="px-4 py-2 text-right text-gray-700 font-medium">{m.num(row.endingBalance)}</td>
                           <td className="px-4 py-2 text-right">
-                            <div className="font-bold text-gray-900">{showValues ? `$${row.payment.toLocaleString('en-US')}` : '****'}</div>
+                            <div className="font-bold text-gray-900">{m.num(row.payment)}</div>
                             <div className="text-[10px] text-gray-400">
-                              {showValues ? `$${row.principal.toLocaleString('en-US')} / $${row.interest.toLocaleString('en-US')}` : '****'}
+                              {m.show ? `${m.num(row.principal)} / ${m.num(row.interest)}` : MASK}
                             </div>
                           </td>
                         </tr>
