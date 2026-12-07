@@ -16,7 +16,6 @@ interface Props {
   setIsAddingOneTimeIncome: (v: boolean) => void;
   isAddingOneTimeExpense: boolean;
   setIsAddingOneTimeExpense: (v: boolean) => void;
-  showValues: boolean;
   onAddEntry: (category: AnnualEntryCategory, name: string, amount: number) => void;
   onDeleteEntry: (id: string) => void;
 }
@@ -27,7 +26,6 @@ export function OneTimeEntriesSection({
   monthOneTimeIncomeTotal, monthOneTimeExpenseTotal,
   isAddingOneTimeIncome, setIsAddingOneTimeIncome,
   isAddingOneTimeExpense, setIsAddingOneTimeExpense,
-  showValues,
   onAddEntry, onDeleteEntry,
 }: Props) {
   const fmt = useMoneyFormat();
@@ -51,7 +49,7 @@ export function OneTimeEntriesSection({
                 <AddOneTimeEntryRow type="income" onConfirm={(name, amount, category) => onAddEntry(category, name, amount)} onCancel={() => setIsAddingOneTimeIncome(false)} />
               )}
               {monthOneTimeIncome.map(entry => (
-                <OneTimeEntryRow key={entry.id} entry={entry} onDelete={() => onDeleteEntry(entry.id)} showValues={showValues} />
+                <OneTimeEntryRow key={entry.id} entry={entry} onDelete={() => onDeleteEntry(entry.id)} />
               ))}
               {monthOneTimeIncome.length === 0 && !isAddingOneTimeIncome && (
                 <div className="p-8 text-center text-gray-400 text-sm">本月尚無一次性收入</div>
@@ -79,7 +77,7 @@ export function OneTimeEntriesSection({
                 <AddOneTimeEntryRow type="expense" onConfirm={(name, amount, category) => onAddEntry(category, name, amount)} onCancel={() => setIsAddingOneTimeExpense(false)} />
               )}
               {monthOneTimeExpense.map(entry => (
-                <OneTimeEntryRow key={entry.id} entry={entry} onDelete={() => onDeleteEntry(entry.id)} showValues={showValues} />
+                <OneTimeEntryRow key={entry.id} entry={entry} onDelete={() => onDeleteEntry(entry.id)} />
               ))}
               {monthOneTimeExpense.length === 0 && !isAddingOneTimeExpense && (
                 <div className="p-8 text-center text-gray-400 text-sm">本月尚無一次性支出</div>

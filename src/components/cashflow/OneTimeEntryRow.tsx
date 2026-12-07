@@ -3,6 +3,7 @@ import { memo } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { AnnualEntry, AnnualEntryCategory } from '../../types';
 import { isAutoEntry } from '../../lib/dividendIncome';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 const INCOME_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [
   { key: 'other_income', label: '其他收入' },
@@ -20,10 +21,10 @@ const EXPENSE_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [
 interface Props {
   entry: AnnualEntry;
   onDelete: () => void;
-  showValues: boolean;
 }
 
-export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete, showValues }: Props) {
+export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete }: Props) {
+  const mf = useMoneyFormat();
   const catLabel = [
     ...INCOME_ENTRY_CATS,
     ...EXPENSE_ENTRY_CATS,
@@ -44,7 +45,7 @@ export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete, 
       </div>
       <div className="flex items-center gap-3 shrink-0">
         <span className="font-bold text-sm tabular-nums text-gray-900">
-          {showValues ? entry.amount.toLocaleString('en-US') : '****'}
+          {mf.dec(entry.amount)}
         </span>
         {isAutoEntry(entry) ? <span className="w-[26px]" aria-hidden /> : (
         <div className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">

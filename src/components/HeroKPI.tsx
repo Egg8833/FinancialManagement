@@ -74,7 +74,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
             <div className="flex justify-between text-xs mb-1">
               <span className="flex items-center gap-1 text-gray-400">
                 <Target className="w-3 h-3" />
-                目標 {showValues ? Math.round(netWorthGoal / 10000).toLocaleString() : '****'} 萬
+                目標 {fmt.num(netWorthGoal / 10000)} 萬
               </span>
               {achieved ? (
                 <span className="flex items-center gap-1 font-bold text-amber-500">

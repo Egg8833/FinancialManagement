@@ -106,12 +106,12 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
 interface EditableFixedCellProps {
   defaultValue: number;
   override: number | undefined;
-  showValues: boolean;
   onSave: (v: number) => void;
   onReset: () => void;
 }
 
-export function EditableFixedCell({ defaultValue, override, showValues, onSave, onReset }: EditableFixedCellProps) {
+export function EditableFixedCell({ defaultValue, override, onSave, onReset }: EditableFixedCellProps) {
+  const mf = useMoneyFormat();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const isOverridden = override !== undefined;
@@ -158,7 +158,7 @@ export function EditableFixedCell({ defaultValue, override, showValues, onSave, 
           } hover:text-indigo-500 transition-colors`}
           title="點擊修改此月金額"
         >
-          {showValues ? displayValue.toLocaleString('en-US') : '****'}
+          {mf.dec(displayValue)}
           <Pencil className="w-2.5 h-2.5 opacity-0 group-hover/cell:opacity-60 transition-opacity" />
         </span>
         {isOverridden && (

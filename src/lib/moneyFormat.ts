@@ -9,6 +9,8 @@ export type MoneyFormat = {
   show: boolean;
   /** 整數金額(四捨五入、千分位),不帶幣別 */
   num: (n: number) => string;
+  /** 保留小數的金額/數量(千分位,預設最多 3 位小數),不帶幣別 */
+  dec: (n: number, maxDigits?: number) => string;
   /** 帶幣別:NT$1,234 / $1,234 */
   money: (n: number, currency?: 'TWD' | 'USD' | string) => string;
   /** 帶正負號:+1,234 / −1,234 */
@@ -31,6 +33,7 @@ export function makeMoneyFormat(show: boolean): MoneyFormat {
   return {
     show,
     num: guard((n: number) => int(n)),
+    dec: guard((n: number, maxDigits = 3) => n.toLocaleString('en-US', { maximumFractionDigits: maxDigits })),
     money: guard(formatMoney),
     signed: guard((n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${int(Math.abs(n))}`),
     wan: guard((n: number, digits = 1) =>

@@ -5,17 +5,18 @@ import type { CashFlowItem } from '../../types';
 import { getCategoryColor } from '../../lib/categoryUtils';
 import { useToast } from '../../context/ToastContext';
 import { AmountInput } from '../ui/AmountInput';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
   item: CashFlowItem;
   type: 'income' | 'expense';
   onUpdate: (name: string, amount: number, customCategory?: string) => void;
   onDelete: () => void;
-  showValues: boolean;
   customCategories: string[];
 }
 
-export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onDelete, showValues, customCategories }: Props) {
+export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onDelete, customCategories }: Props) {
+  const mf = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(item.name);
   const [amount, setAmount] = useState(item.amount.toString());
@@ -106,7 +107,7 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <span className="font-bold text-sm tabular-nums text-gray-900">
-            {showValues ? item.amount.toLocaleString('en-US') : '****'}
+            {mf.dec(item.amount)}
           </span>
           <div className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 flex gap-0.5 transition-opacity">
             <button

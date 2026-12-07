@@ -9,12 +9,12 @@ import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 interface EditableLiabilityRowProps {
   item: LiabilityItem;
-  showValues: boolean;
   onUpdate: (name: string, amount: number) => void;
   onDelete: () => void;
 }
 
-export function EditableLiabilityRow({ item, showValues, onUpdate, onDelete }: EditableLiabilityRowProps) {
+export function EditableLiabilityRow({ item, onUpdate, onDelete }: EditableLiabilityRowProps) {
+  const mf = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(item.name);
   const [editAmount, setEditAmount] = useState(item.amount.toString());
@@ -73,7 +73,7 @@ export function EditableLiabilityRow({ item, showValues, onUpdate, onDelete }: E
         </div>
       </div>
       <div className="text-right">
-        <div className="font-bold text-gray-900">{showValues ? item.amount.toLocaleString('en-US') : '****'}</div>
+        <div className="font-bold text-gray-900">{mf.dec(item.amount)}</div>
       </div>
       
       {!item.id.startsWith('auto-') && (
@@ -135,7 +135,6 @@ export function AddLiabilityRow({ onAdd }: AddLiabilityRowProps) {
 interface LiabilitiesCardProps {
   liabilities: LiabilityItem[];
   totalLiabilities: number;
-  showValues: boolean;
   onUpdateLiability: (itemId: string, name: string, amount: number) => void;
   onDeleteLiability: (itemId: string) => void;
   onAddLiability: (name: string, amount: number) => void;
@@ -144,7 +143,6 @@ interface LiabilitiesCardProps {
 export function LiabilitiesCard({
   liabilities,
   totalLiabilities,
-  showValues,
   onUpdateLiability,
   onDeleteLiability,
   onAddLiability
@@ -162,7 +160,6 @@ export function LiabilitiesCard({
           <EditableLiabilityRow 
             key={item.id} 
             item={item} 
-            showValues={showValues}
             onUpdate={(name, amount) => onUpdateLiability(item.id, name, amount)}
             onDelete={() => onDeleteLiability(item.id)}
           />

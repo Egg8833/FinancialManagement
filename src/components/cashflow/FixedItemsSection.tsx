@@ -16,7 +16,6 @@ interface Props {
   setIsAddingExpense: (v: boolean) => void;
   debouncedKeyword: string;
   customCategories: string[];
-  showValues: boolean;
   viewBaseExpense: number;
   /** 顯示中的月份 YYYY-MM(保費只列在繳費月份) */
   monthKey: string;
@@ -30,7 +29,7 @@ export function FixedItemsSection({
   filterType, incomeItems, expenseItems,
   isAddingIncome, setIsAddingIncome,
   isAddingExpense, setIsAddingExpense,
-  debouncedKeyword, customCategories, showValues,
+  debouncedKeyword, customCategories,
   viewBaseExpense, monthKey,
   onAddIncome, onAddExpense, onUpdate, onDelete,
 }: Props) {
@@ -59,7 +58,7 @@ export function FixedItemsSection({
                   <AddFixedItemRow type="income" customCategories={customCategories} onConfirm={onAddIncome} onCancel={() => setIsAddingIncome(false)} />
                 )}
                 {filtered(incomeItems).map(item => (
-                  <CashFlowRow key={item.id} item={item} type="income" customCategories={customCategories} showValues={showValues}
+                  <CashFlowRow key={item.id} item={item} type="income" customCategories={customCategories}
                     onUpdate={(n, a, c) => onUpdate('income', item.id, n, a, c)}
                     onDelete={() => onDelete('income', item.id)}
                   />
@@ -87,7 +86,7 @@ export function FixedItemsSection({
                   <AddFixedItemRow type="expense" customCategories={customCategories} onConfirm={onAddExpense} onCancel={() => setIsAddingExpense(false)} />
                 )}
                 {filtered(expenseItems).map(item => (
-                  <CashFlowRow key={item.id} item={item} type="expense" customCategories={customCategories} showValues={showValues}
+                  <CashFlowRow key={item.id} item={item} type="expense" customCategories={customCategories}
                     onUpdate={(n, a, c) => onUpdate('expense', item.id, n, a, c)}
                     onDelete={() => onDelete('expense', item.id)}
                   />

@@ -261,7 +261,7 @@ export default function CashFlowPage() {
             isAddingIncome={isAddingIncome} setIsAddingIncome={setIsAddingIncome}
             isAddingExpense={isAddingExpense} setIsAddingExpense={setIsAddingExpense}
             debouncedKeyword={debouncedKeyword}
-            customCategories={customCategories} showValues={showValues}
+            customCategories={customCategories}
             viewBaseExpense={viewBaseExpense} monthKey={viewKey}
             onAddIncome={handleAddFixedIncome} onAddExpense={handleAddFixedExpense}
             onUpdate={handleUpdateFixedItem} onDelete={handleDeleteFixedItem}
@@ -273,7 +273,6 @@ export default function CashFlowPage() {
             monthOneTimeIncomeTotal={monthOneTimeIncomeTotal} monthOneTimeExpenseTotal={monthOneTimeExpenseTotal}
             isAddingOneTimeIncome={isAddingOneTimeIncome} setIsAddingOneTimeIncome={setIsAddingOneTimeIncome}
             isAddingOneTimeExpense={isAddingOneTimeExpense} setIsAddingOneTimeExpense={setIsAddingOneTimeExpense}
-            showValues={showValues}
             onAddEntry={handleAddOneTimeEntry} onDeleteEntry={handleDeleteOneTimeEntry}
           />
 

@@ -13,6 +13,7 @@ import { localDateStr } from '../../lib/dateUtils';
  * 薪資與家庭狀況由使用者填(只存在這台裝置,與股票股利分頁共用),估算列舉 vs 標準扣除與應納稅額。
  */
 export function TaxHelperCard({ year }: { year: number }) {
+  const mf = useMoneyFormat();
   const f = useMoneyFormat();
   const { showValues } = useSettingsContext();
   const [open, setOpen] = useStickyState<boolean>(false, 'compass-tax-helper-open');
@@ -89,7 +90,7 @@ export function TaxHelperCard({ year }: { year: number }) {
                   inputMode="numeric"
                   value={interestIsOverride ? String(interestIncome) : ''}
                   onChange={e => setInterestOverride(e.target.value)}
-                  placeholder={showValues ? data.interestEstimate.toLocaleString('en-US') : '****'}
+                  placeholder={mf.dec(data.interestEstimate)}
                   aria-label="存款利息"
                   className="w-32 border border-gray-200 rounded-lg px-2 py-1 text-sm text-right tabular-nums outline-none focus:border-indigo-400"
                 />

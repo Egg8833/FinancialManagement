@@ -1,16 +1,16 @@
 "use client";
 import { useState, memo } from 'react';
 import { CreditCard, Pencil, Trash2, Check, X, HandCoins } from 'lucide-react';
-import { useSettingsContext } from '../../context/SettingsContext';
 import type { LoanItem } from '../../types';
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelete, onUpdate }: {
   loan: LoanItem; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
 }) {
-  const { showValues } = useSettingsContext();
+  const mf = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const { closeLoanItem } = useLoanContext();
@@ -64,9 +64,9 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
             <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-bold rounded-full">循環</span>
           </div>
           <div className="flex flex-wrap gap-3 mt-1.5 text-sm">
-            <span className="text-gray-500">借款餘額 <b className="text-gray-900">{showValues ? loan.principal.toLocaleString('en-US') : '****'}</b></span>
+            <span className="text-gray-500">借款餘額 <b className="text-gray-900">{mf.dec(loan.principal)}</b></span>
             <span className="text-gray-500">利率 <b className="text-amber-600">{loan.interestRate}%</b></span>
-            <span className="text-gray-500">每月扣息 <b className="text-rose-600">{showValues ? loan.monthlyPayment.toLocaleString('en-US') : '****'}</b></span>
+            <span className="text-gray-500">每月扣息 <b className="text-rose-600">{mf.dec(loan.monthlyPayment)}</b></span>
           </div>
           <p className="mt-1 text-xs text-gray-400">循環利息，本金不自動調降。如有還本請點編輯手動修改餘額。</p>
         </div>

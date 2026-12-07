@@ -378,7 +378,6 @@ export default function DashboardPage() {
               <AssetCategoryCard
                 key={category.id}
                 category={category}
-                showValues={showValues}
                 onUpdateAsset={handleUpdateAsset}
                 onDeleteAsset={handleDeleteAsset}
                 onAddAsset={handleAddAsset}
@@ -404,7 +403,6 @@ export default function DashboardPage() {
           <LiabilitiesCard
             liabilities={combinedLiabilities}
             totalLiabilities={totalLiabilities}
-            showValues={showValues}
             onUpdateLiability={handleUpdateLiability}
             onDeleteLiability={handleDeleteLiability}
             onAddLiability={handleAddLiability}

@@ -8,6 +8,7 @@ import type { AnnualEntryCategory } from '../types';
 import { useStickyState } from '../hooks/useStickyState';
 import { CellModal, EditableFixedCell, ClickableCell } from './annual/AnnualCells';
 import { useIncomeEntries } from '../hooks/useIncomeEntries';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 type MonthlyOverrides = Record<string, { fixedIncome?: number; fixedExpense?: number }>;
 
@@ -24,6 +25,7 @@ const ONE_TIME_INCOME_CATS: { key: AnnualEntryCategory; label: string; color: st
 // ─── Cell Modal（一次性項目新增/刪除）─────────────────────────────────────────
 
 export function AnnualTracker() {
+  const mf = useMoneyFormat();
   const { showValues } = useSettingsContext();
   const { setAnnualEntries, cashflowTemplate } = useCashFlowContext();
 
@@ -98,7 +100,7 @@ export function AnnualTracker() {
     net:        rows.reduce((s, r) => s + r.net,        0),
   }), [rows]);
 
-  const fmt = (n: number) => (showValues ? n.toLocaleString('en-US') : '****');
+  const fmt = (n: number) => (mf.dec(n));
   const fmtOpt = (n: number) => n === 0 ? (showValues ? '—' : '—') : fmt(n);
   const netCell = (n: number) => {
     if (!showValues) return <span className="text-gray-400">****</span>;
@@ -157,7 +159,6 @@ export function AnnualTracker() {
                   <EditableFixedCell
                     defaultValue={defaultFixedIncome}
                     override={ov?.fixedIncome}
-                    showValues={showValues}
                     onSave={v => saveOverride(row.m, 'fixedIncome', v)}
                     onReset={() => resetOverride(row.m, 'fixedIncome')}
                   />
@@ -181,7 +182,6 @@ export function AnnualTracker() {
                   <EditableFixedCell
                     defaultValue={defaultFixedExpense}
                     override={ov?.fixedExpense}
-                    showValues={showValues}
                     onSave={v => saveOverride(row.m, 'fixedExpense', v)}
                     onReset={() => resetOverride(row.m, 'fixedExpense')}
                   />
