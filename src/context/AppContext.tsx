@@ -45,6 +45,10 @@ interface PortfolioSummary {
   totalMonthlyIncome: number;
   totalMonthlyExpense: number;
   monthlyNetCashFlow: number;
+  /** 每月貸款還款中的本金部分(健康分數算回儲蓄) */
+  monthlyPrincipalRepaid: number;
+  /** 每月債務支出:貸款月付 + 質押利息(健康分數算還款負擔) */
+  monthlyDebtPayment: number;
   /** 質押擔保品市值(TWD) */
   totalCollateralValueTWD: number;
   takeSnapshot: () => void;
@@ -93,6 +97,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   const {
     assetsLoading, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
+    monthlyPrincipalRepaid, monthlyDebtPayment,
     totalCollateralValueTWD, takeSnapshot,
   } = usePortfolioMetrics();
   const { clearAllData, loadDemoDataset, clearDemoData } = useDataActionHandlers(setGoals);
@@ -122,9 +127,10 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   const summary = useMemo<PortfolioSummary>(() => ({
     assetsLoading, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
+    monthlyPrincipalRepaid, monthlyDebtPayment,
     totalCollateralValueTWD, takeSnapshot,
   }), [assetsLoading, netWorth, momDelta, totalMonthlyIncome, totalMonthlyExpense,
-      monthlyNetCashFlow, totalCollateralValueTWD, takeSnapshot]);
+      monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, totalCollateralValueTWD, takeSnapshot]);
 
   const goalsValue = useMemo(() => ({ goals, setGoals }), [goals, setGoals]);
 

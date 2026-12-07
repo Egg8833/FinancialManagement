@@ -43,9 +43,26 @@ describe('calculateHealthScore', () => {
     expect(r.metrics.find(m => m.key === 'debt')!.score).toBe(100);
   });
 
-  it('負債比率 70%+ → debt score = 0', () => {
-    const r = calculateHealthScore({ ...base, totalLiabilities: 2_200_000, totalAssets: 3_000_000 });
-    expect(r.metrics.find(m => m.key === 'debt')!.score).toBe(0);
+  it('負債比率 90%+ → debt score = 0;70% 不再直接 0 分', () => {
+    const debt = (l: number) => calculateHealthScore({ ...base, totalLiabilities: l, totalAssets: 3_000_000 })
+      .metrics.find(m => m.key === 'debt')!.score;
+    expect(debt(2_700_000)).toBe(0);
+    expect(debt(2_100_000)).toBe(33);
+  });
+
+  it('負債同時看還款負擔:剛買房(負債比 80%)但月付只占收入 20%,不會是 0 分', () => {
+    const r = calculateHealthScore({
+      ...base, totalLiabilities: 2_400_000, totalAssets: 3_000_000, monthlyDebtPayment: 20_000,
+    });
+    // 負債比 80% → 17 分;還款負擔 20% → 100 分;各半 → 58~59
+    expect(r.metrics.find(m => m.key === 'debt')!.score).toBe(Math.round((17 + 100) / 2));
+  });
+
+  it('還貸款本金算回儲蓄率', () => {
+    const r = calculateHealthScore({ ...base, monthlyNetCashFlow: 10_000, monthlyPrincipalRepaid: 20_000 });
+    const m = r.metrics.find(x => x.key === 'savings')!;
+    expect(m.rawValue).toBeCloseTo(0.3);
+    expect(m.score).toBe(100);
   });
 
   it('緊急備用金 6 個月 → liquidity score = 100', () => {

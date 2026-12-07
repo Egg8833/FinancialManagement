@@ -13,11 +13,12 @@ import { getMarket, normalizeCollateralShares } from '../../lib/stockUtils';
 import { toTWDRate } from '../../lib/stockCalc';
 import { computeMonthlyIncome, computeMonthlyExpense, oneTimeTotals, resolveMonthRecord } from '../../lib/cashflowCalc';
 import { withDividendIncome } from '../../lib/dividendIncome';
+import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
 
 /** 跨網域的衍生數值:淨值、本月收支、擔保品市值、與上月差額,以及「記錄今天快照」 */
 export function usePortfolioMetrics() {
   const { usdToTwd } = useSettingsContext();
-  const { stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
+  const { loans, stakingEarnIncome, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
   const { monthlyRecords, currentMonthKey, cashflowTemplate, annualEntries } = useCashFlowContext();
   const { stockItems, dividendRecords, stockQuotes } = useStockContext();
   const {
@@ -62,6 +63,9 @@ export function usePortfolioMetrics() {
     [currentRecord, cashflowTemplate, stakingBorrowInterest, totalLoanMonthlyPayments, oneTime],
   );
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
+  // 健康分數用:還本金算回儲蓄、每月債務支出算還款負擔
+  const monthlyPrincipalRepaid = useMemo(() => monthlyPrincipalRepayment(loans), [loans]);
+  const monthlyDebtPayment = totalLoanMonthlyPayments + stakingBorrowInterest;
 
   const momDelta = useMemo(() => {
     if (snapshots.length < 2) return null;
@@ -89,14 +93,17 @@ export function usePortfolioMetrics() {
     saveSnapshot(buildSnapshot({
       assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
       totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, detail,
+      monthlyPrincipalRepaid, monthlyDebtPayment,
     }));
   }, [assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
       stockItems, stockQuotes, usdToTwd, currentRecord,
-      totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, saveSnapshot]);
+      totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, snapshots, saveSnapshot,
+      monthlyPrincipalRepaid, monthlyDebtPayment]);
 
   return {
     assetsLoading, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
+    monthlyPrincipalRepaid, monthlyDebtPayment,
     totalCollateralValueTWD, takeSnapshot,
   };
 }

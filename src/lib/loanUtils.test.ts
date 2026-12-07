@@ -83,3 +83,15 @@ describe('isPaymentDue', () => {
     expect(isPaymentDue('2999-01-01')).toBe(false);
   });
 });
+
+describe('monthlyPrincipalRepayment', () => {
+  it('月付扣掉當月利息就是還本金;已結清或本金為 0 的不計', async () => {
+    const { monthlyPrincipalRepayment } = await import('./loanUtils');
+    // 本金 1,200,000、年利率 2% → 月息 2,000;月付 10,000 → 還本 8,000
+    expect(monthlyPrincipalRepayment([
+      { principal: 1_200_000, interestRate: 2, monthlyPayment: 10_000 },
+      { principal: 500_000, interestRate: 2, monthlyPayment: 10_000, closedDate: '2026-01-01' },
+      { principal: 0, interestRate: 2, monthlyPayment: 10_000 },
+    ])).toBe(8_000);
+  });
+});

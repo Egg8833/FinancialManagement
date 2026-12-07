@@ -45,7 +45,7 @@ function MiniGauge({ score, color }: { score: number; color: string }) {
 
 export function HealthScoreCard() {
   const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
-  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, assetsLoading } = usePortfolioSummary();
+  const { totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
 
   // 雲端資料載入中：避免用空資料算出誤導性的評分等級與顏色
   if (assetsLoading) {
@@ -66,6 +66,7 @@ export function HealthScoreCard() {
   const result = calculateHealthScore({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
+    monthlyPrincipalRepaid, monthlyDebtPayment,
   });
 
   const color = GRADE_COLOR[result.grade];

@@ -9,6 +9,10 @@ export type HealthScoreInput = {
   liquidAssets: number;
   investmentAssets: number;
   snapshots: Snapshot[];
+  /** 每月還款中的本金部分(算回儲蓄);省略視為 0 */
+  monthlyPrincipalRepaid?: number;
+  /** 每月債務支出(貸款月付 + 質押利息),用於還款負擔率;省略時負債只看負債比 */
+  monthlyDebtPayment?: number;
 };
 
 export type MetricResult = {
@@ -46,12 +50,14 @@ export const HEALTH_WEIGHTS = {
 const WEIGHTS: Record<string, number> = HEALTH_WEIGHTS;
 
 function calcSavings(input: HealthScoreInput): MetricResult {
-  const rate = input.totalMonthlyIncome > 0 ? input.monthlyNetCashFlow / input.totalMonthlyIncome : 0;
+  // 月結餘 + 還本金:還貸款本金是把負債變少,等同存錢(收支頁仍把它算成支出,因為現金確實付出去了)
+  const saved = input.monthlyNetCashFlow + (input.monthlyPrincipalRepaid ?? 0);
+  const rate = input.totalMonthlyIncome > 0 ? saved / input.totalMonthlyIncome : 0;
   const score = toScore(rate, 0, 0.3);
   return {
     key: 'savings', label: '儲蓄率', score, rawValue: rate,
-    benchmark: '建議 ≥ 30%',
-    advice: input.monthlyNetCashFlow < 0
+    benchmark: input.monthlyPrincipalRepaid ? '建議 ≥ 30%（含貸款還本）' : '建議 ≥ 30%',
+    advice: saved < 0
       ? '每月入不敷出，需立即檢視支出結構'
       : score < 60 ? '建議減少非必要支出或增加收入，目標儲蓄率 30%' : '',
   };
@@ -67,13 +73,32 @@ function calcLiquidity(input: HealthScoreInput): MetricResult {
   };
 }
 
+/** 負債比(負債 / 資產):≤ 30% 滿分、≥ 90% 0 分(剛買房的人負債比本來就高,不宜過嚴) */
+export const DEBT_RATIO_GOOD = 0.3;
+export const DEBT_RATIO_BAD = 0.9;
+/** 還款負擔率(每月債務支出 / 月收入):≤ 20% 滿分、≥ 50% 0 分 */
+export const DSR_GOOD = 0.2;
+export const DSR_BAD = 0.5;
+
+/** 還款負擔率;沒有收入或沒提供每月債務支出時回 null */
+export function debtServiceRatio(input: Pick<HealthScoreInput, 'monthlyDebtPayment' | 'totalMonthlyIncome'>): number | null {
+  if (input.monthlyDebtPayment === undefined || !(input.totalMonthlyIncome > 0)) return null;
+  return input.monthlyDebtPayment / input.totalMonthlyIncome;
+}
+
 function calcDebt(input: HealthScoreInput): MetricResult {
   const ratio = input.totalAssets > 0 ? input.totalLiabilities / input.totalAssets : 0;
-  const score = toScore(ratio, 0.7, 0.2);
+  const ratioScore = toScore(ratio, DEBT_RATIO_BAD, DEBT_RATIO_GOOD);
+  // 負債比與還款負擔各半:有房貸但月付占收入合理的人不會被過度扣分
+  const dsr = debtServiceRatio(input);
+  const score = dsr === null ? ratioScore : Math.round((ratioScore + toScore(dsr, DSR_BAD, DSR_GOOD)) / 2);
+  const parts: string[] = [];
+  if (ratioScore < 60) parts.push(`負債佔資產 ${(ratio * 100).toFixed(1)}%`);
+  if (dsr !== null && dsr > DSR_GOOD) parts.push(`每月還款佔收入 ${(dsr * 100).toFixed(0)}%`);
   return {
-    key: 'debt', label: '負債比率', score, rawValue: ratio,
-    benchmark: '建議 ≤ 20%',
-    advice: score < 60 ? `負債佔資產 ${(ratio * 100).toFixed(1)}%，建議優先還清高利率債務` : '',
+    key: 'debt', label: '負債狀況', score, rawValue: ratio,
+    benchmark: `負債比 ≤ ${DEBT_RATIO_GOOD * 100}%、月還款 ≤ 收入 ${DSR_GOOD * 100}%`,
+    advice: score < 60 && parts.length ? `${parts.join('，')}，建議優先還清高利率債務` : '',
   };
 }
 
