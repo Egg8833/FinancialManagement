@@ -12,8 +12,6 @@ export const APP_STATE_KEYS = [
   'soldStocks', 'stakingItems', 'stockItems', 'usdToTwd',
   // 伺服器排程寫入的去重紀錄
   'dividendReminderSent', 'priceAlertSent', 'billReminderSent',
-  // 舊版鍵:前端仍會讀取並在搬移後清空
-  'monthlyRecords', 'netWorthGoal',
 ] as const;
 
 const KEY_SET: ReadonlySet<string> = new Set(APP_STATE_KEYS);

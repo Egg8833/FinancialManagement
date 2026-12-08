@@ -49,6 +49,7 @@ describe('entitySchemas', () => {
     expect(ok('monthlyRecords:2026')).toBe(true);
     expect(ok('priceAlertSent')).toBe(true);
     expect(ok('junk1')).toBe(false);
+    expect(ok('monthlyRecords')).toBe(false); // 舊版整包鍵已停用
     expect(ok('monthlyRecords:9999')).toBe(false);
     expect(ok('monthlyRecords:2026x')).toBe(false);
   });

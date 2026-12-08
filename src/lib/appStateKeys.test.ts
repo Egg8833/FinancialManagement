@@ -23,6 +23,8 @@ describe('APP_STATE_KEYS', () => {
       // 訪客資料匯入雲端的鍵名清單
       for (const m of src.matchAll(/\{ key: '([^']+)', localStorageKey:/g)) used.add(m[1]);
     }
+    // 訪客匯入清單裡的 monthlyRecords 會改寫成年度鍵 monthlyRecords:YYYY(見 ImportPromptModal),不直接寫入
+    used.delete('monthlyRecords');
     expect(used.size).toBeGreaterThan(20);
     expect([...used].filter(k => !isAllowedAppStateKey(k))).toEqual([]);
   });
