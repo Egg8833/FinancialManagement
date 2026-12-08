@@ -16,7 +16,7 @@ import type { CashflowSources } from '../lib/cashflowCalc';
  */
 export function useCashflowSources(): CashflowSources {
   const { monthlyRecords, cashflowTemplate } = useCashFlowContext();
-  const { stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
+  const { pledgeMonthlyInterest, totalLoanMonthlyPayments } = useLoanContext();
   const { insurancePolicies } = useBillsContext();
   const entries = useIncomeEntries();
   const interestIncome = useInterestIncome();
@@ -25,11 +25,11 @@ export function useCashflowSources(): CashflowSources {
     template: cashflowTemplate,
     entries,
     interestIncome,
-    borrowInterest: stakingBorrowInterest,
+    borrowInterest: pledgeMonthlyInterest,
     loanPayments: totalLoanMonthlyPayments,
     premiumsForMonth: (key: string) => premiumsInMonth(insurancePolicies, key),
     annualPremiums: insurancePolicies
       .filter(p => !isPaidUp(p, localDateStr()))
       .reduce((s, p) => s + annualPremium(p), 0),
-  }), [monthlyRecords, cashflowTemplate, entries, interestIncome, stakingBorrowInterest, totalLoanMonthlyPayments, insurancePolicies]);
+  }), [monthlyRecords, cashflowTemplate, entries, interestIncome, pledgeMonthlyInterest, totalLoanMonthlyPayments, insurancePolicies]);
 }

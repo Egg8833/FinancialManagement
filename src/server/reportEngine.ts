@@ -21,11 +21,10 @@ import { applyFxToAssets, type FxRates } from '../lib/fx';
 import { monthlyPrincipalRepayment, totalMonthlyLoanPayments } from '../lib/loanUtils';
 import { monthlyInterestFromAssets } from '../lib/assetInterest';
 import type {
-  AssetCategory, AssetSnapshot, LiabilityItem, StockItem, StakingItem, LoanItem,
+  AssetCategory, AssetSnapshot, LiabilityItem, StockItem, PledgeItem, LoanItem,
   CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry, CreditCard, InsurancePolicy,
   MarketIndexPoint,
 } from '../types';
-import { isBorrow, isEarn, stakingTypeOf } from '../lib/stakingType';
 
 const assetsStore = createEntityStore(assets);
 const liabilitiesStore = createEntityStore(liabilities);
@@ -35,7 +34,7 @@ interface UserFinancialData {
   assets: AssetCategory[];
   liabilities: LiabilityItem[];
   stockItems: StockItem[];
-  stakingItems: StakingItem[];
+  pledgeItems: PledgeItem[];
   loans: LoanItem[];
   cashflowTemplate: CashflowTemplate;
   monthlyRecords: Record<string, MonthRecord>;
@@ -67,8 +66,8 @@ async function loadAppState(db: Db, userId: string): Promise<Record<string, unkn
 }
 
 /** 已還清的借款不計入目前負債、每月還款與質押維持率 */
-function withoutClosed<T extends { stakingItems: StakingItem[]; loans: LoanItem[] }>(s: T): T {
-  return { ...s, stakingItems: s.stakingItems.filter(i => !i.closedDate), loans: s.loans.filter(l => !l.closedDate) };
+function withoutClosed<T extends { pledgeItems: PledgeItem[]; loans: LoanItem[] }>(s: T): T {
+  return { ...s, pledgeItems: s.pledgeItems.filter(i => !i.closedDate), loans: s.loans.filter(l => !l.closedDate) };
 }
 
 async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinancialData> {
@@ -182,18 +181,16 @@ async function loadMarket(prefetched?: QuoteMap): Promise<MarketIndexPoint[]> {
  * monthKeyStr:要計算的月份(伺服器以台灣時區決定,避免月初清晨算到上個月)。
  */
 function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, StockQuote>, monthKeyStr: string) {
-  const borrowItems = fin.stakingItems.filter(i => isBorrow(i));
-  const earnItems = fin.stakingItems.filter(i => isEarn(i));
-  const stakingEarnTotal = earnItems.reduce((s, i) => s + i.value, 0);
-  // 利息收入:資產項目年利率 + 尚未搬移的舊版生息資產(與前端 useInterestIncome 一致)
-  const stakingEarnIncome = earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0) + monthlyInterestFromAssets(fin.assets);
-  const stakingBorrowInterest = borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
+  const borrowItems = fin.pledgeItems;
+  // 利息收入:資產項目年利率(與前端 useInterestIncome 一致)
+  const interestIncome = monthlyInterestFromAssets(fin.assets);
+  const pledgeMonthlyInterest = borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
   const totalLoanMonthlyPayments = totalMonthlyLoanPayments(fin.loans);
 
   // 與首頁同一套:查不到報價的部位以成本計
   const totalStockValueTWD = calcTotalStockValueTWD(fin.stockItems, stockQuotes, fin.usdToTwd);
 
-  const combinedAssets = buildCombinedAssets(fin.assets, totalStockValueTWD, stakingEarnTotal);
+  const combinedAssets = buildCombinedAssets(fin.assets, totalStockValueTWD);
   const combinedLiabilities = buildCombinedLiabilities(fin.liabilities, borrowItems, fin.loans);
   const totalAssets = computeTotalAssets(combinedAssets);
   const totalLiabilities = computeTotalLiabilities(combinedLiabilities);
@@ -204,8 +201,8 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
     monthlyRecords: fin.monthlyRecords,
     template: fin.cashflowTemplate,
     entries: withDividendIncome(fin.annualEntries, fin.dividendRecords, fin.usdToTwd),
-    interestIncome: stakingEarnIncome,
-    borrowInterest: stakingBorrowInterest,
+    interestIncome,
+    borrowInterest: pledgeMonthlyInterest,
     loanPayments: totalLoanMonthlyPayments,
     premiumsForMonth: key => premiumsInMonth(fin.insurancePolicies, key),
     annualPremiums: fin.insurancePolicies
@@ -225,7 +222,7 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
     expenseItems: monthCf.record.expense,
     avgMonthly: avgCf,
     monthlyPrincipalRepaid: monthlyPrincipalRepayment(fin.loans),
-    monthlyDebtPayment: totalLoanMonthlyPayments + stakingBorrowInterest,
+    monthlyDebtPayment: totalLoanMonthlyPayments + pledgeMonthlyInterest,
   };
 }
 
@@ -277,7 +274,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
   } = computePortfolio(fin, stockQuotes, monthKey(new Date()));
 
-  const pledgeRatios = computePledgeRatios(fin.stakingItems, fin.stockItems, stockQuotes, fin.usdToTwd);
+  const pledgeRatios = computePledgeRatios(fin.pledgeItems, fin.stockItems, stockQuotes, fin.usdToTwd);
   // 質押擔保品追蹤已固定開啟(與前端 SettingsContext 一致),不再讀取舊的 enablePledgeTracking 設定
   const alert = getPledgeAlertLevel(pledgeRatios);
 
@@ -295,9 +292,9 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
       name: loan.name, bank: loan.bank, principal: loan.principal, interestRate: loan.interestRate,
       monthlyPayment: loan.monthlyPayment, remainingPeriods: loan.remainingPeriods,
     })),
-    stakingItems: fin.stakingItems.map(item => ({
+    pledgeItems: fin.pledgeItems.map(item => ({
       name: item.name, protocol: item.protocol, value: item.value, apy: item.apy,
-      stakingType: stakingTypeOf(item), monthlyInterest: item.value * item.apy / 100 / 12,
+      monthlyInterest: item.value * item.apy / 100 / 12,
       borrowDate: item.borrowDate, repayDate: item.repayDate,
     })),
     stockItems: fin.stockItems.map(stock => {

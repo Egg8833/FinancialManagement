@@ -1,4 +1,4 @@
-import type { LoanItem, Repayment, StakingItem } from '../types';
+import type { LoanItem, Repayment, PledgeItem } from '../types';
 
 /** 進行中(未標記已還清)的借款 */
 export const isActive = (x: { closedDate?: string }) => !x.closedDate;
@@ -8,10 +8,10 @@ const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? c
 /**
  * 質押部分還款:本金減少並記錄還款。還款金額 ≥ 目前本金時視為還清。
  */
-export function repayStaking(item: StakingItem, date: string, amount: number): StakingItem {
+export function repayPledge(item: PledgeItem, date: string, amount: number): PledgeItem {
   const pay = Math.min(Math.max(0, amount), item.value);
   if (pay <= 0) return item;
-  if (pay >= item.value) return closeStaking(item, date);
+  if (pay >= item.value) return closePledge(item, date);
   return {
     ...item,
     value: item.value - pay,
@@ -20,13 +20,13 @@ export function repayStaking(item: StakingItem, date: string, amount: number): S
 }
 
 /** 標記已還清:剩餘本金當天一次還清,保留紀錄供年度利息計算 */
-export function closeStaking(item: StakingItem, date: string): StakingItem {
+export function closePledge(item: PledgeItem, date: string): PledgeItem {
   const final: Repayment = { id: newId(), date, amount: item.value, final: true };
   return { ...item, value: 0, closedDate: date, repayments: [...(item.repayments ?? []), final] };
 }
 
 /** 復原已還清:移除還清那一筆,本金恢復 */
-export function reopenStaking(item: StakingItem): StakingItem {
+export function reopenPledge(item: PledgeItem): PledgeItem {
   const final = item.repayments?.find(r => r.final);
   const { closedDate: _closed, ...rest } = item;
   return {
@@ -37,12 +37,12 @@ export function reopenStaking(item: StakingItem): StakingItem {
 }
 
 /** 某天(含)適用的本金 = 目前本金 + 該天之後才發生的還款 */
-export function principalOn(item: StakingItem, day: string): number {
+export function principalOn(item: PledgeItem, day: string): number {
   return item.value + (item.repayments ?? []).filter(r => r.date > day).reduce((s, r) => s + r.amount, 0);
 }
 
 /** 借款期間借最多的本金(顯示用) */
-export function originalPrincipal(item: StakingItem): number {
+export function originalPrincipal(item: PledgeItem): number {
   return item.value + (item.repayments ?? []).reduce((s, r) => s + r.amount, 0);
 }
 

@@ -11,22 +11,21 @@ const cat = (id: string, amounts: number[]): AssetCategory => ({
 describe('buildCombinedAssets', () => {
   it('非 investment 分類原樣回傳', () => {
     const assets = [cat('liquid', [1000])];
-    expect(buildCombinedAssets(assets, 5000, 2000)).toEqual(assets);
+    expect(buildCombinedAssets(assets, 5000)).toEqual(assets);
   });
 
-  it('investment 分類會附加自動化股票投資與生息資產', () => {
+  it('investment 分類會附加自動化股票投資', () => {
     const assets = [cat('investment', [100])];
-    const result = buildCombinedAssets(assets, 50000, 20000);
+    const result = buildCombinedAssets(assets, 50000);
     expect(result[0].items).toEqual([
       { id: 'investment-0', name: 'item0', amount: 100 },
       { id: 'auto-stocks', name: '自動化股票投資', amount: 50000 },
-      { id: 'auto-earn', name: '生息資產', amount: 20000 },
     ]);
   });
 
-  it('股票市值與 Earn 皆為 0 時,investment 分類不附加任何項目', () => {
+  it('股票市值為 0 時,investment 分類不附加任何項目', () => {
     const assets = [cat('investment', [100])];
-    expect(buildCombinedAssets(assets, 0, 0)).toEqual(assets);
+    expect(buildCombinedAssets(assets, 0)).toEqual(assets);
   });
 });
 

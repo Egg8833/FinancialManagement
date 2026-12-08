@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { netWorthChange, stockDayChange, nextDateForDay, nextPayment, daysBetween } from './todaySummary';
-import type { AssetSnapshot, LoanItem, StakingItem, StockItem } from '../types';
+import type { AssetSnapshot, LoanItem, PledgeItem, StockItem } from '../types';
 
 const snap = (date: string, netWorth: number): AssetSnapshot =>
   ({ id: date, date, netWorth, totalAssets: netWorth, totalLiabilities: 0 });
@@ -57,8 +57,8 @@ describe('nextPayment', () => {
     paymentDay: 10, remainingPeriods: 10, loanType: 'installment', originalPeriods: 10, ...p,
   });
   it('取最早的一筆(貸款與質押到期混合)', () => {
-    const staking = [{ id: 's', name: '質押', protocol: '', amount: 0, value: 50000, apy: 2, stakingType: 'borrow', repayDate: '2026-12-05' }] as StakingItem[];
-    const r = nextPayment([loan({ nextPaymentDate: '2026-12-10' })], staking, '2026-12-02');
+    const pledges = [{ id: 's', name: '質押', protocol: '', amount: 0, value: 50000, apy: 2, repayDate: '2026-12-05' }] as PledgeItem[];
+    const r = nextPayment([loan({ nextPaymentDate: '2026-12-10' })], pledges, '2026-12-02');
     expect(r).toEqual({ name: '質押', date: '2026-12-05', amount: 50000, kind: 'pledge' });
   });
   it('已逾期未記錄還款視為今天', () => {

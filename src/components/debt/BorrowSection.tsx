@@ -2,23 +2,23 @@
 import { useState } from 'react';
 import { Plus, Check } from 'lucide-react';
 import { useStockContext } from '../../context/StockContext';
-import type { StakingItem } from '../../types';
+import type { PledgeItem } from '../../types';
 import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
 import { getMarket, maxCollateralUnits } from '../../lib/stockUtils';
 import { SectionHeader } from './SectionHeader';
-import { StakingRow } from './StakingRow';
+import { PledgeRow } from './PledgeRow';
 import { QuotaBar } from './QuotaBar';
 import { PledgeRatioCard } from './PledgeRatioCard';
 import { PortfolioDropSimulator } from './PortfolioDropSimulator';
 
 export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByPlatform, borrowingLimits, setBorrowingLimits, onAdd, onUpdate, onDelete }: {
   pledgePlatforms: string[];
-  borrowByPlatform: Record<string, StakingItem[]>;
+  borrowByPlatform: Record<string, PledgeItem[]>;
   collateralByPlatform: Record<string, number>;
   borrowingLimits: Record<string, number>;
   setBorrowingLimits: (v: Record<string, number> | ((p: Record<string, number>) => Record<string, number>)) => void;
-  onAdd: (item: Omit<StakingItem, 'id'>) => void;
-  onUpdate: (id: string, data: Partial<StakingItem>) => void;
+  onAdd: (item: Omit<PledgeItem, 'id'>) => void;
+  onUpdate: (id: string, data: Partial<PledgeItem>) => void;
   onDelete: (id: string, name: string) => void;
 }) {
   const { stockItems } = useStockContext();
@@ -50,7 +50,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
   const handleAdd = () => {
     if (!name.trim() || !value) return;
     // 「數量」僅加密貨幣質押需要；未填時以借款金額代入，維持與既有資料相同的格式
-    onAdd({ name, protocol: protocol.trim() || '未分類', amount: Number(amount) || Number(value) || 0, value: Number(value) || 0, apy: Number(apy) || 0, stakingType: 'borrow', borrowDate, repayDate });
+    onAdd({ name, protocol: protocol.trim() || '未分類', amount: Number(amount) || Number(value) || 0, value: Number(value) || 0, apy: Number(apy) || 0, borrowDate, repayDate });
     setName(''); setProtocol(''); setAmount(''); setValue(''); setApy(''); setBorrowDate(''); setRepayDate('');
     setIsAdding(false);
   };
@@ -121,7 +121,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
             />
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-3">
               {items.map(item => (
-                <StakingRow key={item.id} item={item} type="borrow" onUpdate={data => onUpdate(item.id, data)} onDelete={() => onDelete(item.id, item.name)} />
+                <PledgeRow key={item.id} item={item} onUpdate={data => onUpdate(item.id, data)} onDelete={() => onDelete(item.id, item.name)} />
               ))}
             </div>
             <PledgeRatioCard platformName={platform} totalBorrowValue={platformBorrow} totalCollateralValueTWD={platformCollateral} />

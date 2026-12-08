@@ -49,7 +49,7 @@ export default function DashboardPage() {
   const { goals, setGoals } = useGoals();
   const netWorthGoal = netWorthGoalOf(goals)?.targetAmount ?? 0;
   const setNetWorthGoal = (v: number) => setGoals(prev => upsertNetWorthGoal(prev, v));
-  const { stakingItems } = useLoanContext();
+  const { pledgeItems } = useLoanContext();
   const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
   const { undoToast } = useToast();
   const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, avgMonthlyExpense, avgMonthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
@@ -88,8 +88,8 @@ export default function DashboardPage() {
 
   // 雲端資料載入中不顯示警示,避免用空資料算出誤導性結果
   const alerts = useMemo(
-    () => (assetsLoading ? [] : dashboardAlerts({ monthlyNetCashFlow, runwayMonths, stakingItems, showValues })),
-    [monthlyNetCashFlow, runwayMonths, stakingItems, showValues, assetsLoading],
+    () => (assetsLoading ? [] : dashboardAlerts({ monthlyNetCashFlow, runwayMonths, pledgeItems, showValues })),
+    [monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, assetsLoading],
   );
 
   const colorOptions = [

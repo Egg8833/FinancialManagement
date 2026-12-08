@@ -54,16 +54,13 @@ export type FireSettings = {
 
 // ─── 以下從 AppContext.tsx 移入 ────────────────────────────────────────────────
 
-export type StakingType = 'borrow' | 'earn';
-
-export type StakingItem = {
+export type PledgeItem = {
   id: string;
   name: string;
   protocol: string;
   amount: number;
   value: number;
   apy: number;
-  stakingType: StakingType;
   borrowDate?: string;
   /** 預計最後償還日 */
   repayDate?: string;

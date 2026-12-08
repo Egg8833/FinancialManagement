@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import type { LoanItem, StakingItem } from '../types';
+import type { LoanItem, PledgeItem } from '../types';
 import { annualDebtCost, loanPaymentsForYear, pledgeInterestForYear } from './annualDebtCost';
-import { closeStaking, isActive, reopenStaking, repayStaking } from './debtRepayment';
+import { closePledge, isActive, reopenPledge, repayPledge } from './debtRepayment';
 
 const TODAY = '2026-12-02';
 
-const pledge = (extra: Partial<StakingItem> = {}): StakingItem => ({
+const pledge = (extra: Partial<PledgeItem> = {}): PledgeItem => ({
   id: 'p1', name: '台積電質押', protocol: '元大', amount: 1_000_000, value: 1_000_000, apy: 2.5,
-  stakingType: 'borrow', ...extra,
+  ...extra,
 });
 
 describe('pledgeInterestForYear', () => {
@@ -56,9 +56,9 @@ describe('loanPaymentsForYear', () => {
 });
 
 describe('annualDebtCost', () => {
-  it('只計質押(borrow),不含活儲;合計利息 = 質押 + 信貸', () => {
+  it('合計利息 = 質押 + 信貸', () => {
     const r = annualDebtCost(
-      [pledge({ borrowDate: '2025-01-01' }), pledge({ id: 'e1', stakingType: 'earn' })],
+      [pledge({ borrowDate: '2025-01-01' })],
       [],
       2026, TODAY,
     );
@@ -73,7 +73,7 @@ describe('還款後利息仍保留', () => {
   const base = pledge({ borrowDate: '2025-01-01' }); // 100 萬、2.5%
 
   it('年中還清:利息算到還清日前一天,年底仍保留', () => {
-    const closed = closeStaking(base, '2026-07-01');
+    const closed = closePledge(base, '2026-07-01');
     expect(isActive(closed)).toBe(false);
     expect(closed.value).toBe(0);
     const r = pledgeInterestForYear(closed, 2026, '2026-12-31');
@@ -86,7 +86,7 @@ describe('還款後利息仍保留', () => {
   });
 
   it('部分還款:還款前用舊本金、還款後用新本金分段計算', () => {
-    const r1 = repayStaking(base, '2026-07-01', 400_000);
+    const r1 = repayPledge(base, '2026-07-01', 400_000);
     expect(r1.value).toBe(600_000);
     const r = pledgeInterestForYear(r1, 2026, '2026-12-31');
     const expected = (1_000_000 * 181 + 600_000 * 184) * 0.025 / 365;
@@ -95,16 +95,16 @@ describe('還款後利息仍保留', () => {
   });
 
   it('還款金額 ≥ 本金視為還清;復原後本金恢復', () => {
-    const c = repayStaking(base, '2026-07-01', 2_000_000);
+    const c = repayPledge(base, '2026-07-01', 2_000_000);
     expect(c.closedDate).toBe('2026-07-01');
-    const back = reopenStaking(c);
+    const back = reopenPledge(c);
     expect(back.value).toBe(1_000_000);
     expect(back.closedDate).toBeUndefined();
     expect(back.repayments).toEqual([]);
   });
 
   it('annualDebtCost 帶入已還清的質押仍列出', () => {
-    const r = annualDebtCost([closeStaking(base, '2026-07-01')], [], 2026, '2026-12-31');
+    const r = annualDebtCost([closePledge(base, '2026-07-01')], [], 2026, '2026-12-31');
     expect(r.pledge).toHaveLength(1);
     expect(r.pledgeInterest).toBeCloseTo(1_000_000 * 0.025 * 181 / 365);
   });

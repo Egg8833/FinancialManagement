@@ -1,27 +1,23 @@
 // src/lib/assetCalc.ts
-import type { AssetCategory, LiabilityItem, StakingItem, LoanItem } from '../types';
+import type { AssetCategory, LiabilityItem, PledgeItem, LoanItem } from '../types';
 
 export function buildCombinedAssets(
   assets: AssetCategory[],
   totalStockValueTWD: number,
-  stakingEarnTotal: number,
 ): AssetCategory[] {
   return assets.map(cat => {
     if (cat.id !== 'investment') return cat;
-    const extra: { id: string; name: string; amount: number }[] = [];
-    if (totalStockValueTWD > 0) extra.push({ id: 'auto-stocks', name: '自動化股票投資', amount: Math.round(totalStockValueTWD) });
-    if (stakingEarnTotal > 0)   extra.push({ id: 'auto-earn',   name: '生息資產', amount: stakingEarnTotal });
-    if (extra.length === 0) return cat;
-    return { ...cat, items: [...cat.items, ...extra] };
+    if (!(totalStockValueTWD > 0)) return cat;
+    return { ...cat, items: [...cat.items, { id: 'auto-stocks', name: '自動化股票投資', amount: Math.round(totalStockValueTWD) }] };
   });
 }
 
-type BorrowStakingItem = Pick<StakingItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>;
+type BorrowPledgeItem = Pick<PledgeItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>;
 type CombinedLoan = Pick<LoanItem, 'id' | 'name' | 'bank' | 'principal' | 'interestRate' | 'remainingPeriods' | 'loanType'>;
 
 export function buildCombinedLiabilities(
   liabilities: LiabilityItem[],
-  borrowItems: BorrowStakingItem[],
+  borrowItems: BorrowPledgeItem[],
   loans: CombinedLoan[],
 ): LiabilityItem[] {
   const list = [...liabilities];

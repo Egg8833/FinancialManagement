@@ -2,7 +2,7 @@
 
 import { createContext, useContext, ReactNode, useMemo, useCallback, useRef } from 'react';
 import { insertAt } from '../lib/undo';
-import type { AssetCategory, AssetItem, LiabilityItem, AssetSnapshot, StakingItem, LoanItem } from '../types';
+import type { AssetCategory, AssetItem, LiabilityItem, AssetSnapshot, PledgeItem, LoanItem } from '../types';
 import { useRepositories } from './RepositoryContext';
 import { useSyncedCollection } from '../hooks/useSyncedCollection';
 import { planSnapshotSave, persistSnapshotSave } from '../lib/snapshotMerge';
@@ -58,14 +58,13 @@ export function useAssetContext() {
 
 interface AssetProviderProps {
   children: ReactNode;
-  stakingEarnTotal: number;
   totalStockValueTWD: number;
-  borrowItems: Pick<StakingItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>[];
+  borrowItems: Pick<PledgeItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>[];
   loans: Pick<LoanItem, 'id' | 'name' | 'bank' | 'principal' | 'interestRate' | 'remainingPeriods' | 'loanType'>[];
 }
 
 export function AssetProvider({
-  children, stakingEarnTotal, totalStockValueTWD, borrowItems, loans,
+  children, totalStockValueTWD, borrowItems, loans,
 }: AssetProviderProps) {
   const { repos } = useRepositories();
   const { toast } = useToast();
@@ -220,8 +219,8 @@ export function AssetProvider({
 
   // ── 衍生值(呼叫 src/lib/assetCalc.ts 的共用純函式,前端與伺服器 cron 共用同一份邏輯)──
   const combinedAssets = useMemo(
-    () => buildCombinedAssets(assets, totalStockValueTWD, stakingEarnTotal),
-    [assets, totalStockValueTWD, stakingEarnTotal]
+    () => buildCombinedAssets(assets, totalStockValueTWD),
+    [assets, totalStockValueTWD]
   );
 
   const combinedLiabilities = useMemo(
