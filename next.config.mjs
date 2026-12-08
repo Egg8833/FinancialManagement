@@ -86,4 +86,13 @@ export default withSentryConfig(nextConfig, {
   silent: !process.env.CI,
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
   telemetry: false,
+  // 只用錯誤監控:建置時移除用不到的效能追蹤、Session Replay 與除錯程式碼,縮小前端 JS
+  // (之後若要開啟效能追蹤或 Replay,必須先拿掉對應的 exclude)
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeTracing: true,
+    excludeReplayShadowDom: true,
+    excludeReplayIframe: true,
+    excludeReplayWorker: true,
+  },
 });
