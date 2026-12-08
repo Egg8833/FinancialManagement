@@ -5,7 +5,11 @@ import { ClientLayout } from '../components/ClientLayout';
 import { THEME_INIT_SCRIPT } from '../lib/theme';
 
 export const metadata: Metadata = {
-  title: '資產羅盤 Compass - 個人資產管理',
+  title: {
+    default: '資產羅盤 Compass - 個人資產管理',
+    // 子頁面只需給頁名,例如「投資組合 - 資產羅盤」
+    template: '%s - 資產羅盤',
+  },
   description: '追蹤資產、負債、現金流與投資，掌握你的財務方向',
   applicationName: '資產羅盤',
 };
