@@ -5,7 +5,7 @@ import {
 } from './debtRepayment';
 
 const staking = (over: Partial<StakingItem> = {}): StakingItem => ({
-  id: 's1', name: '質押', protocol: '國泰', amount: 1, value: 100_000, apy: 2.5, stakingType: 'borrow', ...over,
+  id: 's1', name: '質押', protocol: '國泰', amount: 1, value: 100_000, apy: 2.5, ...over,
 });
 
 describe('repayStaking 部分還款', () => {

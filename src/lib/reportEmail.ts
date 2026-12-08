@@ -40,7 +40,6 @@ export type ReportStakingItem = {
   protocol: string;
   value: number;
   apy: number;
-  stakingType: 'borrow' | 'earn';
   monthlyInterest: number;
   borrowDate?: string;
   repayDate?: string;

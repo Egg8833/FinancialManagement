@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { CloudUpload } from 'lucide-react';
-import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities, legacyInitialAssets, legacyInitialLiabilities } from '../context/RepositoryContext';
+import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities } from '../context/RepositoryContext';
 import { allDemoAssetSets } from '../lib/demoData';
 import { useAssetContext } from '../context/AssetContext';
 import { useAppStateContext } from '../context/AppStateContext';
 import { useToast } from '../context/ToastContext';
 import type { AssetCategory, LiabilityItem, AssetSnapshot } from '../types';
 import { apiTry } from '../lib/apiClient';
-import { LEGACY_MONTHLY_KEY, persistMonthlyRecords, type MonthlyRecords } from '../lib/monthlyRecordsStorage';
+import { persistMonthlyRecords, type MonthlyRecords } from '../lib/monthlyRecordsStorage';
 
 /**
  * 其餘雲端同步網域（貸款、股票、現金流、目標、FIRE 設定…）對應的 app_state 鍵名與
@@ -30,7 +30,6 @@ const EXTRA_STATE_KEYS: { key: string; localStorageKey: string }[] = [
   { key: 'categoryBudgets', localStorageKey: 'compass-category-budgets' },
   { key: 'customCategories', localStorageKey: 'app-custom-categories-v1' },
   { key: 'goals', localStorageKey: 'app-goals-v1' },
-  { key: 'netWorthGoal', localStorageKey: 'app-net-worth-goal-v1' },
   { key: 'usdToTwd', localStorageKey: 'app-usd-twd-v1' },
   { key: 'reportSchedule', localStorageKey: 'app-report-schedule-v1' },
   { key: 'dividendReminder', localStorageKey: 'app-dividend-reminder-v1' },
@@ -66,10 +65,9 @@ function readMeaningfulLocalData(): MeaningfulLocalData {
   const rawSnapshots = readLocal<AssetSnapshot>(LOCAL_KEYS.snapshots);
 
   const sameAs = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  // 未修改的範例（目前預設、任一範例人設、舊版範例）都不算使用者的實際資料
+  // 未修改的範例（目前預設、任一範例人設）都不算使用者的實際資料
   const demoSets = [
     { assets: initialAssets, liabilities: initialLiabilities },
-    { assets: legacyInitialAssets, liabilities: legacyInitialLiabilities },
     ...allDemoAssetSets(),
   ];
   const isDefaultAssets = demoSets.some(d => sameAs(rawAssets, d.assets));
@@ -134,7 +132,7 @@ export function ImportPromptModal() {
         try {
           const value: unknown = JSON.parse(raw);
           // 每月收支在雲端依年份拆鍵,直接寫成年度鍵(不寫舊版整包鍵,免得之後還要搬移)
-          const ok = key === LEGACY_MONTHLY_KEY
+          const ok = key === 'monthlyRecords'
             ? await persistMonthlyRecords(appState.getMap(), value as MonthlyRecords, appState.setValue)
             : await appState.setValue(key, value);
           if (!ok) extraFailures++;

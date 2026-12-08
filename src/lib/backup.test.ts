@@ -14,7 +14,6 @@ const baseInput: BuildBackupInput = {
   annualEntries: [],
   borrowingLimits: {},
   customCategories: ['自訂分類'],
-  netWorthGoal: 1000,
   usdToTwd: 32,
   userName: '小明',
   userEmail: 'a@b.com',
@@ -34,7 +33,6 @@ function makeSetters(): ApplyBackupSetters {
     setAnnualEntries: vi.fn(),
     setBorrowingLimits: vi.fn(),
     setCustomCategories: vi.fn(),
-    setNetWorthGoal: vi.fn(),
     setUsdToTwd: vi.fn(),
     setUserName: vi.fn(),
     setUserEmail: vi.fn(),
@@ -85,7 +83,6 @@ describe('applyBackup', () => {
     expect(setters.setUserName).not.toHaveBeenCalled();
     expect(setters.setUserEmail).not.toHaveBeenCalled();
     // 非身分欄位仍正常套用
-    expect(setters.setNetWorthGoal).toHaveBeenCalledWith(1000);
   });
 
   it('向後相容：舊版備份用 incomeItems/expenseItems 而非 cashflowTemplate', async () => {

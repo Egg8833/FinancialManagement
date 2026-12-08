@@ -4,6 +4,7 @@ import type {
   CreditCard, InsurancePolicy,
 } from '../types';
 import { mergeMonthlyRecords } from '../lib/monthlyRecordsStorage';
+import { dropLegacyEarn } from '../lib/pledge';
 
 /**
  * 伺服器端(cron 報表、質押警示)讀取 app_state 時的寬鬆驗證。
@@ -25,10 +26,7 @@ function lenientArray<T>(value: unknown, item: ZodType): T[] {
 }
 
 const stockItem = z.looseObject({ symbol: str.min(1), shares: num, avgCost: num });
-const stakingItem = z.looseObject({
-  name: str, protocol: str, value: num, apy: num,
-  stakingType: z.enum(['borrow', 'earn']).optional(),
-});
+const stakingItem = z.looseObject({ name: str, protocol: str, value: num, apy: num });
 const loanItem = z.looseObject({
   name: str, bank: str, principal: num, interestRate: num, monthlyPayment: num, remainingPeriods: num,
 });
@@ -109,10 +107,10 @@ export interface FinancialState extends z.infer<typeof scalarsSchema> {
 export function parseFinancialState(state: Record<string, unknown>): FinancialState {
   return {
     stockItems: lenientArray<StockItem>(state.stockItems, stockItem),
-    stakingItems: lenientArray<StakingItem>(state.stakingItems, stakingItem),
+    stakingItems: dropLegacyEarn(lenientArray<StakingItem>(state.stakingItems, stakingItem)),
     loans: lenientArray<LoanItem>(state.loans, loanItem),
     cashflowTemplate: parseCashFlowLists(state.cashflowTemplate) ?? { income: [], expense: [] },
-    // 舊版整包鍵 + 依年份拆分的鍵(monthlyRecords:YYYY)合併
+    // 依年份拆分的鍵(monthlyRecords:YYYY)合併
     monthlyRecords: parseMonthlyRecords(mergeMonthlyRecords(state)),
     dividendRecords: lenientArray<DividendRecord>(state.dividendRecords, dividendRecord),
     annualEntries: lenientArray<AnnualEntry>(state.annualEntries, annualEntry),

@@ -2,14 +2,13 @@
 import { useMemo } from 'react';
 import { useLoanContext } from '../../context/LoanContext';
 import type { LoanItem } from '../../types';
-import { isBorrow } from '../../lib/stakingType';
 import { useInterestIncome } from '../../hooks/useInterestIncome';
 import { useBillsContext } from '../../context/BillsContext';
 import { premiumsInMonth } from '../../lib/insurance';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 /** 有年利率的資產(活存、定存等)每月利息,自動計入收入 */
-export function AutoStakingIncomeRow() {
+export function AutoInterestIncomeRow() {
   const mf = useMoneyFormat();
   const total = useInterestIncome();
   if (total === 0) return null;
@@ -30,7 +29,6 @@ export function AutoStakingExpenseRow() {
   const mf = useMoneyFormat();
   const { stakingItems } = useLoanContext();
   const total = useMemo(() => stakingItems
-    .filter(i => isBorrow(i))
     .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [stakingItems]);
   if (total === 0) return null;
   return (

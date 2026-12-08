@@ -32,7 +32,6 @@ import { PaymentDueDialog } from '../../components/debt/PaymentDueDialog';
 import { computePledgeRatios, computeCollateralByPlatform, getPledgeAlertLevel } from '../../lib/pledgeCalc';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
-import { isBorrow } from '../../lib/stakingType';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export default function BorrowingPage() {
@@ -47,7 +46,7 @@ export default function BorrowingPage() {
 
   const installmentLoans = loans.filter(l => l.loanType === 'installment');
   const revolvingLoans = loans.filter(l => l.loanType === 'revolving');
-  const borrowStaking = stakingItems.filter(i => isBorrow(i));
+  const borrowStaking = stakingItems;
 
   const dueLoans = useMemo(() =>
     installmentLoans.filter(l => l.principal > 0 && l.remainingPeriods > 0 && isPaymentDue(l.nextPaymentDate)),

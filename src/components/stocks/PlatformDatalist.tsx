@@ -3,7 +3,6 @@
 import { useMemo } from 'react';
 import { useLoanContext } from '../../context/LoanContext';
 import { useStockContext } from '../../context/StockContext';
-import { isBorrow } from '../../lib/stakingType';
 
 export const PLATFORM_DATALIST_ID = 'stock-platform-options';
 
@@ -18,7 +17,6 @@ export function PlatformDatalist() {
   const { stakingItems } = useLoanContext();
   const options = useMemo(() => {
     const pledge = stakingItems
-      .filter(i => isBorrow(i))
       .map(i => i.protocol?.trim())
       .filter((p): p is string => !!p);
     const used = stockItems.map(i => i.platform?.trim()).filter((p): p is string => !!p);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  LEGACY_MONTHLY_KEY, hasLegacyMonthlyData, isMonthlyYearKey, mergeMonthlyRecords,
+  isMonthlyYearKey, mergeMonthlyRecords,
   monthlyStorageKeys, planMonthlyWrites, splitMonthlyRecordsByYear, persistMonthlyRecords,
 } from './monthlyRecordsStorage';
 import type { MonthRecord } from '../types';
@@ -16,13 +16,14 @@ describe('monthlyRecordsStorage', () => {
     expect(isMonthlyYearKey('monthlyRecords:26')).toBe(false);
     expect(isMonthlyYearKey('monthlyRecords')).toBe(false);
     expect(monthlyStorageKeys({ goals: [], 'monthlyRecords:2026': {}, monthlyRecords: {} }))
-      .toEqual(['monthlyRecords', 'monthlyRecords:2026']);
+      .toEqual(['monthlyRecords:2026']);
   });
 
-  it('合併舊鍵與年度鍵,年度鍵優先', () => {
+  it('合併所有年度鍵,忽略其他鍵(含舊版整包鍵)', () => {
     const a = rec(1), b = rec(2), c = rec(3);
     const merged = mergeMonthlyRecords({
-      [LEGACY_MONTHLY_KEY]: { '2025-12': a, '2026-01': a },
+      monthlyRecords: { '2024-12': a },
+      'monthlyRecords:2025': { '2025-12': a },
       'monthlyRecords:2026': { '2026-01': b, '2026-02': c },
       other: { '2027-01': a },
     });
@@ -30,14 +31,9 @@ describe('monthlyRecordsStorage', () => {
   });
 
   it('非物件的值略過', () => {
-    expect(mergeMonthlyRecords({ [LEGACY_MONTHLY_KEY]: [1, 2], 'monthlyRecords:2026': 'bad' })).toEqual({});
+    expect(mergeMonthlyRecords({ 'monthlyRecords:2025': [1, 2], 'monthlyRecords:2026': 'bad' })).toEqual({});
   });
 
-  it('判斷舊鍵是否還有資料', () => {
-    expect(hasLegacyMonthlyData({})).toBe(false);
-    expect(hasLegacyMonthlyData({ [LEGACY_MONTHLY_KEY]: {} })).toBe(false);
-    expect(hasLegacyMonthlyData({ [LEGACY_MONTHLY_KEY]: { '2026-01': rec(1) } })).toBe(true);
-  });
 
   it('依年份切分', () => {
     const a = rec(1);
@@ -62,12 +58,6 @@ describe('monthlyRecordsStorage', () => {
     expect(planMonthlyWrites(same, { ...same })).toEqual([]);
   });
 
-  it('搬移模式寫入所有年度', () => {
-    const a = rec(1);
-    const all = { '2025-01': a, '2026-01': a };
-    expect(planMonthlyWrites(all, all, true).map(w => w.key))
-      .toEqual(['monthlyRecords:2025', 'monthlyRecords:2026']);
-  });
 });
 
 describe('persistMonthlyRecords', () => {
@@ -82,20 +72,10 @@ describe('persistMonthlyRecords', () => {
     expect(writes).toEqual([['monthlyRecords:2026', { '2026-01': recA, '2026-02': recB }]]);
   });
 
-  it('舊鍵有資料時寫入全部年度後清空舊鍵', async () => {
-    const writes: string[] = [];
-    const setValue = async (k: string) => { writes.push(k); return true; };
-    const map = { [LEGACY_MONTHLY_KEY]: { '2025-12': recA, '2026-01': recA } };
-    await persistMonthlyRecords(map, prev => prev, setValue);
-    expect(writes).toEqual(['monthlyRecords:2025', 'monthlyRecords:2026', LEGACY_MONTHLY_KEY]);
-  });
 
-  it('任一年度寫入失敗時不清空舊鍵', async () => {
-    const writes: string[] = [];
-    const setValue = async (k: string) => { writes.push(k); return k !== 'monthlyRecords:2026'; };
-    const map = { [LEGACY_MONTHLY_KEY]: { '2025-12': recA, '2026-01': recA } };
-    const ok = await persistMonthlyRecords(map, prev => prev, setValue);
+  it('任一年度寫入失敗時回傳 false', async () => {
+    const setValue = async (k: string) => k !== 'monthlyRecords:2026';
+    const ok = await persistMonthlyRecords({}, { '2025-12': recA, '2026-01': recA }, setValue);
     expect(ok).toBe(false);
-    expect(writes).not.toContain(LEGACY_MONTHLY_KEY);
   });
 });

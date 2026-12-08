@@ -13,7 +13,7 @@ import {
 import type { StakingItem, StockItem, StockQuote } from '../types';
 
 const staking: StakingItem[] = [
-  { id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 1000000, apy: 2.5, stakingType: 'borrow' },
+  { id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 1000000, apy: 2.5 },
 ];
 const stocks: StockItem[] = [
   { id: 'st1', symbol: '2330.TW', shares: 1000, avgCost: 500, collateralShares: 1000, platform: '元大' },

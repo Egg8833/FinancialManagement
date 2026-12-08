@@ -3,7 +3,6 @@ import { cardDueStatus } from './creditCard';
 import { nextPremiumDate } from './insurance';
 import { toTWDRate } from './stockCalc';
 import { localDateStr } from './dateUtils';
-import { isBorrow } from './stakingType';
 
 /** 兩個 YYYY-MM-DD 相差天數(b - a),以 UTC 計算避免時區/夏令時間誤差 */
 export function daysBetween(a: string, b: string): number {
@@ -75,7 +74,7 @@ export function nextPayment(
     if (date) list.push({ name: l.name, date, amount: l.monthlyPayment, kind: 'loan' });
   }
   for (const s of staking) {
-    if (!isBorrow(s) || !s.repayDate) continue;
+    if (!s.repayDate) continue;
     if (s.repayDate >= today) list.push({ name: s.name, date: s.repayDate, amount: s.value, kind: 'pledge' });
   }
   for (const c of bills.cards ?? []) {

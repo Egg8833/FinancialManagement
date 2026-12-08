@@ -7,7 +7,7 @@ const TODAY = '2026-12-02';
 
 const pledge = (extra: Partial<StakingItem> = {}): StakingItem => ({
   id: 'p1', name: '台積電質押', protocol: '元大', amount: 1_000_000, value: 1_000_000, apy: 2.5,
-  stakingType: 'borrow', ...extra,
+  ...extra,
 });
 
 describe('pledgeInterestForYear', () => {
@@ -56,9 +56,9 @@ describe('loanPaymentsForYear', () => {
 });
 
 describe('annualDebtCost', () => {
-  it('只計質押(borrow),不含活儲;合計利息 = 質押 + 信貸', () => {
+  it('合計利息 = 質押 + 信貸', () => {
     const r = annualDebtCost(
-      [pledge({ borrowDate: '2025-01-01' }), pledge({ id: 'e1', stakingType: 'earn' })],
+      [pledge({ borrowDate: '2025-01-01' })],
       [],
       2026, TODAY,
     );

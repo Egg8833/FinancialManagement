@@ -1,6 +1,5 @@
 import type { StakingItem, StockItem, StockQuote } from '../types';
 import { getMarket, normalizeCollateralShares } from './stockUtils';
-import { isBorrow } from './stakingType';
 
 /**
  * 質押維持率門檻(全站唯一標準):畫面、報表、模擬器、橫幅、每日警示信都使用這兩條線。
@@ -54,7 +53,7 @@ export function computePledgeRatios(
   stockQuotes: Record<string, StockQuote>,
   usdToTwd: number,
 ): PledgeRatio[] {
-  const borrowStaking = stakingItems.filter(i => isBorrow(i));
+  const borrowStaking = stakingItems;
   const borrowByPlatform: Record<string, StakingItem[]> = {};
   for (const item of borrowStaking) {
     const p = (item.protocol || '未分類').trim();

@@ -3,8 +3,8 @@ import type { AssetCategory, StakingItem } from '../types';
 import { dashboardAlerts, liquidAssetsOf } from './dashboardAlerts';
 import { MASK } from './moneyFormat';
 
-const staking = (name: string, apy: number, stakingType: StakingItem['stakingType'] = 'borrow'): StakingItem =>
-  ({ id: name, name, protocol: 'x', amount: 1, value: 1, apy, stakingType });
+const staking = (name: string, apy: number): StakingItem =>
+  ({ id: name, name, protocol: 'x', amount: 1, value: 1, apy });
 
 describe('liquidAssetsOf', () => {
   it('只加總流動資金類別', () => {
@@ -39,8 +39,8 @@ describe('dashboardAlerts', () => {
     expect(dashboardAlerts({ ...ok, runwayMonths: 3 })).toEqual([]);
   });
 
-  it('只提醒利率超過 10% 的借款(存入收益不算)', () => {
-    const alerts = dashboardAlerts({ ...ok, stakingItems: [staking('高利', 12), staking('低利', 3), staking('收益', 20, 'earn')] });
+  it('只提醒利率超過 10% 的借款', () => {
+    const alerts = dashboardAlerts({ ...ok, stakingItems: [staking('高利', 12), staking('低利', 3)] });
     expect(alerts.map(a => a.message)).toEqual(['「高利」借貸年利率 12%，注意資金成本']);
   });
 });

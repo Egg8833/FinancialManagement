@@ -25,7 +25,6 @@ import type {
   CashflowTemplate, MonthRecord, StockQuote, DividendRecord, AnnualEntry, CreditCard, InsurancePolicy,
   MarketIndexPoint,
 } from '../types';
-import { isBorrow, isEarn, stakingTypeOf } from '../lib/stakingType';
 
 const assetsStore = createEntityStore(assets);
 const liabilitiesStore = createEntityStore(liabilities);
@@ -182,18 +181,16 @@ async function loadMarket(prefetched?: QuoteMap): Promise<MarketIndexPoint[]> {
  * monthKeyStr:要計算的月份(伺服器以台灣時區決定,避免月初清晨算到上個月)。
  */
 function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, StockQuote>, monthKeyStr: string) {
-  const borrowItems = fin.stakingItems.filter(i => isBorrow(i));
-  const earnItems = fin.stakingItems.filter(i => isEarn(i));
-  const stakingEarnTotal = earnItems.reduce((s, i) => s + i.value, 0);
-  // 利息收入:資產項目年利率 + 尚未搬移的舊版生息資產(與前端 useInterestIncome 一致)
-  const stakingEarnIncome = earnItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0) + monthlyInterestFromAssets(fin.assets);
+  const borrowItems = fin.stakingItems;
+  // 利息收入:資產項目年利率(與前端 useInterestIncome 一致)
+  const interestIncome = monthlyInterestFromAssets(fin.assets);
   const stakingBorrowInterest = borrowItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
   const totalLoanMonthlyPayments = totalMonthlyLoanPayments(fin.loans);
 
   // 與首頁同一套:查不到報價的部位以成本計
   const totalStockValueTWD = calcTotalStockValueTWD(fin.stockItems, stockQuotes, fin.usdToTwd);
 
-  const combinedAssets = buildCombinedAssets(fin.assets, totalStockValueTWD, stakingEarnTotal);
+  const combinedAssets = buildCombinedAssets(fin.assets, totalStockValueTWD);
   const combinedLiabilities = buildCombinedLiabilities(fin.liabilities, borrowItems, fin.loans);
   const totalAssets = computeTotalAssets(combinedAssets);
   const totalLiabilities = computeTotalLiabilities(combinedLiabilities);
@@ -204,7 +201,7 @@ function computePortfolio(fin: UserFinancialData, stockQuotes: Record<string, St
     monthlyRecords: fin.monthlyRecords,
     template: fin.cashflowTemplate,
     entries: withDividendIncome(fin.annualEntries, fin.dividendRecords, fin.usdToTwd),
-    interestIncome: stakingEarnIncome,
+    interestIncome,
     borrowInterest: stakingBorrowInterest,
     loanPayments: totalLoanMonthlyPayments,
     premiumsForMonth: key => premiumsInMonth(fin.insurancePolicies, key),
@@ -297,7 +294,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
     })),
     stakingItems: fin.stakingItems.map(item => ({
       name: item.name, protocol: item.protocol, value: item.value, apy: item.apy,
-      stakingType: stakingTypeOf(item), monthlyInterest: item.value * item.apy / 100 / 12,
+      monthlyInterest: item.value * item.apy / 100 / 12,
       borrowDate: item.borrowDate, repayDate: item.repayDate,
     })),
     stockItems: fin.stockItems.map(stock => {

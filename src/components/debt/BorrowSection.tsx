@@ -50,7 +50,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
   const handleAdd = () => {
     if (!name.trim() || !value) return;
     // 「數量」僅加密貨幣質押需要；未填時以借款金額代入，維持與既有資料相同的格式
-    onAdd({ name, protocol: protocol.trim() || '未分類', amount: Number(amount) || Number(value) || 0, value: Number(value) || 0, apy: Number(apy) || 0, stakingType: 'borrow', borrowDate, repayDate });
+    onAdd({ name, protocol: protocol.trim() || '未分類', amount: Number(amount) || Number(value) || 0, value: Number(value) || 0, apy: Number(apy) || 0, borrowDate, repayDate });
     setName(''); setProtocol(''); setAmount(''); setValue(''); setApy(''); setBorrowDate(''); setRepayDate('');
     setIsAdding(false);
   };
@@ -121,7 +121,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
             />
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-3">
               {items.map(item => (
-                <StakingRow key={item.id} item={item} type="borrow" onUpdate={data => onUpdate(item.id, data)} onDelete={() => onDelete(item.id, item.name)} />
+                <StakingRow key={item.id} item={item} onUpdate={data => onUpdate(item.id, data)} onDelete={() => onDelete(item.id, item.name)} />
               ))}
             </div>
             <PledgeRatioCard platformName={platform} totalBorrowValue={platformBorrow} totalCollateralValueTWD={platformCollateral} />
