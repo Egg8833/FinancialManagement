@@ -2,11 +2,6 @@
 
 ## 定期維護
 
-- [ ] **2027-03 之後移除一次性資料搬移程式**(2026-12 加入,給還沒開過新版的訪客/帳號緩衝期):
-  - `src/context/app/useEarnMigration.ts`(負債頁「生息資產」搬到總覽流動資金)與 `useInterestIncome` 裡尚未搬移的 staking earn 分支
-  - `src/context/AppContext.tsx` 的舊「淨資產目標」搬進財務目標,連同 `SettingsContext` 的 `netWorthGoal` 同步狀態、`ImportPromptModal` 的 `app-net-worth-goal-v1`
-  - `src/context/app/useDataActionHandlers.ts` 的 `useLegacyDemoMigration`(舊版範例資料換新版)
-  - 舊備份檔相容(`src/lib/backup.ts` 的 incomeItems/expenseItems)成本低,建議保留
 - [ ] **next-auth 正式版**:目前鎖定 `5.0.0-beta.32`(不用 `^`,避免自動升到下一個 beta)。v5 正式版發布後再升級並重跑 `npm test`、`npm run test:e2e`;若遲遲未發布,評估改用其他驗證套件。
 
 ## LINE 推播／記帳
