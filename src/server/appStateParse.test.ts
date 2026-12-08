@@ -17,13 +17,13 @@ describe('parseFinancialState', () => {
     const r = parseFinancialState({
       stakingItems: [{ ...base, id: 'a', stakingType: 'borrow' }, { ...base, id: 'b', stakingType: 'earn' }, { ...base, id: 'c' }],
     });
-    expect(r.stakingItems.map(i => i.id)).toEqual(['a', 'c']);
+    expect(r.pledgeItems.map(i => i.id)).toEqual(['a', 'c']);
   });
 
   it('空狀態回傳預設值', () => {
     expect(parseFinancialState({})).toEqual({
       stockItems: [],
-      stakingItems: [],
+      pledgeItems: [],
       loans: [],
       cashflowTemplate: { income: [], expense: [] },
       monthlyRecords: {},

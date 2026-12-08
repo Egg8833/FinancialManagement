@@ -1,5 +1,5 @@
 // src/lib/assetCalc.ts
-import type { AssetCategory, LiabilityItem, StakingItem, LoanItem } from '../types';
+import type { AssetCategory, LiabilityItem, PledgeItem, LoanItem } from '../types';
 
 export function buildCombinedAssets(
   assets: AssetCategory[],
@@ -12,12 +12,12 @@ export function buildCombinedAssets(
   });
 }
 
-type BorrowStakingItem = Pick<StakingItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>;
+type BorrowPledgeItem = Pick<PledgeItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>;
 type CombinedLoan = Pick<LoanItem, 'id' | 'name' | 'bank' | 'principal' | 'interestRate' | 'remainingPeriods' | 'loanType'>;
 
 export function buildCombinedLiabilities(
   liabilities: LiabilityItem[],
-  borrowItems: BorrowStakingItem[],
+  borrowItems: BorrowPledgeItem[],
   loans: CombinedLoan[],
 ): LiabilityItem[] {
   const list = [...liabilities];

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import type { AssetCategory, StakingItem } from '../types';
+import type { AssetCategory, PledgeItem } from '../types';
 import { dashboardAlerts, liquidAssetsOf } from './dashboardAlerts';
 import { MASK } from './moneyFormat';
 
-const staking = (name: string, apy: number): StakingItem =>
+const pledge = (name: string, apy: number): PledgeItem =>
   ({ id: name, name, protocol: 'x', amount: 1, value: 1, apy });
 
 describe('liquidAssetsOf', () => {
@@ -18,7 +18,7 @@ describe('liquidAssetsOf', () => {
 });
 
 describe('dashboardAlerts', () => {
-  const ok = { monthlyNetCashFlow: 1, runwayMonths: 6, stakingItems: [], showValues: true };
+  const ok = { monthlyNetCashFlow: 1, runwayMonths: 6, pledgeItems: [], showValues: true };
 
   it('一切正常時沒有警示', () => {
     expect(dashboardAlerts(ok)).toEqual([]);
@@ -40,7 +40,7 @@ describe('dashboardAlerts', () => {
   });
 
   it('只提醒利率超過 10% 的借款', () => {
-    const alerts = dashboardAlerts({ ...ok, stakingItems: [staking('高利', 12), staking('低利', 3)] });
+    const alerts = dashboardAlerts({ ...ok, pledgeItems: [pledge('高利', 12), pledge('低利', 3)] });
     expect(alerts.map(a => a.message)).toEqual(['「高利」借貸年利率 12%，注意資金成本']);
   });
 });

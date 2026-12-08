@@ -54,7 +54,7 @@ describe('demo personas', () => {
       const d = p.build(today);
       expect(isDemoAssets(d.assets)).toBe(true);
       const ids = [
-        ...d.stocks, ...d.loans, ...d.staking, ...d.goals,
+        ...d.stocks, ...d.loans, ...d.pledges, ...d.goals,
         ...d.cashflow.income, ...d.cashflow.expense,
       ].map(x => x.id);
       expect(ids.every(isDemoId)).toBe(true);

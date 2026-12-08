@@ -6,7 +6,7 @@ const report: UserReportResult = {
   reportPayload: {
     totalAssets: 100, totalLiabilities: 0, netWorth: 100,
     totalMonthlyIncome: 0, totalMonthlyExpense: 0, monthlyNetCashFlow: 0,
-    usdToTwd: 32, combinedAssets: [], combinedLiabilities: [], loans: [], stakingItems: [], stockItems: [],
+    usdToTwd: 32, combinedAssets: [], combinedLiabilities: [], loans: [], pledgeItems: [], stockItems: [],
     generatedAt: new Date().toISOString(),
   },
   pledgeAlert: null, reportSchedule: 'none', lastReportSent: '',

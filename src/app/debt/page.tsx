@@ -6,7 +6,7 @@ import { usePortfolioSummary } from '../../context/AppContext';
 import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
-import type { StakingItem, LoanItem } from '../../types';
+import type { PledgeItem, LoanItem } from '../../types';
 import { PledgeAlertBanner } from '../../components/PledgeAlertBanner';
 import { removeById, restoreInto } from '../../lib/undo';
 import { useToast } from '../../context/ToastContext';
@@ -38,7 +38,7 @@ export default function BorrowingPage() {
   const mf = useMoneyFormat();
   const { usdToTwd, enablePledgeTracking } = useSettingsContext();
   const { stockItems, stockQuotes } = useStockContext();
-  const { loans, setLoans, recordLoanPayment, stakingItems, setStakingItems, allLoans, allStakingItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
+  const { loans, setLoans, recordLoanPayment, pledgeItems, setPledgeItems, allLoans, allPledgeItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
   const { assetsLoading } = usePortfolioSummary();
   const { toast, undoToast } = useToast();
 
@@ -46,7 +46,7 @@ export default function BorrowingPage() {
 
   const installmentLoans = loans.filter(l => l.loanType === 'installment');
   const revolvingLoans = loans.filter(l => l.loanType === 'revolving');
-  const borrowStaking = stakingItems;
+  const pledges = pledgeItems;
 
   const dueLoans = useMemo(() =>
     installmentLoans.filter(l => l.principal > 0 && l.remainingPeriods > 0 && isPaymentDue(l.nextPaymentDate)),
@@ -67,7 +67,7 @@ export default function BorrowingPage() {
 
   const expiringItems = useMemo(() => {
     const today = new Date();
-    return borrowStaking
+    return pledges
       .filter(item => !!item.repayDate)
       .map(item => {
         const daysLeft = Math.ceil(
@@ -77,22 +77,22 @@ export default function BorrowingPage() {
       })
       .filter(item => item.daysLeft <= 30)
       .sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [borrowStaking]);
+  }, [pledges]);
 
   const totalLoanPrincipal = loans.reduce((s, l) => s + l.principal, 0);
   const totalLoanMonthly = totalMonthlyLoanPayments(loans);
-  const totalBorrowValue = borrowStaking.reduce((s, i) => s + i.value, 0);
-  const totalBorrowInterest = borrowStaking.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
+  const totalBorrowValue = pledges.reduce((s, i) => s + i.value, 0);
+  const totalBorrowInterest = pledges.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0);
 
   const borrowByPlatform = useMemo(() => {
-    const map: Record<string, StakingItem[]> = {};
-    for (const item of borrowStaking) {
+    const map: Record<string, PledgeItem[]> = {};
+    for (const item of pledges) {
       const p = (item.protocol || '未分類').trim();
       if (!map[p]) map[p] = [];
       map[p].push(item);
     }
     return map;
-  }, [borrowStaking]);
+  }, [pledges]);
 
   const pledgePlatforms = useMemo(() => Object.keys(borrowByPlatform), [borrowByPlatform]);
 
@@ -102,8 +102,8 @@ export default function BorrowingPage() {
   );
 
   const pledgeRatios = useMemo(
-    () => computePledgeRatios(stakingItems, stockItems, stockQuotes, usdToTwd),
-    [stakingItems, stockItems, stockQuotes, usdToTwd]
+    () => computePledgeRatios(pledgeItems, stockItems, stockQuotes, usdToTwd),
+    [pledgeItems, stockItems, stockQuotes, usdToTwd]
   );
 
   const pledgeAlert = useMemo(() => getPledgeAlertLevel(pledgeRatios), [pledgeRatios]);
@@ -122,16 +122,16 @@ export default function BorrowingPage() {
   const handleAddLoan = (loan: Omit<LoanItem, 'id'>) =>
     setLoans(prev => [...prev, { ...loan, id: Date.now().toString() }]);
 
-  const handleDeleteStaking = (id: string, name: string) => {
-    const { removed, index } = removeById(allStakingItems, id);
+  const handleDeletePledge = (id: string, name: string) => {
+    const { removed, index } = removeById(allPledgeItems, id);
     if (!removed) return;
-    setStakingItems(prev => prev.filter(i => i.id !== id));
-    undoToast(`已刪除「${name}」。已還清請改用「還款 → 全部還清」，才會保留利息紀錄`, () => setStakingItems(prev => restoreInto(prev, removed, index)));
+    setPledgeItems(prev => prev.filter(i => i.id !== id));
+    undoToast(`已刪除「${name}」。已還清請改用「還款 → 全部還清」，才會保留利息紀錄`, () => setPledgeItems(prev => restoreInto(prev, removed, index)));
   };
-  const handleUpdateStaking = (id: string, data: Partial<StakingItem>) =>
-    setStakingItems(prev => prev.map(i => i.id === id ? { ...i, ...data } : i));
-  const handleAddStaking = (item: Omit<StakingItem, 'id'>) =>
-    setStakingItems(prev => [...prev, { ...item, id: Date.now().toString() }]);
+  const handleUpdatePledge = (id: string, data: Partial<PledgeItem>) =>
+    setPledgeItems(prev => prev.map(i => i.id === id ? { ...i, ...data } : i));
+  const handleAddPledge = (item: Omit<PledgeItem, 'id'>) =>
+    setPledgeItems(prev => [...prev, { ...item, id: Date.now().toString() }]);
 
   return (
     <>
@@ -224,9 +224,9 @@ export default function BorrowingPage() {
         collateralByPlatform={collateralByPlatform}
         borrowingLimits={borrowingLimits}
         setBorrowingLimits={setBorrowingLimits}
-        onAdd={handleAddStaking}
-        onUpdate={handleUpdateStaking}
-        onDelete={handleDeleteStaking}
+        onAdd={handleAddPledge}
+        onUpdate={handleUpdatePledge}
+        onDelete={handleDeletePledge}
       />
 
       <ClosedDebtsSection />

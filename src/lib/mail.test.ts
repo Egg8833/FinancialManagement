@@ -54,7 +54,7 @@ describe('HTML 跳脫(防止使用者輸入的文字注入信件 HTML)', () => {
     combinedAssets: [{ title: name, items: [{ name, amount: 1 }] }],
     combinedLiabilities: [{ name, description: name, amount: 1 }],
     loans: [{ name, bank: name, principal: 1, interestRate: 1, monthlyPayment: 1, remainingPeriods: 1 }],
-    stakingItems: [],
+    pledgeItems: [],
     stockItems: [{
       symbol: name, shortName: name, platform: name, shares: 1, avgCost: 1, currentPrice: 1, currency: 'TWD',
       changePercent: 0, marketValueTWD: 1, costBasis: 1, unrealizedPnL: 0, unrealizedPnLPct: 0,
@@ -103,7 +103,7 @@ describe('純文字版本與主旨(降低被判為垃圾郵件)', () => {
       totalAssets: 12_345_678, totalLiabilities: 0, netWorth: 12_345_678,
       totalMonthlyIncome: 0, totalMonthlyExpense: 0, monthlyNetCashFlow: 0, usdToTwd: 32,
       combinedAssets: [{ title: '流動資金', items: [{ name: '活存', amount: 100 }] }],
-      combinedLiabilities: [], loans: [], stakingItems: [], stockItems: [],
+      combinedLiabilities: [], loans: [], pledgeItems: [], stockItems: [],
       generatedAt: new Date().toISOString(),
     });
     const text = htmlToText(html);

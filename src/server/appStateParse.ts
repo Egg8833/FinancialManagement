@@ -1,6 +1,6 @@
 import { z, type ZodType } from 'zod';
 import type {
-  StockItem, StakingItem, LoanItem, CashFlowItem, CashflowTemplate, MonthRecord, DividendRecord, AnnualEntry,
+  StockItem, PledgeItem, LoanItem, CashFlowItem, CashflowTemplate, MonthRecord, DividendRecord, AnnualEntry,
   CreditCard, InsurancePolicy,
 } from '../types';
 import { mergeMonthlyRecords } from '../lib/monthlyRecordsStorage';
@@ -26,7 +26,7 @@ function lenientArray<T>(value: unknown, item: ZodType): T[] {
 }
 
 const stockItem = z.looseObject({ symbol: str.min(1), shares: num, avgCost: num });
-const stakingItem = z.looseObject({ name: str, protocol: str, value: num, apy: num });
+const pledgeItem = z.looseObject({ name: str, protocol: str, value: num, apy: num });
 const loanItem = z.looseObject({
   name: str, bank: str, principal: num, interestRate: num, monthlyPayment: num, remainingPeriods: num,
 });
@@ -93,7 +93,7 @@ const scalarsSchema = z.object({
 
 export interface FinancialState extends z.infer<typeof scalarsSchema> {
   stockItems: StockItem[];
-  stakingItems: StakingItem[];
+  pledgeItems: PledgeItem[];
   loans: LoanItem[];
   cashflowTemplate: CashflowTemplate;
   monthlyRecords: Record<string, MonthRecord>;
@@ -107,7 +107,7 @@ export interface FinancialState extends z.infer<typeof scalarsSchema> {
 export function parseFinancialState(state: Record<string, unknown>): FinancialState {
   return {
     stockItems: lenientArray<StockItem>(state.stockItems, stockItem),
-    stakingItems: dropLegacyEarn(lenientArray<StakingItem>(state.stakingItems, stakingItem)),
+    pledgeItems: dropLegacyEarn(lenientArray<PledgeItem>(state.stakingItems, pledgeItem)),
     loans: lenientArray<LoanItem>(state.loans, loanItem),
     cashflowTemplate: parseCashFlowLists(state.cashflowTemplate) ?? { income: [], expense: [] },
     // 依年份拆分的鍵(monthlyRecords:YYYY)合併

@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import type { CashFlowItem } from '../../types';
 import { CashFlowRow } from './CashFlowRow';
 import { AddFixedItemRow } from './AddFixedItemRow';
-import { AutoInterestIncomeRow, AutoStakingExpenseRow, AutoLoanExpenseRows, AutoPremiumExpenseRows } from './AutoItemRows';
+import { AutoInterestIncomeRow, AutoPledgeExpenseRow, AutoLoanExpenseRows, AutoPremiumExpenseRows } from './AutoItemRows';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
@@ -91,7 +91,7 @@ export function FixedItemsSection({
                     onDelete={() => onDelete('expense', item.id)}
                   />
                 ))}
-                <AutoStakingExpenseRow />
+                <AutoPledgeExpenseRow />
                 <AutoLoanExpenseRows />
                 <AutoPremiumExpenseRows monthKey={monthKey} />
                 {expenseItems.length === 0 && !isAddingExpense && (

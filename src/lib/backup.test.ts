@@ -24,7 +24,7 @@ function makeSetters(): ApplyBackupSetters {
     replaceAssets: vi.fn().mockResolvedValue(undefined),
     replaceLiabilities: vi.fn().mockResolvedValue(undefined),
     replaceSnapshots: vi.fn().mockResolvedValue(undefined),
-    setStakingItems: vi.fn(),
+    setPledgeItems: vi.fn(),
     setLoans: vi.fn(),
     setStockItems: vi.fn(),
     setSoldStocks: vi.fn(),

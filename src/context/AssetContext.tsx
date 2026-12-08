@@ -2,7 +2,7 @@
 
 import { createContext, useContext, ReactNode, useMemo, useCallback, useRef } from 'react';
 import { insertAt } from '../lib/undo';
-import type { AssetCategory, AssetItem, LiabilityItem, AssetSnapshot, StakingItem, LoanItem } from '../types';
+import type { AssetCategory, AssetItem, LiabilityItem, AssetSnapshot, PledgeItem, LoanItem } from '../types';
 import { useRepositories } from './RepositoryContext';
 import { useSyncedCollection } from '../hooks/useSyncedCollection';
 import { planSnapshotSave, persistSnapshotSave } from '../lib/snapshotMerge';
@@ -59,7 +59,7 @@ export function useAssetContext() {
 interface AssetProviderProps {
   children: ReactNode;
   totalStockValueTWD: number;
-  borrowItems: Pick<StakingItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>[];
+  borrowItems: Pick<PledgeItem, 'id' | 'name' | 'protocol' | 'value' | 'apy'>[];
   loans: Pick<LoanItem, 'id' | 'name' | 'bank' | 'principal' | 'interestRate' | 'remainingPeriods' | 'loanType'>[];
 }
 

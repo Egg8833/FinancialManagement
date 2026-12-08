@@ -140,10 +140,10 @@ function AppContextBridge({ children }: { children: ReactNode }) {
 
 function AppProviderInner({ children }: { children: ReactNode }) {
   const { usdToTwd } = useSettingsContext();
-  const { loans, stakingItems } = useLoanContext();
+  const { loans, pledgeItems } = useLoanContext();
   const { stockItems, stockQuotes } = useStockContext();
 
-  // 跨 domain 計算（需要 stockQuotes + usdToTwd + stakingItems）
+  // 跨 domain 計算（需要 stockQuotes + usdToTwd + pledgeItems）
   const totalStockValueTWD = useMemo(
     () => calcTotalStockValueTWD(stockItems, stockQuotes, usdToTwd),
     [stockItems, stockQuotes, usdToTwd],
@@ -152,7 +152,7 @@ function AppProviderInner({ children }: { children: ReactNode }) {
   return (
     <AssetProvider
       totalStockValueTWD={totalStockValueTWD}
-      borrowItems={stakingItems}
+      borrowItems={pledgeItems}
       loans={loans}
     >
       <AppContextBridge>{children}</AppContextBridge>

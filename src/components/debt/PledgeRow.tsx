@@ -2,22 +2,22 @@
 import { useState, memo } from 'react';
 import { Trash2, Check, X, Pencil, HandCoins } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
-import type { StakingItem } from '../../types';
+import type { PledgeItem } from '../../types';
 import { PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
-export const StakingRow = memo(function StakingRow({ item, onUpdate, onDelete }: {
-  item: StakingItem;
-  onUpdate: (d: Partial<StakingItem>) => void; onDelete: () => void;
+export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
+  item: PledgeItem;
+  onUpdate: (d: Partial<PledgeItem>) => void; onDelete: () => void;
 }) {
   const mf = useMoneyFormat();
   const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
   const [isRepaying, setIsRepaying] = useState(false);
-  const { repayStakingItem, closeStakingItem } = useLoanContext();
+  const { repayPledgeItem, closePledgeItem } = useLoanContext();
   const { toast } = useToast();
   const repaidTotal = (item.repayments ?? []).reduce((s, r) => s + r.amount, 0);
   const [eName, setEName] = useState(item.name);
@@ -116,12 +116,12 @@ export const StakingRow = memo(function StakingRow({ item, onUpdate, onDelete }:
       <RepayPanel
         maxAmount={item.value}
         onPartial={(date, amount) => {
-          repayStakingItem(item.id, date, amount);
+          repayPledgeItem(item.id, date, amount);
           setIsRepaying(false);
           toast(showValues ? `已記錄還款 ${amount.toLocaleString('en-US')}` : '已記錄還款');
         }}
         onClose={date => {
-          closeStakingItem(item.id, date);
+          closePledgeItem(item.id, date);
           setIsRepaying(false);
           toast(`「${item.name}」已還清，移到已還清清單`);
         }}

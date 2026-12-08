@@ -1,4 +1,4 @@
-import type { StakingItem, StockItem, StockQuote } from '../types';
+import type { PledgeItem, StockItem, StockQuote } from '../types';
 import { getMarket, normalizeCollateralShares } from './stockUtils';
 
 /**
@@ -48,14 +48,14 @@ export function computeCollateralByPlatform(
 }
 
 export function computePledgeRatios(
-  stakingItems: StakingItem[],
+  pledgeItems: PledgeItem[],
   stockItems: StockItem[],
   stockQuotes: Record<string, StockQuote>,
   usdToTwd: number,
 ): PledgeRatio[] {
-  const borrowStaking = stakingItems;
-  const borrowByPlatform: Record<string, StakingItem[]> = {};
-  for (const item of borrowStaking) {
+  const pledges = pledgeItems;
+  const borrowByPlatform: Record<string, PledgeItem[]> = {};
+  for (const item of pledges) {
     const p = (item.protocol || '未分類').trim();
     if (!borrowByPlatform[p]) borrowByPlatform[p] = [];
     borrowByPlatform[p].push(item);

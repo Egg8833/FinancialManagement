@@ -1,5 +1,5 @@
 import type {
-  AssetCategory, LiabilityItem, AssetSnapshot, StakingItem, LoanItem,
+  AssetCategory, LiabilityItem, AssetSnapshot, PledgeItem, LoanItem,
   StockItem, SoldStockItem, MonthRecord, CashflowTemplate, AnnualEntry,
   FinancialGoal, DividendRecord, FireSettings, LifeEvent, CreditCard, InsurancePolicy,
 } from '../types';
@@ -19,7 +19,7 @@ export interface BackupData {
   assets: AssetCategory[];
   liabilities: LiabilityItem[];
   snapshots: AssetSnapshot[];
-  stakingItems: StakingItem[];
+  stakingItems: PledgeItem[];
   loans: LoanItem[];
   stockItems: StockItem[];
   soldStocks: SoldStockItem[];
@@ -67,7 +67,7 @@ export interface ApplyBackupSetters {
   replaceAssets: (v: AssetCategory[]) => Promise<void>;
   replaceLiabilities: (v: LiabilityItem[]) => Promise<void>;
   replaceSnapshots: (v: AssetSnapshot[]) => Promise<void>;
-  setStakingItems: (v: StakingItem[]) => void;
+  setPledgeItems: (v: PledgeItem[]) => void;
   setLoans: (v: LoanItem[]) => void;
   setStockItems: (v: StockItem[]) => void;
   setSoldStocks: (v: SoldStockItem[]) => void;
@@ -123,7 +123,7 @@ export async function applyBackup(
   if (isArray(data.liabilities)) cloudWrites.push(setters.replaceLiabilities(data.liabilities as LiabilityItem[]));
   if (isArray(data.snapshots))   cloudWrites.push(setters.replaceSnapshots(data.snapshots as AssetSnapshot[]));
 
-  if (isArray(data.stakingItems)) setters.setStakingItems(data.stakingItems as StakingItem[]);
+  if (isArray(data.stakingItems)) setters.setPledgeItems(data.stakingItems as PledgeItem[]);
   if (isArray(data.loans))        setters.setLoans(data.loans as LoanItem[]);
   if (isArray(data.stockItems))   setters.setStockItems(data.stockItems as StockItem[]);
   if (isArray(data.soldStocks))   setters.setSoldStocks(data.soldStocks as SoldStockItem[]);

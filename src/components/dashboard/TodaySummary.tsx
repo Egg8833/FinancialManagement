@@ -78,15 +78,15 @@ export function TodaySummary() {
   const { snapshots } = useAssetContext();
   const { netWorth, assetsLoading } = usePortfolioSummary();
   const { stockItems, stockQuotes, dividendRecords } = useStockContext();
-  const { loans, stakingItems } = useLoanContext();
+  const { loans, pledgeItems } = useLoanContext();
   const { creditCards, insurancePolicies } = useBillsContext();
   const today = localDateStr();
 
   const nw = useMemo(() => netWorthChange(snapshots, netWorth, today), [snapshots, netWorth, today]);
   const day = useMemo(() => stockDayChange(stockItems, stockQuotes, usdToTwd), [stockItems, stockQuotes, usdToTwd]);
   const pay = useMemo(
-    () => nextPayment(loans, stakingItems, today, { cards: creditCards, policies: insurancePolicies }),
-    [loans, stakingItems, today, creditCards, insurancePolicies],
+    () => nextPayment(loans, pledgeItems, today, { cards: creditCards, policies: insurancePolicies }),
+    [loans, pledgeItems, today, creditCards, insurancePolicies],
   );
   // 與績效分頁、股利日曆同一套推估(已公告 + 市場除息資料),只列 45 天內
   const upcoming = useUpcomingDividends(stockItems.map(s => s.symbol));

@@ -56,7 +56,7 @@ export function useAnnualReview(year: number, today: string) {
   const { netWorth } = usePortfolioSummary();
   const { goals } = useGoals();
   const { stockItems, stockQuotes, dividendRecords, soldStocks } = useStockContext();
-  const { allStakingItems, allLoans } = useLoanContext();
+  const { allPledgeItems, allLoans } = useLoanContext();
   const { annualEntries } = useCashFlowContext();
   const cashflowSources = useCashflowSources();
   const thisYear = Number(today.slice(0, 4));
@@ -77,12 +77,12 @@ export function useAnnualReview(year: number, today: string) {
 
   // 借款利息:今年用「截至今天」,與已除息的股利同一基準;往年用全年
   const interest = useMemo(() => {
-    const c = annualDebtCost(allStakingItems, allLoans, year, today);
+    const c = annualDebtCost(allPledgeItems, allLoans, year, today);
     const isNow = year === thisYear;
     const pledge = isNow ? c.pledgeInterestToDate : c.pledgeInterest;
     const loan = isNow ? c.loanInterestToDate : c.loanInterest;
     return { pledge, loan, total: pledge + loan, any: c.pledge.length + c.loans.length > 0 };
-  }, [allStakingItems, allLoans, year, today, thisYear]);
+  }, [allPledgeItems, allLoans, year, today, thisYear]);
 
   const prices = useYearPrices(stockItems.map(s => s.symbol), year, thisYear);
   const holdings = useMemo(() => (prices

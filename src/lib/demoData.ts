@@ -1,5 +1,5 @@
 import type {
-  AssetCategory, AssetSnapshot, FinancialGoal, LiabilityItem, LoanItem, StakingItem, StockItem, CashFlowItem,
+  AssetCategory, AssetSnapshot, FinancialGoal, LiabilityItem, LoanItem, PledgeItem, StockItem, CashFlowItem,
 } from '../types';
 
 /**
@@ -136,7 +136,7 @@ export interface DemoDataset {
   liabilities: LiabilityItem[];
   stocks: StockItem[];
   loans: LoanItem[];
-  staking: StakingItem[];
+  pledges: PledgeItem[];
   cashflow: { income: CashFlowItem[]; expense: CashFlowItem[] };
   goals: FinancialGoal[];
 }
@@ -203,7 +203,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       loans: [
         installment(today, { id: 'demo-loan-student', name: '就學貸款', bank: '台灣銀行', principal: 220000, rate: 1.775, originalPeriods: 96, remainingPeriods: 80, paymentDay: 5 }),
       ],
-      staking: [],
+      pledges: [],
       cashflow: {
         income: [inc('salary', '薪資收入', 42000)],
         expense: [
@@ -237,7 +237,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         installment(today, { id: 'demo-loan-house', name: '房屋貸款', bank: '土地銀行', principal: 6800000, rate: 2.185, originalPeriods: 360, remainingPeriods: 300, paymentDay: 10 }),
         installment(today, { id: 'demo-loan-car', name: '汽車貸款', bank: '中國信託', principal: 180000, rate: 3.5, originalPeriods: 60, remainingPeriods: 24, paymentDay: 20 }),
       ],
-      staking: [],
+      pledges: [],
       cashflow: {
         income: [inc('salary', '薪資（本人）', 58000), inc('salary2', '薪資（配偶）', 46000)],
         expense: [
@@ -283,7 +283,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         { id: 'demo-st-nvda', symbol: 'NVDA', shares: 40, avgCost: 4800, platform: '複委託', sector: '科技', purchaseDate: monthsAgo(today, 12) },
       ],
       loans: [],
-      staking: [
+      pledges: [
         { id: 'demo-stk-pledge', name: '股票質押借款', protocol: '元大', amount: 200000, value: 200000, apy: 2.6, borrowDate: monthsAgo(today, 4), repayDate: monthsAgo(today, -8) },
       ],
       cashflow: {

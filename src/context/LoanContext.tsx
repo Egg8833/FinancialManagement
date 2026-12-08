@@ -2,10 +2,10 @@
 
 import { createContext, useContext, ReactNode, useMemo, useCallback } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
-import type { LoanItem, StakingItem } from '../types';
+import type { LoanItem, PledgeItem } from '../types';
 import { addMonthsToDateStr } from '../lib/dateUtils';
 import { buildDemoDataset } from '../lib/demoData';
-import { closeLoan, closeStaking, isActive, reopenLoan, reopenStaking, repayStaking } from '../lib/debtRepayment';
+import { closeLoan, closePledge, isActive, reopenLoan, reopenPledge, repayPledge } from '../lib/debtRepayment';
 import { dropLegacyEarn } from '../lib/pledge';
 import { totalMonthlyLoanPayments } from '../lib/loanUtils';
 
@@ -15,14 +15,14 @@ interface LoanContextType {
   /** 寫入作用於完整清單(含已還清) */
   setLoans: (v: LoanItem[] | ((p: LoanItem[]) => LoanItem[])) => void;
   /** 進行中的質押借款(不含已還清) */
-  stakingItems: StakingItem[];
-  setStakingItems: (v: StakingItem[] | ((p: StakingItem[]) => StakingItem[])) => void;
+  pledgeItems: PledgeItem[];
+  setPledgeItems: (v: PledgeItem[] | ((p: PledgeItem[]) => PledgeItem[])) => void;
   /** 含已還清:備份匯出、已還清清單、年度借款成本用 */
   allLoans: LoanItem[];
-  allStakingItems: StakingItem[];
-  repayStakingItem: (id: string, date: string, amount: number) => void;
-  closeStakingItem: (id: string, date: string) => void;
-  reopenStakingItem: (id: string) => void;
+  allPledgeItems: PledgeItem[];
+  repayPledgeItem: (id: string, date: string, amount: number) => void;
+  closePledgeItem: (id: string, date: string) => void;
+  reopenPledgeItem: (id: string) => void;
   closeLoanItem: (id: string, date: string) => void;
   reopenLoanItem: (id: string) => void;
   borrowingLimits: Record<string, number>;
@@ -30,7 +30,7 @@ interface LoanContextType {
   recordLoanPayment: (id: string) => void;
   undoLoanPayment: (id: string) => void;
   totalLoanMonthlyPayments: number;
-  stakingBorrowInterest: number;
+  pledgeMonthlyInterest: number;
   clearLoanData: () => void;
 }
 
@@ -45,33 +45,34 @@ export function useLoanContext() {
 // 訪客首次進站的範例（依今天動態產生日期，避免一進站就出現逾期提醒）；登入帳號預設為空
 const DEMO = buildDemoDataset();
 const DEFAULT_LOANS: LoanItem[] = DEMO.loans;
-const DEFAULT_STAKING: StakingItem[] = DEMO.staking;
+const DEFAULT_PLEDGES: PledgeItem[] = DEMO.pledges;
 const EMPTY_LOANS: LoanItem[] = [];
-const EMPTY_STAKING: StakingItem[] = [];
+const EMPTY_PLEDGES: PledgeItem[] = [];
 
 export function LoanProvider({ children }: { children: ReactNode }) {
   const [allLoans, setLoans] = useSyncedState<LoanItem[]>('loans', DEFAULT_LOANS, 'app-loans-v5', EMPTY_LOANS);
-  const [rawStakingItems, setStakingItems] = useSyncedState<StakingItem[]>('stakingItems', DEFAULT_STAKING, 'app-staking-v5', EMPTY_STAKING);
-  const allStakingItems = useMemo(() => dropLegacyEarn(rawStakingItems), [rawStakingItems]);
+  // 儲存鍵名沿用舊名 stakingItems / app-staking-v5(改名會讓既有資料讀不到)
+  const [rawPledgeItems, setPledgeItems] = useSyncedState<PledgeItem[]>('stakingItems', DEFAULT_PLEDGES, 'app-staking-v5', EMPTY_PLEDGES);
+  const allPledgeItems = useMemo(() => dropLegacyEarn(rawPledgeItems), [rawPledgeItems]);
   // 已還清的保留在完整清單中(年度利息計算用),其餘計算只看進行中的
   const loans = useMemo(() => allLoans.filter(isActive), [allLoans]);
-  const stakingItems = useMemo(() => allStakingItems.filter(isActive), [allStakingItems]);
+  const pledgeItems = useMemo(() => allPledgeItems.filter(isActive), [allPledgeItems]);
 
-  const updateStaking = useCallback((id: string, f: (s: StakingItem) => StakingItem) =>
-    setStakingItems(prev => prev.map(s => (s.id === id ? f(s) : s))), [setStakingItems]);
+  const updatePledge = useCallback((id: string, f: (s: PledgeItem) => PledgeItem) =>
+    setPledgeItems(prev => prev.map(s => (s.id === id ? f(s) : s))), [setPledgeItems]);
   const updateLoan = useCallback((id: string, f: (l: LoanItem) => LoanItem) =>
     setLoans(prev => prev.map(l => (l.id === id ? f(l) : l))), [setLoans]);
-  const repayStakingItem = useCallback((id: string, date: string, amount: number) =>
-    updateStaking(id, s => repayStaking(s, date, amount)), [updateStaking]);
-  const closeStakingItem = useCallback((id: string, date: string) =>
-    updateStaking(id, s => closeStaking(s, date)), [updateStaking]);
-  const reopenStakingItem = useCallback((id: string) => updateStaking(id, reopenStaking), [updateStaking]);
+  const repayPledgeItem = useCallback((id: string, date: string, amount: number) =>
+    updatePledge(id, s => repayPledge(s, date, amount)), [updatePledge]);
+  const closePledgeItem = useCallback((id: string, date: string) =>
+    updatePledge(id, s => closePledge(s, date)), [updatePledge]);
+  const reopenPledgeItem = useCallback((id: string) => updatePledge(id, reopenPledge), [updatePledge]);
   const closeLoanItem = useCallback((id: string, date: string) =>
     updateLoan(id, l => closeLoan(l, date)), [updateLoan]);
   const reopenLoanItem = useCallback((id: string) => updateLoan(id, reopenLoan), [updateLoan]);
   const [borrowingLimits, setBorrowingLimits] = useSyncedState<Record<string, number>>('borrowingLimits', {}, 'app-borrowing-limits-v1');
 
-  const stakingBorrowInterest    = useMemo(() => stakingItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [stakingItems]);
+  const pledgeMonthlyInterest    = useMemo(() => pledgeItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [pledgeItems]);
   const totalLoanMonthlyPayments = useMemo(() => totalMonthlyLoanPayments(loans), [loans]);
 
   const recordLoanPayment = useCallback((id: string) => {
@@ -112,25 +113,25 @@ export function LoanProvider({ children }: { children: ReactNode }) {
 
   const clearLoanData = useCallback(() => {
     setLoans([]);
-    setStakingItems([]);
+    setPledgeItems([]);
     setBorrowingLimits({});
-  }, [setLoans, setStakingItems, setBorrowingLimits]);
+  }, [setLoans, setPledgeItems, setBorrowingLimits]);
 
   const value = useMemo(() => ({
     loans, setLoans,
-    stakingItems, setStakingItems,
-    allLoans, allStakingItems,
-    repayStakingItem, closeStakingItem, reopenStakingItem, closeLoanItem, reopenLoanItem,
+    pledgeItems, setPledgeItems,
+    allLoans, allPledgeItems,
+    repayPledgeItem, closePledgeItem, reopenPledgeItem, closeLoanItem, reopenLoanItem,
     borrowingLimits, setBorrowingLimits,
     recordLoanPayment, undoLoanPayment,
     totalLoanMonthlyPayments,
-    stakingBorrowInterest,
+    pledgeMonthlyInterest,
     clearLoanData,
-  }), [loans, setLoans, stakingItems, setStakingItems, allLoans, allStakingItems,
-      repayStakingItem, closeStakingItem, reopenStakingItem, closeLoanItem, reopenLoanItem,
+  }), [loans, setLoans, pledgeItems, setPledgeItems, allLoans, allPledgeItems,
+      repayPledgeItem, closePledgeItem, reopenPledgeItem, closeLoanItem, reopenLoanItem,
       borrowingLimits, setBorrowingLimits,
       recordLoanPayment, undoLoanPayment, totalLoanMonthlyPayments,
-      stakingBorrowInterest, clearLoanData]);
+      pledgeMonthlyInterest, clearLoanData]);
 
   return (
     <LoanContext.Provider value={value}>

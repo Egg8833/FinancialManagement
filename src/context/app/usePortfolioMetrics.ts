@@ -19,7 +19,7 @@ import { toMarketSnapshot } from '../../lib/marketIndex';
 /** 跨網域的衍生數值:淨值、本月收支、擔保品市值、與上月差額,以及「記錄今天快照」 */
 export function usePortfolioMetrics() {
   const { usdToTwd } = useSettingsContext();
-  const { loans, stakingBorrowInterest, totalLoanMonthlyPayments } = useLoanContext();
+  const { loans, pledgeMonthlyInterest, totalLoanMonthlyPayments } = useLoanContext();
   const { currentMonthKey } = useCashFlowContext();
   const { stockItems, stockQuotes, marketQuotes } = useStockContext();
   const cashflowSources = useCashflowSources();
@@ -54,7 +54,7 @@ export function usePortfolioMetrics() {
   const monthlyNetCashFlow = totalMonthlyIncome - totalMonthlyExpense;
   // 健康分數用:還本金算回儲蓄、每月債務支出算還款負擔
   const monthlyPrincipalRepaid = useMemo(() => monthlyPrincipalRepayment(loans), [loans]);
-  const monthlyDebtPayment = totalLoanMonthlyPayments + stakingBorrowInterest;
+  const monthlyDebtPayment = totalLoanMonthlyPayments + pledgeMonthlyInterest;
 
   const momDelta = useMemo(() => {
     if (snapshots.length < 2) return null;

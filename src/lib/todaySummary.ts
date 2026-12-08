@@ -1,4 +1,4 @@
-import type { AssetSnapshot, LoanItem, StakingItem, StockItem, StockQuote, CreditCard, InsurancePolicy } from '../types';
+import type { AssetSnapshot, LoanItem, PledgeItem, StockItem, StockQuote, CreditCard, InsurancePolicy } from '../types';
 import { cardDueStatus } from './creditCard';
 import { nextPremiumDate } from './insurance';
 import { toTWDRate } from './stockCalc';
@@ -60,7 +60,7 @@ export type UpcomingPayment = { name: string; date: string; amount: number; kind
 
 /** 最近一筆應繳款項:分期/循環貸款月繳、質押借款到期日、信用卡帳單(未繳且有金額)、保費 */
 export function nextPayment(
-  loans: LoanItem[], staking: StakingItem[], today: string = localDateStr(),
+  loans: LoanItem[], pledges: PledgeItem[], today: string = localDateStr(),
   bills: { cards?: CreditCard[]; policies?: InsurancePolicy[] } = {},
 ): UpcomingPayment | null {
   const list: UpcomingPayment[] = [];
@@ -73,7 +73,7 @@ export function nextPayment(
         : l.paymentDay ? nextDateForDay(l.paymentDay, today) : null;
     if (date) list.push({ name: l.name, date, amount: l.monthlyPayment, kind: 'loan' });
   }
-  for (const s of staking) {
+  for (const s of pledges) {
     if (!s.repayDate) continue;
     if (s.repayDate >= today) list.push({ name: s.name, date: s.repayDate, amount: s.value, kind: 'pledge' });
   }

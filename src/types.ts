@@ -54,7 +54,7 @@ export type FireSettings = {
 
 // ─── 以下從 AppContext.tsx 移入 ────────────────────────────────────────────────
 
-export type StakingItem = {
+export type PledgeItem = {
   id: string;
   name: string;
   protocol: string;

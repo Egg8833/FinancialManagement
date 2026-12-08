@@ -25,11 +25,11 @@ export function AutoInterestIncomeRow() {
   );
 }
 
-export function AutoStakingExpenseRow() {
+export function AutoPledgeExpenseRow() {
   const mf = useMoneyFormat();
-  const { stakingItems } = useLoanContext();
-  const total = useMemo(() => stakingItems
-    .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [stakingItems]);
+  const { pledgeItems } = useLoanContext();
+  const total = useMemo(() => pledgeItems
+    .reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [pledgeItems]);
   if (total === 0) return null;
   return (
     <div className="px-4 py-3 flex items-center justify-between bg-emerald-50/50">

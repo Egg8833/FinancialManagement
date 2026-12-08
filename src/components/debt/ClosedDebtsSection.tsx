@@ -19,14 +19,14 @@ type Row = {
 
 /** 負債頁:已還清的質押與信貸(不計入目前負債,保留供年度借款成本計算) */
 export function ClosedDebtsSection() {
-  const { allLoans, allStakingItems, reopenLoanItem, reopenStakingItem, setLoans, setStakingItems } = useLoanContext();
+  const { allLoans, allPledgeItems, reopenLoanItem, reopenPledgeItem, setLoans, setPledgeItems } = useLoanContext();
   const { toast } = useToast();
   const f = useMoneyFormat();
   const [open, setOpen] = useState(false);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
 
   const rows = useMemo<Row[]>(() => [
-    ...allStakingItems
+    ...allPledgeItems
       .filter(s => !!s.closedDate)
       .map(s => ({
         key: `p-${s.id}`, kind: 'pledge' as const, id: s.id, name: s.name, sub: `質押・${s.protocol}`,
@@ -38,16 +38,16 @@ export function ClosedDebtsSection() {
         key: `l-${l.id}`, kind: 'loan' as const, id: l.id, name: l.name, sub: `信貸・${l.bank}`,
         closedDate: l.closedDate!, principal: l.initialPrincipal ?? l.principal,
       })),
-  ].sort((a, b) => b.closedDate.localeCompare(a.closedDate)), [allLoans, allStakingItems]);
+  ].sort((a, b) => b.closedDate.localeCompare(a.closedDate)), [allLoans, allPledgeItems]);
 
   if (rows.length === 0) return null;
 
   const reopen = (r: Row) => {
-    if (r.kind === 'pledge') reopenStakingItem(r.id); else reopenLoanItem(r.id);
+    if (r.kind === 'pledge') reopenPledgeItem(r.id); else reopenLoanItem(r.id);
     toast(`已將「${r.name}」恢復為進行中`, 'info');
   };
   const remove = (r: Row) => {
-    if (r.kind === 'pledge') setStakingItems(prev => prev.filter(s => s.id !== r.id));
+    if (r.kind === 'pledge') setPledgeItems(prev => prev.filter(s => s.id !== r.id));
     else setLoans(prev => prev.filter(l => l.id !== r.id));
     setConfirmKey(null);
     toast(`已永久刪除「${r.name}」`, 'info');

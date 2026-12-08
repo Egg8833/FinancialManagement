@@ -35,7 +35,7 @@ export type ReportLoan = {
   remainingPeriods: number;
 };
 
-export type ReportStakingItem = {
+export type ReportPledgeItem = {
   name: string;
   protocol: string;
   value: number;
@@ -83,7 +83,7 @@ export type ReportPayload = {
   combinedAssets: ReportAssetCategory[];
   combinedLiabilities: ReportLiability[];
   loans: ReportLoan[];
-  stakingItems: ReportStakingItem[];
+  pledgeItems: ReportPledgeItem[];
   stockItems: ReportStockItem[];
   pledgeRatioData?: ReportPledgeRatio[];
   /** 股利概況(排程有查到除息資料時才有) */
