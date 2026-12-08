@@ -99,7 +99,7 @@ export function AccountTable({ data }: { data: BrokerageSummaryData }) {
                   <td className="px-3 py-4 text-right tabular-nums text-gray-700">{fmt(r.costTWD)}</td>
                   <td className="px-3 py-4 text-right tabular-nums font-semibold text-gray-900">{fmt(r.valueTWD)}</td>
                   <td className={`px-3 py-4 text-right tabular-nums font-semibold ${tone(profit)}`}>{signed(profit)}</td>
-                  <td className="px-3 py-4 text-right tabular-nums text-emerald-600">{r.dividendTWD > 0 ? fmt(r.dividendTWD) : '—'}</td>
+                  <td className="px-3 py-4 text-right tabular-nums text-rose-600">{r.dividendTWD > 0 ? fmt(r.dividendTWD) : '—'}</td>
                   <td className="px-6 py-4 text-right tabular-nums">
                     <p className={`font-medium ${tone(profit)}`}>{signedPct(pct(profit, r.costTWD))}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{weightOf(r.valueTWD).toFixed(1)}%</p>
@@ -117,7 +117,7 @@ export function AccountTable({ data }: { data: BrokerageSummaryData }) {
               <td className="px-3 py-4 text-right tabular-nums text-gray-800">{fmt(totalCost)}</td>
               <td className="px-3 py-4 text-right tabular-nums text-gray-900">{fmt(totalValue)}</td>
               <td className={`px-3 py-4 text-right tabular-nums ${tone(totalProfit)}`}>{signed(totalProfit)}</td>
-              <td className="px-3 py-4 text-right tabular-nums text-emerald-600">{totalDividend > 0 ? fmt(totalDividend) : '—'}</td>
+              <td className="px-3 py-4 text-right tabular-nums text-rose-600">{totalDividend > 0 ? fmt(totalDividend) : '—'}</td>
               <td className={`px-6 py-4 text-right tabular-nums ${tone(totalProfit)}`}>{signedPct(pct(totalProfit, totalCost))}</td>
             </tr>
           </tfoot>
