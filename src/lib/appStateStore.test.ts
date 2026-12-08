@@ -111,6 +111,46 @@ describe('createAppStateStore', () => {
     expect(repo.update).toHaveBeenLastCalledWith({ id: 'list', value: ['a', 'b', 'c'] });
   });
 
+  it('兩個鍵同時衝突(兩次重新載入重疊):重算時仍以最新雲端值為基礎', async () => {
+    const { repo, rows } = fakeRepo([{ id: 'a', value: ['x'] }, { id: 'b', value: ['x'] }]);
+    const store = createAppStateStore(repo, { onConflict: vi.fn() });
+    await store.load();
+    rows.set('a', { id: 'a', value: ['x', 'remote'] });
+    rows.set('b', { id: 'b', value: ['x', 'remote'] });
+    repo.update.mockRejectedValueOnce(new ConflictError()).mockRejectedValueOnce(new ConflictError());
+    // 第二次重新載入延後完成:第一次載入的結果會因世代較舊而被丟棄
+    let releaseSecond!: () => void;
+    const realGetAll = repo.getAll.getMockImplementation()!;
+    repo.getAll
+      .mockImplementationOnce(realGetAll)
+      .mockImplementationOnce(async () => { await new Promise<void>(r => { releaseSecond = r; }); return realGetAll(); });
+    const add = (v: string) => (prev: unknown) => [...(prev as string[]), v];
+    const done = Promise.all([store.updateValue('a', add('mine'), []), store.updateValue('b', add('mine'), [])]);
+    await new Promise(r => setTimeout(r, 0));
+    releaseSecond();
+    await done;
+    expect(rows.get('a')!.value).toEqual(['x', 'remote', 'mine']);
+    expect(rows.get('b')!.value).toEqual(['x', 'remote', 'mine']);
+  });
+
+  it('重新載入時,其他鍵進行中的寫入不會被雲端舊值蓋掉', async () => {
+    const { repo, rows } = fakeRepo([{ id: 'a', value: 1 }, { id: 'b', value: 1 }]);
+    const store = createAppStateStore(repo, { onConflict: vi.fn() });
+    await store.load();
+    let releaseB!: () => void;
+    repo.update.mockImplementation(async (e: StateEntry) => {
+      if (e.id === 'a' && e.value === 2) throw new ConflictError();
+      if (e.id === 'b') await new Promise<void>(r => { releaseB = r; });
+      rows.set(e.id, e);
+    });
+    const pb = store.setValue('b', 5);              // 送出中
+    await store.updateValue('a', () => 2, 0);       // 衝突 → 重新載入(雲端的 b 仍是 1)
+    expect(store.getSnapshot().map.b).toBe(5);
+    releaseB();
+    await pb;
+    expect(store.getSnapshot().map.b).toBe(5);
+  });
+
   it('updateValue 重送後仍衝突:放棄並呼叫 onConflict', async () => {
     const { repo } = fakeRepo([{ id: 'n', value: 0 }]);
     repo.update.mockRejectedValue(new ConflictError());

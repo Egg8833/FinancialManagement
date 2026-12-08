@@ -35,6 +35,8 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
   let confirmed: Record<string, unknown> = {};
   let existingKeys = new Set<string>();
   const latestSeq = new Map<string, number>();
+  /** 各鍵送出中的寫入數;重新載入時保留這些鍵的樂觀值,避免被雲端舊值蓋回 */
+  const inflight = new Map<string, number>();
   let seq = 0;
   let loadGen = 0;
   const listeners = new Set<() => void>();
@@ -44,21 +46,34 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
     listeners.forEach(l => l());
   };
 
-  async function load(): Promise<void> {
+  let latestLoad: Promise<void> = Promise.resolve();
+
+  /**
+   * 載入雲端資料。重疊呼叫時只套用最後一次的結果;較舊的呼叫會等最新一次完成才 resolve,
+   * 呼叫端 await 之後看到的一定是最新狀態(衝突重算依賴這點)。
+   */
+  function load(): Promise<void> {
     const gen = ++loadGen;
-    try {
-      const entries = await repo.getAll();
-      if (gen !== loadGen) return;
-      const map: Record<string, unknown> = {};
-      for (const e of entries) map[e.id] = e.value;
-      confirmed = { ...map };
-      existingKeys = new Set(Object.keys(map));
-      set({ status: 'ready', map });
-    } catch {
-      if (gen !== loadGen) return;
-      // 已載入過(重新載入失敗)就保留現有資料;首次載入失敗則標記 error 並禁止寫入
-      if (snapshot.status !== 'ready') set({ status: 'error', map: {} });
-    }
+    const run = (async () => {
+      try {
+        const entries = await repo.getAll();
+        if (gen !== loadGen) return latestLoad;
+        const map: Record<string, unknown> = {};
+        for (const e of entries) map[e.id] = e.value;
+        confirmed = { ...map };
+        existingKeys = new Set(Object.keys(map));
+        for (const [k, n] of inflight) {
+          if (n > 0 && k in snapshot.map) { map[k] = snapshot.map[k]; existingKeys.add(k); }
+        }
+        set({ status: 'ready', map });
+      } catch {
+        if (gen !== loadGen) return latestLoad;
+        // 已載入過(重新載入失敗)就保留現有資料;首次載入失敗則標記 error 並禁止寫入
+        if (snapshot.status !== 'ready') set({ status: 'error', map: {} });
+      }
+    })();
+    latestLoad = run;
+    return run;
   }
 
   /**
@@ -76,11 +91,18 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
     const isNew = !existingKeys.has(key);
     existingKeys.add(key); // 之後的寫入改走 update(repo 會依序執行同一 id 的請求)
 
+    inflight.set(key, (inflight.get(key) ?? 0) + 1);
+    const settle = () => {
+      const n = (inflight.get(key) ?? 1) - 1;
+      if (n > 0) inflight.set(key, n); else inflight.delete(key);
+    };
     try {
       await (isNew ? repo.create(entry) : repo.update(entry));
+      settle();
       confirmed[key] = value;
       return true;
     } catch (e) {
+      settle();
       if (isNew && !(key in confirmed)) existingKeys.delete(key);
       if (e instanceof ConflictError) {
         await load();
