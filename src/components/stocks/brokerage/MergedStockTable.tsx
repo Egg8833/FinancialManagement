@@ -90,7 +90,7 @@ export function MergedStockTable({ data }: { data: BrokerageSummaryData }) {
                   <td className="px-3 py-4 text-right tabular-nums font-semibold text-gray-900">{fmt(s.valueTWD)}</td>
                   <td className={`px-3 py-4 text-right tabular-nums font-semibold ${tone(profit)}`}>{signed(profit)}</td>
                   <td className="px-3 py-4 text-right tabular-nums">
-                    <p className="text-emerald-600">{s.dividendTWD > 0 ? fmt(s.dividendTWD) : '—'}</p>
+                    <p className="text-rose-600">{s.dividendTWD > 0 ? fmt(s.dividendTWD) : '—'}</p>
                     {s.dividendTWD > 0 && (
                       <p className={`text-xs mt-0.5 ${tone(profit + s.dividendTWD)}`}>{signedPct(pct(profit + s.dividendTWD, s.costTWD))}</p>
                     )}
@@ -118,7 +118,7 @@ export function MergedStockTable({ data }: { data: BrokerageSummaryData }) {
               <td className="px-3 py-4 text-right tabular-nums text-gray-900">{fmt(totalValue)}</td>
               <td className={`px-3 py-4 text-right tabular-nums ${tone(totalProfit)}`}>{signed(totalProfit)}</td>
               <td className="px-3 py-4 text-right tabular-nums">
-                <p className="text-emerald-600">{totalDividend > 0 ? fmt(totalDividend) : '—'}</p>
+                <p className="text-rose-600">{totalDividend > 0 ? fmt(totalDividend) : '—'}</p>
                 {totalDividend > 0 && (
                   <p className={`text-xs mt-0.5 ${tone(totalProfit + totalDividend)}`}>{signedPct(pct(totalProfit + totalDividend, totalCost))}</p>
                 )}
