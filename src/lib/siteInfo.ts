@@ -10,7 +10,7 @@ export const SITE_INFO = {
   /** 個資與客服聯絡信箱 */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'egg8833dev@gmail.com',
   /** 隱私權政策/服務條款生效日 */
-  effectiveDate: '2026 年 12 月 1 日',
+  effectiveDate: '2026 年 12 月 8 日',
   /** 雲端資料存放地區(Neon 資料庫 + Vercel 伺服器) */
   dataRegion: '美國東部（Neon 資料庫 us-east-1、Vercel 伺服器）',
   /** 合意管轄法院 */

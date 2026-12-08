@@ -2,11 +2,13 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { reportError } from '../lib/errorReporting';
 
 /** 頁面發生未預期錯誤時的畫面:提供重試,避免整頁白屏。 */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error('[page error]', error);
+    reportError(error, { area: 'page' });
   }, [error]);
 
   return (
