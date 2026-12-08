@@ -8,7 +8,7 @@ vi.mock('../auth', () => ({
 import { createTestDb, createTestUser } from '../db/testDb';
 import type { Db } from '../db/client';
 import { assets } from '../db/schema';
-import { createEntityStore, MAX_ROWS_PER_USER } from './entityStore';
+import { createEntityStore, MAX_ROWS_PER_USER, MAX_BYTES_PER_USER } from './entityStore';
 
 const store = createEntityStore(assets);
 let db: Db;
@@ -101,5 +101,19 @@ describe('entityStore', () => {
     await expect(store.replaceAll(db, 'userA', rows)).rejects.toMatchObject({ status: 422, code: 'too_many_rows' });
     await store.replaceAll(db, 'userA', rows.slice(0, max));
     await expect(store.create(db, 'userA', 'extra', {})).rejects.toMatchObject({ status: 422, code: 'too_many_rows' });
+  });
+
+  it('超過每人資料總量上限 → 422 quota_exceeded;只計自己、更新同一筆不重複計算', async () => {
+    const max = MAX_BYTES_PER_USER.get(assets)!;
+    const blob = (n: number) => ({ s: 'x'.repeat(n) });
+    await store.create(db, 'userA', 'a1', blob(max * 0.6));
+    await expect(store.create(db, 'userA', 'a2', blob(max * 0.6))).rejects.toMatchObject({ status: 422, code: 'quota_exceeded' });
+    // 其他使用者不受影響
+    await store.create(db, 'userB', 'b1', blob(max * 0.6));
+    // 更新同一筆:舊值不計入
+    await store.update(db, 'userA', 'a1', blob(max * 0.9), 1);
+    await expect(store.update(db, 'userA', 'a1', blob(max + 1), 2)).rejects.toMatchObject({ code: 'quota_exceeded' });
+    await expect(store.replaceAll(db, 'userA', [{ id: 'r1', data: blob(max * 0.6) }, { id: 'r2', data: blob(max * 0.6) }]))
+      .rejects.toMatchObject({ code: 'quota_exceeded' });
   });
 });

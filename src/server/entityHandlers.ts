@@ -78,6 +78,8 @@ export function createItemHandlers({ store, schema, getDb, getUserId, beforeWrit
       const userId = await writer();
       const { id } = await ctx.params;
       const parsed = z.object({ data: schema, version: z.number().int() }).parse(await readJsonBody(req));
+      // 網址的 id 必須與資料內的 id 一致(白名單等驗證只看資料內的 id)
+      if (idSchema.parse(parsed.data).id !== id) throw new ApiError(422, 'id_mismatch', 'id 不一致');
       let data: unknown = parsed.data;
       const { version } = parsed;
       if (preserve?.needsExisting(data)) {

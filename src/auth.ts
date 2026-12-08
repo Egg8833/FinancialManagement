@@ -23,7 +23,8 @@ const adapter: Adapter = {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter,
-  session: { strategy: 'jwt' },
+  // 財務資料:登入有效期縮短為 7 天(預設 30 天);有在使用時每天自動延長,不會常被登出
+  session: { strategy: 'jwt', maxAge: 7 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
   providers: [Google],
   callbacks: {
     jwt({ token, user }) {

@@ -24,6 +24,11 @@ export async function GET(request: Request) {
   if (!isValidSymbol(symbol) || !DATE_RE.test(period1) || !DATE_RE.test(period2)) {
     return NextResponse.json({ error: 'Invalid symbol or date (use YYYY-MM-DD)' }, { status: 400 });
   }
+  // 日期限制在合理範圍,避免任意日期組合大量查詢 Yahoo、擠掉共用快取
+  const maxDate = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  if (period1 < '1990-01-01' || period1 > period2 || period2 > maxDate) {
+    return NextResponse.json({ error: 'Date out of range' }, { status: 400 });
+  }
 
   const cacheKey = `${symbol}:${period1}:${period2}`;
   const cached = await historyCache.get(cacheKey);
