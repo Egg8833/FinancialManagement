@@ -1,11 +1,12 @@
 import type { Db } from '../db/client';
 import { users, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
+import { generateAssetReportHtml, reportSubject } from '../lib/reportEmail';
 import {
-  generateAssetReportHtml, buildPledgeAlertHtml, reportSubject,
+  buildPledgeAlertHtml,
   buildDividendReminderHtml, dividendReminderSubject, buildPriceAlertHtml, priceAlertSubject,
   buildBillReminderHtml, billReminderSubject, type BillReminderItem,
-} from '../lib/mail';
+} from '../lib/alertEmails';
 import { dueCardReminders } from '../lib/creditCard';
 import { duePremiumReminders, pruneBillReminderSent } from '../lib/insurance';
 import { planPriceAlerts, priceAlertHits } from '../lib/priceAlertNotify';
