@@ -7,6 +7,7 @@ import { useRepositories } from './RepositoryContext';
 import { useSyncedCollection } from '../hooks/useSyncedCollection';
 import { planSnapshotSave, persistSnapshotSave } from '../lib/snapshotMerge';
 import { ConflictError } from '../repositories/types';
+import { ApiError } from '../lib/apiClient';
 import { useToast } from './ToastContext';
 import { useSettingsContext } from './SettingsContext';
 import { applyFxToAssets } from '../lib/fx';
@@ -21,6 +22,8 @@ interface AssetContextType {
   liabilities: LiabilityItem[];
   snapshots: AssetSnapshot[];
   assetsLoading: boolean;               // cloud 模式初載;guest 模式恆 false(首次 render 後)
+  /** 載入中,但三份資料都有上次的本機快取可先顯示(仍不可寫入) */
+  assetsCached: boolean;
   combinedAssets: AssetCategory[];
   combinedLiabilities: LiabilityItem[];
   totalAssets: number;
@@ -78,7 +81,9 @@ export function AssetProvider({
     }
   }, [toast]);
 
-  const onLoadError = useCallback((_e: unknown) => {
+  const onLoadError = useCallback((e: unknown) => {
+    // 401:確認登入前先開始載入,但其實已登出;稍後會退回訪客模式,不需提示
+    if (e instanceof ApiError && e.status === 401) return;
     toast('載入雲端資料失敗，請重新整理頁面', 'error');
   }, [toast]);
 
@@ -92,6 +97,7 @@ export function AssetProvider({
   const liabilities = liabCol.items;
   const snapshots = snapCol.items;
   const assetsLoading = assetsCol.loading || liabCol.loading || snapCol.loading;
+  const assetsCached = [assetsCol, liabCol, snapCol].every(c => !c.loading || c.cached);
 
   // 復原用:undo 可能在刪除後數秒才觸發,需讀最新狀態而非刪除當下的 closure
   const latest = useRef({ assets, liabilities, assetsCol, liabCol });
@@ -233,7 +239,7 @@ export function AssetProvider({
   const monthlyAssetInterest = useMemo(() => monthlyInterestFromAssets(assets), [assets]);
 
   const value = useMemo(() => ({
-    assets, liabilities, snapshots, assetsLoading,
+    assets, liabilities, snapshots, assetsLoading, assetsCached,
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
     addCategory, updateCategory, removeCategory,
     addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,
@@ -241,7 +247,7 @@ export function AssetProvider({
     saveSnapshot, removeSnapshot,
     replaceAssets, replaceLiabilities, replaceSnapshots,
     clearAssetData,
-  }), [assets, liabilities, snapshots, assetsLoading,
+  }), [assets, liabilities, snapshots, assetsLoading, assetsCached,
       combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
       addCategory, updateCategory, removeCategory,
       addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,

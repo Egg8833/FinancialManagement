@@ -5,12 +5,16 @@ import { useRepositories } from './RepositoryContext';
 import { createRemoteRepository } from '../repositories/remoteRepository';
 import { createAppStateStore, type AppStateSnapshot, type StateEntry } from '../lib/appStateStore';
 import { useToast } from './ToastContext';
+import { ApiError } from '../lib/apiClient';
+import { cacheCloudPart, getCachedPart } from '../lib/cloudCache';
 
 export type { StateEntry };
 
 interface AppStateContextType {
   /** 雲端模式下,是否已成功載入雲端資料;訪客模式恆為 true。未 ready 時所有寫入都會被拒絕。 */
   ready: boolean;
+  /** 載入中,目前的值是上次的本機快取(只供顯示) */
+  cached: boolean;
   /** 讀取目前值(非響應式);元件要隨值更新請用 useAppStateValue(key) */
   getValue: (key: string) => unknown;
   /** 讀取整份鍵值表(非響應式;訪客模式為空物件) */
@@ -53,21 +57,32 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const { mode } = useRepositories();
   const { toast } = useToast();
 
-  const store = useMemo(() => (
-    mode === 'cloud'
-      ? createAppStateStore(createRemoteRepository<StateEntry>('/api/user/state'), {
-          onConflict: () => toast('資料已在其他裝置修改，已重新載入', 'error'),
-          onError: () => toast('儲存失敗，變更已還原', 'error'),
-        })
-      : null
-  ), [mode, toast]); // toast 為穩定參考,不會造成重建
+  const { store, cachedMap } = useMemo(() => {
+    if (mode !== 'cloud') return { store: null, cachedMap: undefined };
+    const initialMap = getCachedPart<Record<string, unknown>>('state');
+    return {
+      cachedMap: initialMap,
+      store: createAppStateStore(createRemoteRepository<StateEntry>('/api/user/state'), {
+        initialMap,
+        onConflict: () => toast('資料已在其他裝置修改，已重新載入', 'error'),
+        onError: () => toast('儲存失敗，變更已還原', 'error'),
+        // 401:確認登入前先開始載入,但其實已登出(登入過期);稍後會退回訪客模式,不需提示
+        onLoadError: e => {
+          if (!(e instanceof ApiError && e.status === 401)) toast('載入雲端資料失敗，請重新整理頁面', 'error');
+        },
+      }),
+    };
+  }, [mode, toast]); // toast 為穩定參考,不會造成重建
 
   useEffect(() => {
     if (!store) return;
-    void store.load().then(() => {
-      if (store.getSnapshot().status === 'error') toast('載入雲端資料失敗，請重新整理頁面', 'error');
+    void store.load();
+    // 伺服器確認過的資料寫回本機快取,下次開站可先顯示
+    return store.subscribe(() => {
+      const snap = store.getSnapshot();
+      if (snap.status === 'ready') cacheCloudPart('state', snap.map);
     });
-  }, [store, toast]);
+  }, [store]);
 
   // Provider 只訂閱 status;各 key 的值由 useAppStateValue 個別訂閱
   const status = useSyncExternalStore(
@@ -77,6 +92,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const ready = status === 'ready';
+  const cached = status === 'loading' && cachedMap !== undefined;
   const subscribe = store ? store.subscribe : noopSubscribe;
   const getValue = useCallback((key: string) => store?.getSnapshot().map[key], [store]);
   const getMap = useCallback(() => store?.getSnapshot().map ?? GUEST_SNAPSHOT.map, [store]);
@@ -91,8 +107,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ ready, getValue, getMap, subscribe, setValue, updateValue }),
-    [ready, getValue, getMap, subscribe, setValue, updateValue],
+    () => ({ ready, cached, getValue, getMap, subscribe, setValue, updateValue }),
+    [ready, cached, getValue, getMap, subscribe, setValue, updateValue],
   );
 
   return (

@@ -19,7 +19,7 @@ export function EmailReportSender({ onClose }: { onClose: () => void }) {
   const { setLastReportSent } = useSettingsContext();
   const f = useMoneyFormat();
   const { totalAssets, totalLiabilities } = useAssetContext();
-  const { assetsLoading, monthlyNetCashFlow, netWorth } = usePortfolioSummary();
+  const { syncing, monthlyNetCashFlow, netWorth } = usePortfolioSummary();
   const { toast } = useToast();
   const { data: session, status } = useSession();
   const accountEmail = session?.user?.email ?? '';
@@ -32,7 +32,7 @@ export function EmailReportSender({ onClose }: { onClose: () => void }) {
       setResult({ success: false, message: '請先登入後再寄送報表' });
       return;
     }
-    if (assetsLoading) {
+    if (syncing) {
       setResult({ success: false, message: '雲端資料載入中，請稍候再試' });
       return;
     }
@@ -144,8 +144,8 @@ export function EmailReportSender({ onClose }: { onClose: () => void }) {
           </button>
           <button
             onClick={handleSend}
-            disabled={sending || !isLoggedIn || !accountEmail || assetsLoading}
-            title={assetsLoading ? '雲端資料載入中，請稍候' : undefined}
+            disabled={sending || !isLoggedIn || !accountEmail || syncing}
+            title={syncing ? '雲端資料載入中，請稍候' : undefined}
             className="flex items-center gap-2 px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
             {sending ? (
@@ -153,7 +153,7 @@ export function EmailReportSender({ onClose }: { onClose: () => void }) {
                 <Loader2 className="w-4 h-4 animate-spin" />
                 寄送中...
               </>
-            ) : assetsLoading ? (
+            ) : syncing ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 資料載入中...

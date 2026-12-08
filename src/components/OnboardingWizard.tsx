@@ -17,12 +17,12 @@ import { ImportModal } from './ImportModal';
 export function OnboardingWizard() {
   const { onboardingDone, setOnboardingDone } = useSettingsContext();
   const { assets, liabilities } = useAssetContext();
-  const { assetsLoading } = usePortfolioSummary();
+  const { syncing } = usePortfolioSummary();
   const { loadDemoDataset, clearDemoData } = useDataActions();
   const { mode } = useRepositories();
   const [showImport, setShowImport] = useState(false);
 
-  if (assetsLoading) return null;
+  if (syncing) return null;
   if (showImport) {
     return <ImportModal onClose={() => { setShowImport(false); setOnboardingDone(true); }} />;
   }

@@ -1,5 +1,6 @@
 import { ConflictError, type EntityRepository } from './types';
 import { apiFetch, ApiError, type ApiInit } from '../lib/apiClient';
+import { getCachedPart } from '../lib/cloudCache';
 
 /** 409 轉成 ConflictError(樂觀鎖:其他裝置已修改),其餘錯誤沿用 ApiError */
 async function request(url: string, init?: ApiInit): Promise<unknown> {
@@ -11,8 +12,10 @@ async function request(url: string, init?: ApiInit): Promise<unknown> {
   }
 }
 
+/** cacheKey:載入中先顯示上次的本機快取,載入成功後寫回(見 lib/cloudCache) */
 export function createRemoteRepository<T extends { id: string }>(
   endpoint: string,
+  cacheKey?: string,
 ): EntityRepository<T> {
   const versions = new Map<string, number>();
 
@@ -35,6 +38,8 @@ export function createRemoteRepository<T extends { id: string }>(
   const itemUrl = (id: string) => `${endpoint}/${encodeURIComponent(id)}`;
 
   return {
+    ...(cacheKey ? { cacheKey, getCached: () => getCachedPart<T[]>(cacheKey) } : {}),
+
     async getAll() {
       const body = await request(endpoint) as { items: { id: string; data: T; version: number }[] };
       versions.clear();

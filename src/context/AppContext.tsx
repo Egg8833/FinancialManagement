@@ -33,8 +33,10 @@ const EMPTY_GOALS: FinancialGoal[] = [];
 // ─── Context 定義 ────────────────────────────────────────────────────────────
 
 interface PortfolioSummary {
-  /** 雲端資料載入中:資產網域或 app_state 任一尚未載入完成(訪客模式首次 render 後恆 false) */
+  /** 還沒有資料可顯示:雲端資料載入中且沒有本機快取(訪客模式首次 render 後恆 false) */
   assetsLoading: boolean;
+  /** 雲端資料尚未經伺服器確認(可能正顯示上次的本機快取);有副作用的動作要等它變 false */
+  syncing: boolean;
   netWorth: number;
   /** 與上月最後一筆快照的淨值差;資料不足時為 null */
   momDelta: number | null;
@@ -95,7 +97,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   const [goals, setGoals] = useSyncedState<FinancialGoal[]>('goals', DEMO_GOALS, 'app-goals-v1', EMPTY_GOALS);
 
   const {
-    assetsLoading, netWorth, momDelta,
+    assetsLoading, syncing, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     monthlyPrincipalRepaid, monthlyDebtPayment,
     avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
@@ -104,17 +106,16 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   const { clearAllData, loadDemoDataset, clearDemoData } = useDataActionHandlers(setGoals);
 
   useGoogleIdentitySync();
-  useAutoDailySnapshot({ assetsLoading, netWorth, takeSnapshot });
-  useFxAutoUpdate(assetsLoading);
-
+  useAutoDailySnapshot({ syncing, netWorth, takeSnapshot });
+  useFxAutoUpdate(syncing);
 
   const summary = useMemo<PortfolioSummary>(() => ({
-    assetsLoading, netWorth, momDelta,
+    assetsLoading, syncing, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     monthlyPrincipalRepaid, monthlyDebtPayment,
     avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
     totalCollateralValueTWD, takeSnapshot,
-  }), [assetsLoading, netWorth, momDelta, totalMonthlyIncome, totalMonthlyExpense,
+  }), [assetsLoading, syncing, netWorth, momDelta, totalMonthlyIncome, totalMonthlyExpense,
       monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment,
       avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow, totalCollateralValueTWD, takeSnapshot]);
 

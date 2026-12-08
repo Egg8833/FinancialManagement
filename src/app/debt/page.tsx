@@ -39,7 +39,7 @@ export default function BorrowingPage() {
   const { usdToTwd, enablePledgeTracking } = useSettingsContext();
   const { stockItems, stockQuotes } = useStockContext();
   const { loans, setLoans, recordLoanPayment, pledgeItems, setPledgeItems, allLoans, allPledgeItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
-  const { assetsLoading } = usePortfolioSummary();
+  const { syncing } = usePortfolioSummary();
   const { toast, undoToast } = useToast();
 
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
@@ -61,9 +61,9 @@ export default function BorrowingPage() {
     // 雲端資料載入完成前，loans 可能仍是示範資料；等載入完成再檢查一次到期提醒，
     // 避免對已刪除或尚未真正到期的示範貸款彈出還款提醒（且此彈窗只會 mount 時判斷一次，
     // 若在示範資料上誤觸發不會自動收回）
-    if (assetsLoading) return;
+    if (syncing) return;
     openDueDialog();
-  }, [assetsLoading]);
+  }, [syncing]);
 
   const expiringItems = useMemo(() => {
     const today = new Date();
@@ -138,7 +138,7 @@ export default function BorrowingPage() {
       {enablePledgeTracking && alertLevel && (
         <PledgeAlertBanner level={alertLevel} platformName={minPlatform} ratio={minRatio} />
       )}
-      {!assetsLoading && expiringItems.map(item => {
+      {!syncing && expiringItems.map(item => {
         const isDanger = item.daysLeft <= 7;
         return (
           <div

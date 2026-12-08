@@ -19,14 +19,14 @@ export async function fetchFxRates(): Promise<FxRates> {
  * 美元匯率同時寫入 usdToTwd,讓股票、股利與外幣資產用同一個匯率。
  * 雲端資料載入完成前不寫入(避免被拒絕或覆蓋雲端值)。
  */
-export function useFxAutoUpdate(assetsLoading: boolean): void {
+export function useFxAutoUpdate(syncing: boolean): void {
   const { sessionStatus } = useRepositories();
   const { fxAutoUpdate, fxUpdatedAt, setFxRates, setFxUpdatedAt, setUsdToTwd } = useSettingsContext();
   const attempted = useRef('');
 
   const run = useEffectEvent(() => {
     const today = localDateStr();
-    if (sessionStatus === 'loading' || assetsLoading) return;
+    if (sessionStatus === 'loading' || syncing) return;
     if (!fxAutoUpdate || fxUpdatedAt === today || attempted.current === today) return;
     attempted.current = today;
     fetchFxRates()
@@ -40,5 +40,5 @@ export function useFxAutoUpdate(assetsLoading: boolean): void {
 
   useEffect(() => {
     run();
-  }, [assetsLoading, sessionStatus, fxAutoUpdate, fxUpdatedAt]);
+  }, [syncing, sessionStatus, fxAutoUpdate, fxUpdatedAt]);
 }

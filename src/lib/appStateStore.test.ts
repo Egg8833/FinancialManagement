@@ -33,6 +33,25 @@ describe('createAppStateStore', () => {
     expect(repo.create).not.toHaveBeenCalled();
   });
 
+  it('initialMap:載入前先顯示快取值,但仍拒絕寫入;載入後換成雲端值', async () => {
+    const { repo } = fakeRepo([{ id: 'a', value: 'cloud' }]);
+    const store = createAppStateStore(repo, { initialMap: { a: 'cached', stale: 1 } });
+    expect(store.getSnapshot()).toEqual({ status: 'loading', map: { a: 'cached', stale: 1 } });
+    expect(await store.setValue('a', 'x')).toBe(false);
+    expect(repo.update).not.toHaveBeenCalled();
+    await store.load();
+    expect(store.getSnapshot()).toEqual({ status: 'ready', map: { a: 'cloud' } });
+  });
+
+  it('首次載入失敗:清掉快取值並呼叫 onLoadError', async () => {
+    const { repo } = fakeRepo([], { failLoad: true });
+    const onLoadError = vi.fn();
+    const store = createAppStateStore(repo, { initialMap: { a: 1 }, onLoadError });
+    await store.load();
+    expect(store.getSnapshot()).toEqual({ status: 'error', map: {} });
+    expect(onLoadError).toHaveBeenCalledWith(expect.any(Error));
+  });
+
   it('載入後:既有鍵走 update,新鍵走 create', async () => {
     const { repo } = fakeRepo([{ id: 'a', value: 1 }]);
     const store = createAppStateStore(repo);

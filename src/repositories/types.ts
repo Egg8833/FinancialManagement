@@ -12,4 +12,8 @@ export interface EntityRepository<T extends { id: string }> {
   getAllSync?(): T[];
   /** local 實作的 localStorage 鍵;其他分頁改動此鍵時(storage 事件)重新載入 */
   storageKey?: string;
+  /** remote 實作:上次的本機快取(只供載入中顯示),見 lib/cloudCache */
+  getCached?(): T[] | undefined;
+  /** remote 實作:載入成功後寫回本機快取用的名稱 */
+  cacheKey?: string;
 }

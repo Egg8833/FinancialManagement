@@ -18,6 +18,10 @@ export interface AppStateStoreOptions {
   onConflict?: () => void;
   /** 其他寫入失敗;store 已自動還原為伺服器最後確認的值 */
   onError?: (e: unknown) => void;
+  /** 首次載入失敗(已標記 error、禁止寫入) */
+  onLoadError?: (e: unknown) => void;
+  /** 載入完成前先顯示的值(例如上次的本機快取);只供顯示,status 仍為 loading、拒絕寫入 */
+  initialMap?: Record<string, unknown>;
 }
 
 /**
@@ -31,7 +35,7 @@ export interface AppStateStoreOptions {
  * - updateValue 遇到版本衝突時,以重新載入後的雲端值重算並重送一次(兩台裝置同時改不會丟資料)。
  */
 export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: AppStateStoreOptions = {}) {
-  let snapshot: AppStateSnapshot = { status: 'loading', map: {} };
+  let snapshot: AppStateSnapshot = { status: 'loading', map: opts.initialMap ?? {} };
   let confirmed: Record<string, unknown> = {};
   let existingKeys = new Set<string>();
   const latestSeq = new Map<string, number>();
@@ -66,10 +70,13 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
           if (n > 0 && k in snapshot.map) { map[k] = snapshot.map[k]; existingKeys.add(k); }
         }
         set({ status: 'ready', map });
-      } catch {
+      } catch (e) {
         if (gen !== loadGen) return latestLoad;
         // 已載入過(重新載入失敗)就保留現有資料;首次載入失敗則標記 error 並禁止寫入
-        if (snapshot.status !== 'ready') set({ status: 'error', map: {} });
+        if (snapshot.status !== 'ready') {
+          set({ status: 'error', map: {} });
+          opts.onLoadError?.(e);
+        }
       }
     })();
     latestLoad = run;

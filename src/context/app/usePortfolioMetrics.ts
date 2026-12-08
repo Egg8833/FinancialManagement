@@ -24,14 +24,16 @@ export function usePortfolioMetrics() {
   const { stockItems, stockQuotes, marketQuotes } = useStockContext();
   const cashflowSources = useCashflowSources();
   const {
-    assets, snapshots, assetsLoading: assetsDomainLoading,
+    assets, snapshots, assetsLoading: assetsDomainLoading, assetsCached,
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, saveSnapshot,
   } = useAssetContext();
   const appState = useAppStateContext();
 
   // 統一雲端載入旗標:資產網域與其餘網域共用的 app_state 批次拉取是兩條獨立的請求,
-  // 任一尚未完成都視為「雲端資料載入中」
-  const assetsLoading = assetsDomainLoading || !appState.ready;
+  // 任一尚未完成都視為「雲端資料尚未確認」(syncing);有副作用的動作(自動快照、匯率、提醒彈窗…)要等它。
+  // 兩邊都有上次的本機快取時可以先顯示,所以畫面用的 assetsLoading 為 false。
+  const syncing = assetsDomainLoading || !appState.ready;
+  const assetsLoading = syncing && !(assetsCached && (appState.ready || appState.cached));
 
   const netWorth = totalAssets - totalLiabilities;
 
@@ -92,7 +94,7 @@ export function usePortfolioMetrics() {
       monthlyPrincipalRepaid, monthlyDebtPayment, avgMonthly]);
 
   return {
-    assetsLoading, netWorth, momDelta,
+    assetsLoading, syncing, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     monthlyPrincipalRepaid, monthlyDebtPayment,
     avgMonthlyIncome: avgMonthly.income, avgMonthlyExpense: avgMonthly.expense, avgMonthlyNetCashFlow: avgMonthly.net,

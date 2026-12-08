@@ -53,26 +53,40 @@ describe('resolveCollectionView', () => {
     const localRepo = local([{ id: 'g', name: '訪客資料' }]);
     const remoteRepo = remote();
     const view = resolveCollectionView({ source: localRepo, items: [{ id: 'g', name: '訪客資料' }], status: 'ready' }, remoteRepo);
-    expect(view).toEqual({ items: [], loading: true, ready: false });
+    expect(view).toEqual({ items: [], loading: true, ready: false, cached: false });
+  });
+
+  it('remote 尚未載入但有上次的本機快取:先顯示快取,仍不可寫入', () => {
+    const cachedItems = [{ id: 'c', name: '上次的雲端資料' }];
+    const remoteRepo: R = { ...remote(), getCached: () => cachedItems };
+    const localRepo = local([{ id: 'g', name: '訪客資料' }]);
+    expect(resolveCollectionView({ source: localRepo, items: [{ id: 'g', name: '訪客資料' }], status: 'ready' }, remoteRepo))
+      .toEqual({ items: cachedItems, loading: true, ready: false, cached: true });
+  });
+
+  it('載入失敗時不再顯示快取', () => {
+    const remoteRepo: R = { ...remote(), getCached: () => [{ id: 'c', name: '快取' }] };
+    expect(resolveCollectionView({ source: remoteRepo, items: [], status: 'error' }, remoteRepo))
+      .toEqual({ items: [], loading: false, ready: false, cached: false });
   });
 
   it('資料來源與目前 repo 一致且載入完成:ready', () => {
     const remoteRepo = remote();
     const items = [{ id: 'c', name: '雲端' }];
     expect(resolveCollectionView({ source: remoteRepo, items, status: 'ready' }, remoteRepo))
-      .toEqual({ items, loading: false, ready: true });
+      .toEqual({ items, loading: false, ready: true, cached: false });
   });
 
   it('切換到 local repo:同步讀取,立即 ready', () => {
     const remoteRepo = remote();
     const localRepo = local([{ id: 'g', name: '訪客' }]);
     expect(resolveCollectionView({ source: remoteRepo, items: [{ id: 'c', name: '雲端' }], status: 'ready' }, localRepo))
-      .toEqual({ items: [{ id: 'g', name: '訪客' }], loading: false, ready: true });
+      .toEqual({ items: [{ id: 'g', name: '訪客' }], loading: false, ready: true, cached: false });
   });
 
   it('remote 載入失敗:不再 loading,但也不 ready(禁止寫入,避免用空資料覆蓋雲端)', () => {
     const remoteRepo = remote();
     expect(resolveCollectionView({ source: remoteRepo, items: [], status: 'error' }, remoteRepo))
-      .toEqual({ items: [], loading: false, ready: false });
+      .toEqual({ items: [], loading: false, ready: false, cached: false });
   });
 });

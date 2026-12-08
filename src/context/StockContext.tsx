@@ -9,6 +9,10 @@ import type { StockItem, StockQuote, DividendRecord, SoldStockItem } from '../ty
 import { anyHeldMarketOpen, marketOpenStatus } from '../lib/stockCalc';
 import { MARKET_SYMBOLS } from '../lib/marketIndex';
 import { fetchQuotes } from '../lib/apiClient';
+import { cacheCloudPart, getCachedPart } from '../lib/cloudCache';
+
+/** 本機快取的上次報價 */
+type CachedQuotes = { stock: Record<string, StockQuote>; market: Record<string, StockQuote> };
 
 interface StockContextType {
   stockItems: StockItem[];
@@ -53,8 +57,9 @@ export function StockProvider({ children }: { children: ReactNode }) {
   const [stockItems, setStockItems] = useSyncedState<StockItem[]>('stockItems', initialStockData, 'app-stocks-v1', EMPTY_STOCKS);
   const [soldStocks, setSoldStocks] = useSyncedState<SoldStockItem[]>('soldStocks', [], 'app-sold-stocks-v1');
   const [dividendRecords, setDividendRecords] = useSyncedState<DividendRecord[]>('dividendRecords', [], 'app-dividends-v1');
-  const [stockQuotes, setStockQuotes] = useState<Record<string, StockQuote>>({});
-  const [marketQuotes, setMarketQuotes] = useState<Record<string, StockQuote>>({});
+  // 先顯示上次的報價(登入使用者的本機快取),第一次查價回來再更新
+  const [stockQuotes, setStockQuotes] = useState<Record<string, StockQuote>>(() => getCachedPart<CachedQuotes>('quotes')?.stock ?? {});
+  const [marketQuotes, setMarketQuotes] = useState<Record<string, StockQuote>>(() => getCachedPart<CachedQuotes>('quotes')?.market ?? {});
   const [lastUpdated, setLastUpdated] = useState('');
   const [quoteError, setQuoteError] = useState(false);
 
@@ -62,10 +67,11 @@ export function StockProvider({ children }: { children: ReactNode }) {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 雲端資料載入完成前，stockItems 可能仍是示範持股；避免為示範代號打報價 API
-  // 登入狀態確認中也算載入中:此時是訪客模式的範例持股,不該為它們打報價 API
+  // 訪客模式下登入狀態確認中也算載入中:此時是範例持股,不該為它們打報價 API。
+  // 雲端模式有本機快取時,持股就是上次的真實持股,可以直接查價。
   const { mode, sessionStatus } = useRepositories();
   const appState = useAppStateContext();
-  const cloudStateLoading = sessionStatus === 'loading' || (mode === 'cloud' && !appState.ready);
+  const cloudStateLoading = mode === 'cloud' ? !(appState.ready || appState.cached) : sessionStatus === 'loading';
 
   const symbolsRef = useRef<string[]>([]);
   symbolsRef.current = stockItems.map(i => i.symbol);
@@ -83,6 +89,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
       // 價格都沒變(例如收盤後)就沿用原物件,避免整站跟著重新計算與渲染
       setStockQuotes(prev => (sameQuotes(prev, quotes) ? prev : quotes));
       setMarketQuotes(prev => (sameQuotes(prev, market) ? prev : market));
+      cacheCloudPart('quotes', { stock: quotes, market } satisfies CachedQuotes); // 只有登入使用者才會落地
       setLastUpdated(new Date().toLocaleTimeString());
       setQuoteError(!!_stale);
     } catch {
@@ -138,10 +145,13 @@ export function StockProvider({ children }: { children: ReactNode }) {
 
   // 只在持股代號增減時重新查價;改股數、備註、到價提醒等不需要重新查
   const symbolKey = useMemo(() => [...new Set(stockItems.map(i => i.symbol))].sort().join(','), [stockItems]);
+  // 第一次查價不等待;之後持股連續變動(例如匯入)才合併成一次
+  const quotedOnceRef = useRef(false);
   useEffect(() => {
     if (cloudStateLoading) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => refreshRef.current?.(), 150);
+    debounceRef.current = setTimeout(() => refreshRef.current?.(), quotedOnceRef.current ? 150 : 0);
+    quotedOnceRef.current = true;
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   }, [symbolKey, cloudStateLoading]);
 

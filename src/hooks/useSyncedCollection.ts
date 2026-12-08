@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { EntityRepository } from '../repositories/types';
+import { cacheCloudPart } from '../lib/cloudCache';
 
 export async function applyOptimistic<T>(args: {
   prev: T[];
@@ -33,6 +34,8 @@ export type CollectionView<T> = {
   loading: boolean;
   /** items 確實屬於目前 repo 且載入成功;只有 ready 時才允許寫入 */
   ready: boolean;
+  /** 載入中,items 是上次的本機快取(只供顯示) */
+  cached: boolean;
 };
 
 export function resolveCollectionView<T extends { id: string }>(
@@ -41,12 +44,14 @@ export function resolveCollectionView<T extends { id: string }>(
 ): CollectionView<T> {
   if (state.source !== repo) {
     // local repo 可同步讀取,切換當下即可正確呈現
-    if (repo.getAllSync) return { items: repo.getAllSync(), loading: false, ready: true };
-    // remote repo 尚未載入:絕不外洩舊來源(例如訪客 localStorage)的資料
-    return { items: [], loading: true, ready: false };
+    if (repo.getAllSync) return { items: repo.getAllSync(), loading: false, ready: true, cached: false };
+    // remote repo 尚未載入:可先顯示同一帳號上次的快取,但絕不外洩舊來源(例如訪客 localStorage)的資料
+    const cached = repo.getCached?.();
+    if (cached) return { items: cached, loading: true, ready: false, cached: true };
+    return { items: [], loading: true, ready: false, cached: false };
   }
-  if (state.status === 'error') return { items: [], loading: false, ready: false };
-  return { items: state.items, loading: false, ready: true };
+  if (state.status === 'error') return { items: [], loading: false, ready: false, cached: false };
+  return { items: state.items, loading: false, ready: true, cached: false };
 }
 
 export function useSyncedCollection<T extends { id: string }>(
@@ -59,7 +64,12 @@ export function useSyncedCollection<T extends { id: string }>(
       ? { source: repo, items: repo.getAllSync(), status: 'ready' }
       : { source: null, items: [], status: 'ready' }
   ));
-  const { items, loading, ready } = resolveCollectionView(state, repo);
+  const { items, loading, ready, cached } = resolveCollectionView(state, repo);
+
+  // 伺服器確認過的資料寫回本機快取,下次開站可先顯示
+  useEffect(() => {
+    if (ready && repo.cacheKey) cacheCloudPart(repo.cacheKey, items);
+  }, [ready, items, repo]);
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -127,5 +137,5 @@ export function useSyncedCollection<T extends { id: string }>(
     if (repoRef.current === repo) setState({ source: repo, items: data, status: 'ready' });
   }, [repo]);
 
-  return { items, loading, ready, apply, replace };
+  return { items, loading, ready, cached, apply, replace };
 }

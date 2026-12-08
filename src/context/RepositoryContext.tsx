@@ -1,12 +1,13 @@
 "use client";
 
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
 import type { AssetCategory, LiabilityItem, AssetSnapshot } from '../types';
 import type { EntityRepository } from '../repositories/types';
 import { createLocalRepository } from '../repositories/localRepository';
 import { createRemoteRepository } from '../repositories/remoteRepository';
 import { DEFAULT_DEMO_ASSETS, DEFAULT_DEMO_LIABILITIES } from '../lib/demoData';
+import { clearCloudCache, hasCloudCache, setCloudCacheUser } from '../lib/cloudCache';
 
 export const LOCAL_KEYS = {
   assets: 'app-assets-v1',
@@ -41,16 +42,28 @@ export function useRepositories() {
   return ctx;
 }
 
+const noopSubscribe = () => () => {};
+
 export function RepositoryProvider({ children }: { children: ReactNode }) {
-  const { status } = useSession();
-  const mode: 'guest' | 'cloud' = status === 'authenticated' ? 'cloud' : 'guest';
+  const { status, data: session } = useSession();
+  // 這個瀏覽器最近有登入過(有本機雲端快取):不等確認登入就先進雲端模式,
+  // 先顯示上次的資料、同時開始拉雲端資料;確認未登入時再退回訪客模式。
+  // 伺服器輸出與 hydration 一律視為沒有快取,避免不一致。
+  const hinted = useSyncExternalStore(noopSubscribe, hasCloudCache, () => false);
+  const mode: 'guest' | 'cloud' = status === 'authenticated' || (status === 'loading' && hinted) ? 'cloud' : 'guest';
+
+  const userId = session?.user?.id;
+  useEffect(() => {
+    if (status === 'authenticated' && userId) setCloudCacheUser(userId);
+    else if (status === 'unauthenticated') clearCloudCache();
+  }, [status, userId]);
 
   const repos = useMemo<Repos>(() => (
     mode === 'cloud'
       ? {
-          assets: createRemoteRepository<AssetCategory>('/api/user/assets'),
-          liabilities: createRemoteRepository<LiabilityItem>('/api/user/liabilities'),
-          snapshots: createRemoteRepository<AssetSnapshot>('/api/user/snapshots'),
+          assets: createRemoteRepository<AssetCategory>('/api/user/assets', 'assets'),
+          liabilities: createRemoteRepository<LiabilityItem>('/api/user/liabilities', 'liabilities'),
+          snapshots: createRemoteRepository<AssetSnapshot>('/api/user/snapshots', 'snapshots'),
         }
       : {
           assets: createLocalRepository<AssetCategory>(LOCAL_KEYS.assets, initialAssets),

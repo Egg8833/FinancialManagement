@@ -8,10 +8,10 @@ import { DataManager } from './DataManager';
 import { BackupBanner } from './BackupBanner';
 import { QuickEntryButton } from './QuickEntryButton';
 import { useSettingsContext } from '../context/SettingsContext';
-import { AppProvider } from '../context/AppContext';
+import { AppProvider, usePortfolioSummary } from '../context/AppContext';
 import { StockProvider } from '../context/StockContext';
 import { ToastProvider } from '../context/ToastContext';
-import { RepositoryProvider } from '../context/RepositoryContext';
+import { RepositoryProvider, useRepositories } from '../context/RepositoryContext';
 import { AppStateProvider } from '../context/AppStateContext';
 import { OnboardingWizard } from './OnboardingWizard';
 import { ImportPromptModal } from './ImportPromptModal';
@@ -77,6 +77,8 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
   const isLegalPage = LEGAL_PATHS.has(pathname);
   const [mounted, setMounted] = useState(false);
   const { status: sessionStatus } = useSession();
+  const { mode } = useRepositories();
+  const { assetsLoading, syncing } = usePortfolioSummary();
 
   useEffect(() => {
     setMounted(true);
@@ -144,14 +146,21 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
 
   // 掛載前(伺服器輸出與首次 hydration)與登入狀態確認中:顯示靜態外框。
   // 確認前若直接渲染,已登入的使用者會先看到訪客模式的本機/範例資料,再跳成雲端資料。
+  // 有本機雲端快取時已直接進雲端模式(見 RepositoryContext),不必等確認。
   // 法律頁面不依賴使用者資料,直接顯示內容(不需 JS 也能閱讀)。
-  if (!mounted || sessionStatus === 'loading') {
+  if (!mounted || (sessionStatus === 'loading' && mode === 'guest')) {
     return <AppShellSkeleton>{isLegalPage ? children : undefined}</AppShellSkeleton>;
   }
 
   return (
     <div className="min-h-screen bg-gray-50/50 font-sans text-gray-900 pb-24">
       <RouteProgressBar />
+      {/* 正顯示上次的本機快取、等待雲端確認:此時修改不會儲存 */}
+      {mode === 'cloud' && syncing && !assetsLoading && (
+        <div role="status" className="fixed top-2 left-1/2 -translate-x-1/2 z-100 px-3 py-1 rounded-full bg-gray-900/80 text-white text-xs shadow no-print">
+          同步中…
+        </div>
+      )}
       <Navbar showValues={showValues} onToggleValues={() => setShowValues(!showValues)} />
       <BackupBanner />
       {!isLegalPage && (
