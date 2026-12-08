@@ -1,15 +1,19 @@
-import { PLEDGE_CALL_RATIO } from '../pledgeCalc';
-import { INVESTMENT_DISCLAIMER, QUOTE_SOURCE_NOTICE } from '../siteInfo';
-import { dateStrInTimeZone } from '../dateUtils';
-import type { DividendOutlook } from '../dividendOutlook';
-import { C_GREEN, C_RED, C_YELLOW, emailDate, emailMoney, esc, fmtInt, fmtPct, formatTwShares, twPnlColor } from './format';
+import { PLEDGE_CALL_RATIO } from './pledgeCalc';
+import { INVESTMENT_DISCLAIMER, QUOTE_SOURCE_NOTICE } from './siteInfo';
+import { dateStrInTimeZone } from './dateUtils';
+import type { DividendOutlook } from './dividendOutlook';
+import {
+  escapeHtml as esc, emailDate, emailMoney, formatTwShares,
+  C_RED, C_YELLOW, C_GREEN, twPnlColor, fmtPct, fmtInt,
+} from './mailFormat';
+
+/* ── 每週資產報表:每個區塊一個函式,沒有資料的區塊回傳空字串 ── */
 
 /** 資產報表信的主旨。不放 emoji(提高垃圾郵件分數);日期用台灣時區(伺服器在 UTC) */
 export function reportSubject(now: Date = new Date()): string {
   const [y, m, d] = dateStrInTimeZone(now).split('-').map(Number);
   return `資產羅盤 資產報表 ${y}/${m}/${d}`;
 }
-
 // ── Types ──
 export type ReportAssetCategory = {
   title: string;
@@ -31,12 +35,11 @@ export type ReportLoan = {
   remainingPeriods: number;
 };
 
-export type ReportStakingItem = {
+export type ReportPledgeItem = {
   name: string;
   protocol: string;
   value: number;
   apy: number;
-  stakingType: 'borrow' | 'earn';
   monthlyInterest: number;
   borrowDate?: string;
   repayDate?: string;
@@ -80,7 +83,7 @@ export type ReportPayload = {
   combinedAssets: ReportAssetCategory[];
   combinedLiabilities: ReportLiability[];
   loans: ReportLoan[];
-  stakingItems: ReportStakingItem[];
+  pledgeItems: ReportPledgeItem[];
   stockItems: ReportStockItem[];
   pledgeRatioData?: ReportPledgeRatio[];
   /** 股利概況(排程有查到除息資料時才有) */
@@ -88,9 +91,6 @@ export type ReportPayload = {
   usdToTwd: number;
   generatedAt: string;
 };
-
-/* ── 每週資產報表:每個區塊一個函式,沒有資料的區塊回傳空字串 ── */
-
 function reportHeader(dateStr: string): string {
   return `
   <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:32px 28px;color:#fff;">

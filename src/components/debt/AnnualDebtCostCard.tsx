@@ -10,14 +10,14 @@ import { annualDebtCost } from '../../lib/annualDebtCost';
 /** 負債頁:某一年質押付出的利息、信貸付出的金額(推算) */
 export function AnnualDebtCostCard() {
   // 含已還清的借款:還清前付出的利息仍要計入
-  const { allLoans: loans, allStakingItems: stakingItems } = useLoanContext();
+  const { allLoans: loans, allPledgeItems: pledgeItems } = useLoanContext();
   const f = useMoneyFormat();
   const today = localDateStr();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
   const [open, setOpen] = useState(false);
 
-  const c = useMemo(() => annualDebtCost(stakingItems, loans, year, today), [stakingItems, loans, year, today]);
+  const c = useMemo(() => annualDebtCost(pledgeItems, loans, year, today), [pledgeItems, loans, year, today]);
   const isThisYear = year === thisYear;
   const isEmpty = c.pledge.length === 0 && c.loans.length === 0;
 

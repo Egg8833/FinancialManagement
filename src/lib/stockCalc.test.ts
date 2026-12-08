@@ -148,6 +148,8 @@ describe('顯示 / 時間 / CSV', () => {
   });
   it('CSV 跳脫逗號與引號', () => {
     expect(toCSV([['a,b', 'c"d', 1]])).toBe('"a,b","c""d",1');
+    // 公式注入:文字以 = + - @ 開頭加 ' ;數字(含負數)不受影響
+    expect(toCSV([['=HYPERLINK("x")', '+1', '@SUM', '一般', -5]])).toBe(`"'=HYPERLINK(""x"")",'+1,'@SUM,一般,-5`);
   });
 });
 

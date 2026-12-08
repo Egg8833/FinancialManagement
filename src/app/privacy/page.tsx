@@ -4,7 +4,7 @@ import { LegalPage, LegalSection, LegalList } from '../../components/legal/Legal
 import { SITE_INFO } from '../../lib/siteInfo';
 
 export const metadata: Metadata = {
-  title: `隱私權政策 - ${SITE_INFO.siteName}`,
+  title: '隱私權政策',
 };
 
 export default function PrivacyPage() {
@@ -57,13 +57,14 @@ export default function PrivacyPage() {
           <><strong>Neon</strong>：雲端資料庫（只有雲端模式會使用）。</>,
           <><strong>電子郵件寄送服務</strong>：寄送報表與提醒信，信件內容包含您的財務摘要，會經過郵件服務商並存放在您的收件匣。</>,
           <><strong>Yahoo Finance、臺灣證券交易所</strong>：我們的伺服器只會向它們查詢股票代號的報價與名稱，不會傳送您的身分或持股數量。</>,
+          <><strong>Sentry（錯誤監控）</strong>：網站或伺服器發生程式錯誤時，會將錯誤訊息、發生位置（程式碼行號、頁面網址）與瀏覽器版本傳給 Sentry，用來找出並修正問題。我們設定為<strong>不傳送</strong>您的財務資料、帳號資訊、Cookie 與請求內容，也不錄製畫面；瀏覽器端的錯誤經由本站轉送，Sentry 不會直接取得您的 IP 位址。</>,
           <><strong>Parqet（股票 logo 圖示）</strong>：您的瀏覽器會直接向 assets.parqet.com 下載持股的 logo 圖片，對方因此可以取得您的 IP 位址與所查詢的股票代號。</>,
         ]} />
       </LegalSection>
 
       <LegalSection title="六、Cookie 與本機儲存">
         <p>
-          我們只使用登入所需的必要 Cookie（維持登入狀態與防止跨站請求偽造），不使用廣告或追蹤 Cookie，也沒有第三方分析工具。
+          我們只使用登入所需的必要 Cookie（維持登入狀態與防止跨站請求偽造），不使用廣告或追蹤 Cookie，也沒有第三方分析工具（錯誤監控 Sentry 不使用 Cookie，見上一節）。
           本機模式的資料與部分介面偏好（例如隱私遮蔽開關）存放在瀏覽器的 localStorage。
           我們也使用 Service Worker 快取網站的靜態檔案以支援離線開啟，登出時會清除這些快取。
         </p>

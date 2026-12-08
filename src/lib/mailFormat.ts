@@ -1,4 +1,4 @@
-/** 信件共用的跳脫、純文字轉換、日期/金額格式與配色 */
+/** 信件共用的格式化與跳脫工具(報表信、提醒信共用) */
 
 /** 台股股數:整張顯示「N 張」,零股顯示「N 股」,兩者都有時「N 張 M 股」(不可四捨五入成整張) */
 export function formatTwShares(shares: number): string {
@@ -8,7 +8,6 @@ export function formatTwShares(shares: number): string {
   if (odd === 0) return `${lots.toLocaleString('en-US')} 張`;
   return `${lots.toLocaleString('en-US')} 張 ${odd} 股`;
 }
-
 const ENTITIES: Record<string, string> = {
   '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'",
 };
@@ -39,7 +38,6 @@ export function escapeHtml(value: unknown): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-export const esc = escapeHtml;
 
 /** 信件日期:2026年12月7日 星期一 */
 export function emailDate(at: Date = new Date()): string {
@@ -49,7 +47,6 @@ export function emailDate(at: Date = new Date()): string {
 /** 信件金額(四捨五入到元) */
 export const emailMoney = (n: number) => `NT$ ${Math.round(n).toLocaleString('en-US')}`;
 
-/* 信件配色與數字格式 */
 export const C_RED = '#dc2626';
 export const C_YELLOW = '#d97706';
 export const C_GREEN = '#059669';

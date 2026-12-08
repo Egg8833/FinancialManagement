@@ -1,8 +1,7 @@
-import type { LoanItem, StakingItem } from '../types';
+import type { LoanItem, PledgeItem } from '../types';
 import { addMonthsToDateStr } from './dateUtils';
 import { generateSchedule } from './loanUtils';
 import { principalOn } from './debtRepayment';
-import { isBorrow } from './stakingType';
 
 /**
  * 年度借款成本(推算):
@@ -70,7 +69,7 @@ const minStr = (a: string, b: string) => (a < b ? a : b);
 const prevDay = (d: string) => new Date((dayNum(d) - 1) * DAY).toISOString().slice(0, 10);
 
 /** [from, to] 每日本金 × 日利率加總;還款日當天起本金減少 */
-function interestBetween(item: StakingItem, from: string, to: string): number {
+function interestBetween(item: PledgeItem, from: string, to: string): number {
   if (from > to) return 0;
   const daily = (item.apy / 100) / 365;
   const breaks = [...new Set((item.repayments ?? []).map(r => r.date))]
@@ -86,7 +85,7 @@ function interestBetween(item: StakingItem, from: string, to: string): number {
   return total;
 }
 
-export function pledgeInterestForYear(item: StakingItem, year: number, today: string): PledgeInterestRow {
+export function pledgeInterestForYear(item: PledgeItem, year: number, today: string): PledgeInterestRow {
   const yStart = `${year}-01-01`;
   const yEnd = `${year}-12-31`;
   const thisYearStart = `${today.slice(0, 4)}-01-01`;
@@ -152,10 +151,10 @@ export function loanPaymentsForYear(loan: LoanItem, year: number, today: string)
 }
 
 export function annualDebtCost(
-  stakingItems: StakingItem[], loans: LoanItem[], year: number, today: string,
+  pledgeItems: PledgeItem[], loans: LoanItem[], year: number, today: string,
 ): AnnualDebtCost {
-  const pledge = stakingItems
-    .filter(s => isBorrow(s) && (s.value > 0 || !!s.closedDate))
+  const pledge = pledgeItems
+    .filter(s => s.value > 0 || !!s.closedDate)
     .map(s => pledgeInterestForYear(s, year, today))
     .filter(r => r.days > 0 || r.repaid > 0);
   const loanRows = loans.map(l => loanPaymentsForYear(l, year, today)).filter(r => r.periods > 0 || r.payoff > 0);

@@ -2,20 +2,28 @@ import { describe, it, expect } from 'vitest';
 import { parseFinancialState } from './appStateParse';
 
 describe('parseFinancialState', () => {
-  it('每月收支合併舊版整包鍵與依年份拆分的鍵', () => {
+  it('每月收支合併依年份拆分的鍵', () => {
     const item = { id: 'e1', amount: 100 };
     const r = parseFinancialState({
-      monthlyRecords: { '2025-12': { income: [], expense: [item] } },
+      'monthlyRecords:2025': { '2025-12': { income: [], expense: [item] } },
       'monthlyRecords:2026': { '2026-01': { income: [item], expense: [] } },
     });
     expect(Object.keys(r.monthlyRecords).sort()).toEqual(['2025-12', '2026-01']);
     expect(r.monthlyRecords['2026-01'].income).toEqual([item]);
   });
 
+  it('質押借款略過舊版生息資產(stakingType: earn)', () => {
+    const base = { name: 'x', protocol: '元大', amount: 1, value: 1, apy: 2 };
+    const r = parseFinancialState({
+      stakingItems: [{ ...base, id: 'a', stakingType: 'borrow' }, { ...base, id: 'b', stakingType: 'earn' }, { ...base, id: 'c' }],
+    });
+    expect(r.pledgeItems.map(i => i.id)).toEqual(['a', 'c']);
+  });
+
   it('空狀態回傳預設值', () => {
     expect(parseFinancialState({})).toEqual({
       stockItems: [],
-      stakingItems: [],
+      pledgeItems: [],
       loans: [],
       cashflowTemplate: { income: [], expense: [] },
       monthlyRecords: {},
@@ -90,7 +98,7 @@ describe('parseFinancialState', () => {
 
   it('月紀錄只保留格式正確的月份,金額錯誤的項目略過', () => {
     const r = parseFinancialState({
-      monthlyRecords: {
+      'monthlyRecords:2026': {
         '2026-11': { income: [{ amount: 100 }, { amount: 'NaN' }], expense: [] },
         '2026-12': 'broken',
       },

@@ -44,13 +44,13 @@ export function useTaxEstimate(year: number) {
     setStored(prev => ({ ...EMPTY, ...prev, [k]: v }));
 
   const { dividendRecords } = useStockContext();
-  const { allStakingItems, allLoans } = useLoanContext();
+  const { allPledgeItems, allLoans } = useLoanContext();
   const { insurancePolicies } = useBillsContext();
   const monthlyInterest = useInterestIncome();
 
   const data = useMemo(() => {
     const today = localDateStr();
-    const debt = annualDebtCost(allStakingItems, allLoans, year, today);
+    const debt = annualDebtCost(allPledgeItems, allLoans, year, today);
     return {
       dividends: domesticDividends(dividendRecords, year),
       interestEstimate: Math.round(monthlyInterest * 12),
@@ -59,7 +59,7 @@ export function useTaxEstimate(year: number) {
         .filter(l => l.interest > 0)
         .map((l): TaxLoan => ({ id: l.id, name: l.name, interest: Math.round(l.interest) })),
     };
-  }, [dividendRecords, allStakingItems, allLoans, insurancePolicies, monthlyInterest, year]);
+  }, [dividendRecords, allPledgeItems, allLoans, insurancePolicies, monthlyInterest, year]);
 
   const mortgageIds = profile.mortgageIds ?? data.loans.filter(l => looksLikeMortgage(l.name)).map(l => l.id);
   const mortgageInterest = data.loans.filter(l => mortgageIds.includes(l.id)).reduce((s, l) => s + l.interest, 0);

@@ -1,11 +1,12 @@
 import type { Db } from '../db/client';
 import { users, appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
+import { generateAssetReportHtml, reportSubject } from '../lib/reportEmail';
 import {
-  generateAssetReportHtml, buildPledgeAlertHtml, reportSubject,
+  buildPledgeAlertHtml,
   buildDividendReminderHtml, dividendReminderSubject, buildPriceAlertHtml, priceAlertSubject,
   buildBillReminderHtml, billReminderSubject, type BillReminderItem,
-} from '../lib/mail';
+} from '../lib/alertEmails';
 import { dueCardReminders } from '../lib/creditCard';
 import { duePremiumReminders, pruneBillReminderSent } from '../lib/insurance';
 import { planPriceAlerts, priceAlertHits } from '../lib/priceAlertNotify';
@@ -15,6 +16,7 @@ import type { UserReportResult } from './reportEngine';
 import { forEachWithConcurrency } from '../lib/concurrency';
 import { CRON_CONCURRENCY, CRON_TIME_BUDGET_MS } from './cronConfig';
 import type { StockQuote } from '../types';
+import { reportError } from '../lib/errorReporting';
 
 type QuoteMap = Record<string, StockQuote>;
 
@@ -86,6 +88,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
     } catch (e) {
       // 批次查價失敗不中斷:改由個別使用者各自查
       console.error('[daily-check] prefetch quotes failed:', e instanceof Error ? e.message : 'unknown');
+      reportError(e, { area: 'daily-check', step: 'prefetch' });
     }
   }
 
@@ -171,6 +174,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
       const error = e instanceof Error ? e : new Error(String(e));
       // 只記錄 userId,不含 email 等 PII
       console.error(`[daily-check] user ${user.id} failed`, error);
+      reportError(error, { area: 'daily-check' });
       summary.failures.push({ userId: user.id, error: error.message });
     }
   }, { shouldStop: () => Date.now() - startedAt > budget });

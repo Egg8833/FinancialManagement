@@ -10,10 +10,10 @@ import {
   collateralForTargetRatio,
   dropPctToRatio,
 } from './pledgeCalc';
-import type { StakingItem, StockItem, StockQuote } from '../types';
+import type { PledgeItem, StockItem, StockQuote } from '../types';
 
-const staking: StakingItem[] = [
-  { id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 1000000, apy: 2.5, stakingType: 'borrow' },
+const pledges: PledgeItem[] = [
+  { id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 1000000, apy: 2.5 },
 ];
 const stocks: StockItem[] = [
   { id: 'st1', symbol: '2330.TW', shares: 1000, avgCost: 500, collateralShares: 1000, platform: '元大' },
@@ -22,7 +22,7 @@ const quotes: Record<string, StockQuote> = { '2330.TW': { price: 1500, changePer
 
 describe('computePledgeRatios', () => {
   it('依平台分組計算維持率(擔保品市值/借款金額 * 100)', () => {
-    const result = computePledgeRatios(staking, stocks, quotes, 32);
+    const result = computePledgeRatios(pledges, stocks, quotes, 32);
     expect(result).toEqual([{ platform: '元大', ratio: 150, borrowValue: 1000000, collateralValue: 1500000 }]);
   });
 
@@ -33,7 +33,7 @@ describe('computePledgeRatios', () => {
   it('USD 計價股票的擔保品市值會換算成台幣', () => {
     const usdStock: StockItem[] = [{ id: 'st2', symbol: 'AAPL', shares: 100, avgCost: 150, collateralShares: 100, platform: '元大' }];
     const usdQuotes: Record<string, StockQuote> = { AAPL: { price: 200, changePercent: 0, currency: 'USD' } };
-    const result = computePledgeRatios(staking, usdStock, usdQuotes, 32);
+    const result = computePledgeRatios(pledges, usdStock, usdQuotes, 32);
     expect(result[0].collateralValue).toBe(200 * 100 * 32);
   });
 });

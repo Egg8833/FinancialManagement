@@ -1,5 +1,4 @@
-import type { AssetCategory, StakingItem } from '../types';
-import { isBorrow } from './stakingType';
+import type { AssetCategory, PledgeItem } from '../types';
 import { formatMoney, MASK } from './moneyFormat';
 
 export type DashboardAlert = { level: 'warn' | 'info'; message: string; href: string; cta: string };
@@ -18,7 +17,7 @@ export function liquidAssetsOf(assets: AssetCategory[]): number {
 export function dashboardAlerts(p: {
   monthlyNetCashFlow: number;
   runwayMonths: number | null;
-  stakingItems: StakingItem[];
+  pledgeItems: PledgeItem[];
   showValues: boolean;
 }): DashboardAlert[] {
   const out: DashboardAlert[] = [];
@@ -29,7 +28,7 @@ export function dashboardAlerts(p: {
   if (p.runwayMonths !== null && p.runwayMonths < RUNWAY_WARN_MONTHS) {
     out.push({ level: 'warn', message: `現金彈藥僅剩 ${p.runwayMonths.toFixed(1)} 個月，建議補充流動資金`, href: '/cashflow', cta: '查看現金流' });
   }
-  for (const item of p.stakingItems.filter(isBorrow)) {
+  for (const item of p.pledgeItems) {
     if (item.apy > HIGH_BORROW_APY) {
       out.push({ level: 'warn', message: `「${item.name}」借貸年利率 ${item.apy}%，注意資金成本`, href: '/debt', cta: '查看負債' });
     }

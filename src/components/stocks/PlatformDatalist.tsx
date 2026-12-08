@@ -3,7 +3,6 @@
 import { useMemo } from 'react';
 import { useLoanContext } from '../../context/LoanContext';
 import { useStockContext } from '../../context/StockContext';
-import { isBorrow } from '../../lib/stakingType';
 
 export const PLATFORM_DATALIST_ID = 'stock-platform-options';
 
@@ -15,15 +14,14 @@ const COMMON_BROKERS = ['元大', '凱基', '富邦', '國泰', '永豐', '群�
  */
 export function PlatformDatalist() {
   const { stockItems } = useStockContext();
-  const { stakingItems } = useLoanContext();
+  const { pledgeItems } = useLoanContext();
   const options = useMemo(() => {
-    const pledge = stakingItems
-      .filter(i => isBorrow(i))
+    const pledge = pledgeItems
       .map(i => i.protocol?.trim())
       .filter((p): p is string => !!p);
     const used = stockItems.map(i => i.platform?.trim()).filter((p): p is string => !!p);
     return Array.from(new Set([...pledge, ...used, ...COMMON_BROKERS]));
-  }, [stockItems, stakingItems]);
+  }, [stockItems, pledgeItems]);
 
   return (
     <datalist id={PLATFORM_DATALIST_ID}>

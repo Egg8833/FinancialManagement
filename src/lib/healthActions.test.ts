@@ -1,0 +1,61 @@
+import { describe, it, expect } from 'vitest';
+import { buildHealthActions, type HealthActionInput } from './healthActions';
+import type { MetricResult } from './healthScore';
+
+const debtMetric = (score: number): MetricResult => ({
+  key: 'debt', label: '負債', score, rawValue: 0, benchmark: '負債比 ≤ 30%', advice: '',
+});
+
+/** 各項都達標的基準狀態:6 個月備用金、投資 40%、儲蓄率 30%、負債滿分 */
+const healthy: HealthActionInput = {
+  totalMonthlyIncome: 100_000,
+  totalMonthlyExpense: 70_000,
+  monthlyNetCashFlow: 30_000,
+  monthlyPrincipalRepaid: 0,
+  totalAssets: 1_000_000,
+  totalLiabilities: 0,
+  liquidAssets: 420_000,
+  investmentAssets: 400_000,
+  debtMetric: debtMetric(100),
+};
+
+describe('buildHealthActions', () => {
+  it('全部達標時沒有行動項目', () => {
+    expect(buildHealthActions(healthy)).toEqual([]);
+  });
+
+  it('備用金不足:補足 6 個月支出,不到 3 個月為高優先', () => {
+    const [a] = buildHealthActions({ ...healthy, liquidAssets: 140_000 }); // 2 個月
+    expect(a).toMatchObject({ key: 'liquidity', amount: 280_000, isMonthly: false, priority: '高', href: '/' });
+    // 2 個月 → 分數 20,補滿可加 (100-20)*0.2 = 16 分
+    expect(a.scoreGain).toBe(16);
+  });
+
+  it('負債:算出降到負債比 30% 要還的金額', () => {
+    const [a] = buildHealthActions({ ...healthy, totalLiabilities: 500_000, debtMetric: debtMetric(30) });
+    expect(a).toMatchObject({ key: 'debt', amount: 200_000, priority: '高', current: '負債比 50.0%' });
+    expect(a.scoreGain).toBe(Math.round(70 * 0.25));
+  });
+
+  it('負債比已達標但分數未滿(還款負擔重):改提示降低月付,金額為 0', () => {
+    const [a] = buildHealthActions({ ...healthy, totalLiabilities: 100_000, debtMetric: debtMetric(80) });
+    expect(a).toMatchObject({ key: 'debt', amount: 0, action: '降低每月還款負擔', priority: '中' });
+  });
+
+  it('儲蓄率:還貸款本金算儲蓄,不足部分以每月金額呈現', () => {
+    const [a] = buildHealthActions({ ...healthy, monthlyNetCashFlow: 5_000, monthlyPrincipalRepaid: 5_000 });
+    expect(a).toMatchObject({ key: 'savings', amount: 20_000, isMonthly: true, priority: '低' });
+  });
+
+  it('依優先度排序:高 → 中 → 低', () => {
+    const items = buildHealthActions({
+      ...healthy,
+      liquidAssets: 70_000,           // 1 個月 → 高
+      investmentAssets: 100_000,      // 10% → 中
+      monthlyNetCashFlow: 15_000,     // 15% → 低
+    });
+    expect(items.map(i => [i.key, i.priority])).toEqual([
+      ['liquidity', '高'], ['investment', '中'], ['savings', '低'],
+    ]);
+  });
+});

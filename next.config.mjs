@@ -1,4 +1,5 @@
 import path from 'path';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -76,4 +77,22 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry:有設定 SENTRY_AUTH_TOKEN(連同 SENTRY_ORG、SENTRY_PROJECT)時,建置時上傳 source map(上傳後從輸出刪除,不公開);
+// 未設定時只包一層、不上傳。執行期是否啟用由 NEXT_PUBLIC_SENTRY_DSN 決定(見 src/lib/sentryOptions.ts)。
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  telemetry: false,
+  // 只用錯誤監控:建置時移除用不到的效能追蹤、Session Replay 與除錯程式碼,縮小前端 JS
+  // (之後若要開啟效能追蹤或 Replay,必須先拿掉對應的 exclude)
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeTracing: true,
+    excludeReplayShadowDom: true,
+    excludeReplayIframe: true,
+    excludeReplayWorker: true,
+  },
+});

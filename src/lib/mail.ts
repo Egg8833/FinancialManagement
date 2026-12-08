@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { htmlToText } from './format';
+import { htmlToText } from './mailFormat';
 
 let _transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 

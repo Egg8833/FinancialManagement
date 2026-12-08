@@ -34,8 +34,6 @@ interface SettingsContextType {
   /** 到價提醒 Email(伺服器每日排程寄送) */
   priceAlertEmail: boolean;
   setPriceAlertEmail: (v: boolean) => void;
-  netWorthGoal: number;
-  setNetWorthGoal: (v: number | ((p: number) => number)) => void;
   fireSettings: FireSettings;
   setFireSettings: (v: FireSettings | ((p: FireSettings) => FireSettings)) => void;
   lifeEvents: LifeEvent[];
@@ -81,7 +79,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [fxUpdatedAt, setFxUpdatedAt] = useSyncedState<string>('fxUpdatedAt', '', 'app-fx-updated-v1');
   const [fxAutoUpdate, setFxAutoUpdate] = useSyncedState<boolean>('fxAutoUpdate', true, 'app-fx-auto-v1');
   const [reportSchedule, setReportSchedule] = useSyncedState<'none' | 'weekly' | 'monthly'>('reportSchedule', 'none', 'app-report-schedule-v1');
-  const [netWorthGoal, setNetWorthGoal] = useSyncedState<number>('netWorthGoal', 0, 'app-net-worth-goal-v1');
   const [dividendReminder, setDividendReminder] = useSyncedState<boolean>('dividendReminder', false, 'app-dividend-reminder-v1');
   const [priceAlertEmail, setPriceAlertEmail] = useSyncedState<boolean>('priceAlertEmail', false, 'app-price-alert-email-v1');
   const [fireSettings, setFireSettings] = useSyncedState<FireSettings>('fireSettings', DEFAULT_FIRE, 'app-fire-settings-v1');
@@ -102,7 +99,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     lastReportSent, setLastReportSent,
     dividendReminder, setDividendReminder,
     priceAlertEmail, setPriceAlertEmail,
-    netWorthGoal, setNetWorthGoal,
     fireSettings, setFireSettings,
     lifeEvents, setLifeEvents,
     onboardingDone, setOnboardingDone,
@@ -111,7 +107,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     lastExportDate, setLastExportDate,
   }), [showValues, setShowValues, userName, setUserName, userEmail, setUserEmail,
       usdToTwd, setUsdToTwd, fxRates, setFxRates, fxUpdatedAt, setFxUpdatedAt, fxAutoUpdate, setFxAutoUpdate, reportSchedule, setReportSchedule, lastReportSent, setLastReportSent,
-      dividendReminder, setDividendReminder, priceAlertEmail, setPriceAlertEmail, netWorthGoal, setNetWorthGoal, fireSettings, setFireSettings, lifeEvents, setLifeEvents,
+      dividendReminder, setDividendReminder, priceAlertEmail, setPriceAlertEmail, fireSettings, setFireSettings, lifeEvents, setLifeEvents,
       onboardingDone, setOnboardingDone, enablePledgeTracking,
       pledgeAlertLastSent, setPledgeAlertLastSent, lastExportDate, setLastExportDate]);
 

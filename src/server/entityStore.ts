@@ -1,4 +1,4 @@
-import { and, asc, eq, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { assets, liabilities, snapshots, appState, type EntityTable } from '../db/schema';
 import { ApiError } from './apiHelpers';
@@ -10,15 +10,39 @@ export const MAX_ROWS_PER_USER = new Map<EntityTable, number>([
   [assets, 200],
   [liabilities, 500],
   [snapshots, 5000],
-  [appState, 200],
+  [appState, 100],
+]);
+
+/**
+ * 每位使用者在各表的資料總量上限(位元組,以 JSON 文字長度計)。
+ * 搭配筆數上限,避免單一帳號塞入大量資料把資料庫空間用完。
+ * 2026-12 實測:每人設定最多約 15KB、快照單筆約 1~3KB。
+ */
+export const MAX_BYTES_PER_USER = new Map<EntityTable, number>([
+  [assets, 1024 * 1024],
+  [liabilities, 1024 * 1024],
+  [snapshots, 20 * 1024 * 1024],
+  [appState, 5 * 1024 * 1024],
 ]);
 
 const tooMany = (max: number) => new ApiError(422, 'too_many_rows', `資料筆數超過上限(${max} 筆)`);
+const tooLarge = () => new ApiError(422, 'quota_exceeded', '資料總量超過上限');
+const jsonBytes = (data: unknown) => Buffer.byteLength(JSON.stringify(data) ?? '', 'utf8');
 
 export function createEntityStore(table: EntityTable) {
   const byUser = (userId: string) => eq(table.userId, userId);
   const byKey = (userId: string, id: string) => and(byUser(userId), eq(table.id, id));
   const maxRows = MAX_ROWS_PER_USER.get(table) ?? Infinity;
+  const maxBytes = MAX_BYTES_PER_USER.get(table) ?? Infinity;
+
+  /** 寫入 id 這筆(大小 newBytes)後,該使用者在此表的總量是否仍在上限內 */
+  async function assertQuota(db: Db, userId: string, id: string, newBytes: number): Promise<void> {
+    if (!Number.isFinite(maxBytes)) return;
+    if (newBytes > maxBytes) throw tooLarge();
+    const [row] = await db.select({ total: sql<string>`coalesce(sum(octet_length(${table.data}::text)), 0)` })
+      .from(table).where(and(byUser(userId), ne(table.id, id)));
+    if (Number(row?.total ?? 0) + newBytes > maxBytes) throw tooLarge();
+  }
 
   return {
     async getAll(db: Db, userId: string): Promise<EntityRow[]> {
@@ -31,6 +55,7 @@ export function createEntityStore(table: EntityTable) {
      * 只需一次資料庫往返(原本要 4 次)。沒有寫入時才再查一次以判斷是重複還是超過上限。
      */
     async create(db: Db, userId: string, id: string, data: unknown): Promise<void> {
+      await assertQuota(db, userId, id, jsonBytes(data));
       const limit = Number.isFinite(maxRows) ? maxRows : Number.MAX_SAFE_INTEGER;
       const inserted = await db.insert(table).select(
         db.select({
@@ -55,6 +80,7 @@ export function createEntityStore(table: EntityTable) {
     },
 
     async update(db: Db, userId: string, id: string, data: unknown, version: number): Promise<number> {
+      await assertQuota(db, userId, id, jsonBytes(data));
       const updated = await db.update(table)
         .set({ data, version: version + 1, updatedAt: new Date() })
         .where(and(byKey(userId, id), eq(table.version, version)))
@@ -72,6 +98,7 @@ export function createEntityStore(table: EntityTable) {
 
     async replaceAll(db: Db, userId: string, rows: { id: string; data: unknown }[]): Promise<void> {
       if (rows.length > maxRows) throw tooMany(maxRows);
+      if (rows.reduce((s, r) => s + jsonBytes(r.data), 0) > maxBytes) throw tooLarge();
       if (rows.length === 0) {
         await db.delete(table).where(byUser(userId));
         return;

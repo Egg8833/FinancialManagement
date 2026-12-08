@@ -1,8 +1,10 @@
-import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf } from '../pledgeCalc';
-import { QUOTE_SOURCE_NOTICE } from '../siteInfo';
-import type { DividendOutlookItem } from '../dividendOutlook';
-import type { PriceAlertHit } from '../priceAlertNotify';
-import { emailDate, emailMoney, esc } from './format';
+import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf } from './pledgeCalc';
+import { QUOTE_SOURCE_NOTICE } from './siteInfo';
+import type { DividendOutlookItem } from './dividendOutlook';
+import type { PriceAlertHit } from './priceAlertNotify';
+import { escapeHtml as esc, emailDate, emailMoney } from './mailFormat';
+
+/* ── 提醒類信件:質押維持率、除息、帳單/保費、到價 ── */
 
 /** 提醒表格的表頭列 */
 function alertTableHead(cols: [label: string, align: 'left' | 'right'][]): string {

@@ -6,7 +6,7 @@ import type { AssetCategory, LiabilityItem, AssetSnapshot } from '../types';
 import type { EntityRepository } from '../repositories/types';
 import { createLocalRepository } from '../repositories/localRepository';
 import { createRemoteRepository } from '../repositories/remoteRepository';
-import { DEFAULT_DEMO_ASSETS, DEFAULT_DEMO_LIABILITIES, LEGACY_DEMO } from '../lib/demoData';
+import { DEFAULT_DEMO_ASSETS, DEFAULT_DEMO_LIABILITIES } from '../lib/demoData';
 
 export const LOCAL_KEYS = {
   assets: 'app-assets-v1',
@@ -20,10 +20,6 @@ export const LOCAL_KEYS = {
  */
 export const initialAssets: AssetCategory[] = DEFAULT_DEMO_ASSETS;
 export const initialLiabilities: LiabilityItem[] = DEFAULT_DEMO_LIABILITIES;
-
-/** 舊版示範資料（定義搬到 src/lib/demoData.ts，這裡保留 re-export 維持相容） */
-export const legacyInitialAssets: AssetCategory[] = LEGACY_DEMO.assets;
-export const legacyInitialLiabilities: LiabilityItem[] = LEGACY_DEMO.liabilities;
 
 export type Repos = {
   assets: EntityRepository<AssetCategory>;

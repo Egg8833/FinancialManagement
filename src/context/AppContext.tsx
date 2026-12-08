@@ -9,7 +9,7 @@
  *   useDataActions      — 清除資料、載入/清除範例(參考穩定)
  */
 
-import { createContext, useContext, ReactNode, useMemo, useEffect } from 'react';
+import { createContext, useContext, ReactNode, useMemo } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import type { FinancialGoal } from '../types';
 import { useStockContext } from './StockContext';
@@ -20,14 +20,11 @@ import { AssetProvider } from './AssetContext';
 import { BillsProvider } from './BillsContext';
 import { totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import { buildDemoDataset, type DemoPersonaKey } from '../lib/demoData';
-import { isBorrow } from '../lib/stakingType';
 import { usePortfolioMetrics } from './app/usePortfolioMetrics';
-import { useDataActionHandlers, useLegacyDemoMigration } from './app/useDataActionHandlers';
+import { useDataActionHandlers } from './app/useDataActionHandlers';
 import { useGoogleIdentitySync } from './app/useGoogleIdentitySync';
 import { useAutoDailySnapshot } from './app/useAutoDailySnapshot';
 import { useFxAutoUpdate } from './app/useFxAutoUpdate';
-import { useEarnMigration } from './app/useEarnMigration';
-import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
 const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
@@ -109,16 +106,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   useGoogleIdentitySync();
   useAutoDailySnapshot({ assetsLoading, netWorth, takeSnapshot });
   useFxAutoUpdate(assetsLoading);
-  useEarnMigration(assetsLoading);
 
-  // 一次性:舊版獨立的「淨資產目標」(settings.netWorthGoal)搬進財務目標
-  const { netWorthGoal: legacyNetWorthGoal, setNetWorthGoal: setLegacyNetWorthGoal } = useSettingsContext();
-  useEffect(() => {
-    if (assetsLoading || !(legacyNetWorthGoal > 0)) return;
-    setGoals(prev => (netWorthGoalOf(prev) ? prev : upsertNetWorthGoal(prev, legacyNetWorthGoal)));
-    setLegacyNetWorthGoal(0);
-  }, [assetsLoading, legacyNetWorthGoal, setGoals, setLegacyNetWorthGoal]);
-  useLegacyDemoMigration({ assetsLoading, loadDemoDataset });
 
   const summary = useMemo<PortfolioSummary>(() => ({
     assetsLoading, netWorth, momDelta,
@@ -152,25 +140,19 @@ function AppContextBridge({ children }: { children: ReactNode }) {
 
 function AppProviderInner({ children }: { children: ReactNode }) {
   const { usdToTwd } = useSettingsContext();
-  const { loans, stakingItems, stakingEarnTotal } = useLoanContext();
+  const { loans, pledgeItems } = useLoanContext();
   const { stockItems, stockQuotes } = useStockContext();
 
-  // 跨 domain 計算（需要 stockQuotes + usdToTwd + stakingItems）
+  // 跨 domain 計算（需要 stockQuotes + usdToTwd + pledgeItems）
   const totalStockValueTWD = useMemo(
     () => calcTotalStockValueTWD(stockItems, stockQuotes, usdToTwd),
     [stockItems, stockQuotes, usdToTwd],
   );
 
-  const borrowItems = useMemo(
-    () => stakingItems.filter(i => isBorrow(i)),
-    [stakingItems]
-  );
-
   return (
     <AssetProvider
-      stakingEarnTotal={stakingEarnTotal}
       totalStockValueTWD={totalStockValueTWD}
-      borrowItems={borrowItems}
+      borrowItems={pledgeItems}
       loans={loans}
     >
       <AppContextBridge>{children}</AppContextBridge>

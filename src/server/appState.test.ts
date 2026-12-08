@@ -43,9 +43,10 @@ describe('app_state 表：通用鍵值狀態', () => {
     ).rejects.toMatchObject({ status: 409, code: 'version_conflict' });
   });
 
-  it('appStateEntrySchema 接受任意 value 形狀，只驗證 id 為字串', () => {
+  it('appStateEntrySchema 接受任意 value 形狀,id 須為白名單鍵名', () => {
     expect(appStateEntrySchema.safeParse({ id: 'loans', value: [1, 2, 3] }).success).toBe(true);
-    expect(appStateEntrySchema.safeParse({ id: 'x', value: null }).success).toBe(true);
+    expect(appStateEntrySchema.safeParse({ id: 'goals', value: null }).success).toBe(true);
+    expect(appStateEntrySchema.safeParse({ id: 'x', value: null }).success).toBe(false);
     expect(appStateEntrySchema.safeParse({ value: 1 }).success).toBe(false);
   });
 });
