@@ -1,5 +1,5 @@
 import type { Db } from '../db/client';
-import { generateAssetReportHtml, reportSubject } from '../lib/mail';
+import { generateAssetReportHtml, reportSubject } from '../lib/reportEmail';
 import type { UserReportResult } from './reportEngine';
 import { computeDividendOutlook, type GetUpcomingDividendData } from './reportDividends';
 import { localDateStr } from '../lib/dateUtils';

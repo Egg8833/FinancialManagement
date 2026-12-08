@@ -4,7 +4,7 @@ import { LegalPage, LegalSection, LegalList } from '../../components/legal/Legal
 import { SITE_INFO } from '../../lib/siteInfo';
 
 export const metadata: Metadata = {
-  title: `服務條款 - ${SITE_INFO.siteName}`,
+  title: '服務條款',
 };
 
 export default function TermsPage() {

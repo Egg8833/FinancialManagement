@@ -4,7 +4,7 @@ import { LegalPage, LegalSection, LegalList } from '../../components/legal/Legal
 import { SITE_INFO } from '../../lib/siteInfo';
 
 export const metadata: Metadata = {
-  title: `隱私權政策 - ${SITE_INFO.siteName}`,
+  title: '隱私權政策',
 };
 
 export default function PrivacyPage() {

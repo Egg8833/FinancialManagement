@@ -11,7 +11,7 @@ import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type
 import { monthKey } from '../lib/utils';
 import { checkPriceAlert, isUSDPosition, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import type { DividendOutlookInput } from '../lib/dividendOutlook';
-import type { ReportPayload } from '../lib/mail';
+import type { ReportPayload } from '../lib/reportEmail';
 import { parseFinancialState } from './appStateParse';
 import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';

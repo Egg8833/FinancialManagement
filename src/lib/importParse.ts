@@ -123,3 +123,30 @@ export const CSV_TEMPLATES: Record<ImportType, string> = {
   income:  '類型,名稱,金額,類別,週期性,月預算\nincome,薪資收入,80000,Salary,true,\nincome,兼職收入,20000,Freelance,true,\n',
   expense: '類型,名稱,金額,類別,週期性,月預算\nexpense,房租,20000,Housing,true,25000\nexpense,伙食費,15000,Food,true,\n',
 };
+
+// ─── 套用匯入結果 ──────────────────────────────────────────────────────────────
+
+/** 取出解析結果中的有效資料 */
+export function validRowsOf<T>(result: ParseResult<T>): T[] {
+  return result.rows.filter((r): r is ValidRow<T> => r.valid).map(r => r.data);
+}
+
+/** 匯入股票:代號已存在時更新股數與成本(保留其他欄位),否則新增 */
+export function mergeImportedStocks(prev: StockItem[], rows: ParsedStock[], genId: () => string): StockItem[] {
+  const updated = [...prev];
+  for (const row of rows) {
+    const idx = updated.findIndex(s => s.symbol === row.symbol);
+    if (idx >= 0) updated[idx] = { ...updated[idx], shares: row.shares, avgCost: row.avgCost };
+    else updated.push({ ...row, id: genId() });
+  }
+  return updated;
+}
+
+/** 匯入資產項目:加到對應類別的最後面;沒有新項目的類別維持原物件 */
+export function appendImportedAssets(assets: AssetCategory[], rows: ParsedAsset[], genId: () => string): AssetCategory[] {
+  return assets.map(cat => {
+    const toAdd = rows.filter(r => r.categoryId === cat.id);
+    if (toAdd.length === 0) return cat;
+    return { ...cat, items: [...cat.items, ...toAdd.map(r => ({ id: genId(), ...r.item }))] };
+  });
+}

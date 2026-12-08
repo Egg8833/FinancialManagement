@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { parseStocks, parseAssets, parseCashflow, CSV_TEMPLATES } from './importParse';
-import type { AssetCategory } from '../types';
+import {
+  parseStocks, parseAssets, parseCashflow, CSV_TEMPLATES,
+  validRowsOf, mergeImportedStocks, appendImportedAssets,
+} from './importParse';
+import type { AssetCategory, StockItem } from '../types';
 
 /** 把 CSV 範本字串轉成 sheet_to_json({ header: 1 }) 的格式 */
 const csv = (text: string) => text.trim().split('\n').map(line => line.split(','));
@@ -78,5 +81,35 @@ describe('parseCashflow', () => {
     const r = parseCashflow([['h'], ['expense', '旅遊', '30000', 'Travel', 'FALSE']], 'expense');
     const row = r.rows[0];
     expect(row.valid && row.data.isRecurring).toBe(false);
+  });
+});
+
+describe('套用匯入結果', () => {
+  const seqId = () => { let n = 0; return () => `new-${++n}`; };
+
+  it('validRowsOf 只取有效列', () => {
+    const r = parseStocks([['代號', '股數', '平均成本'], ['2330.TW', '1000', '600'], ['', 'abc', '']]);
+    expect(validRowsOf(r).map(d => d.symbol)).toEqual(['2330.TW']);
+  });
+
+  it('mergeImportedStocks:既有代號只更新股數與成本,新代號新增', () => {
+    const prev: StockItem[] = [{ id: 's1', symbol: '2330.TW', shares: 1, avgCost: 1, platform: '元大', notes: '保留' }];
+    const next = mergeImportedStocks(prev, [
+      { symbol: '2330.TW', shares: 2000, avgCost: 1_200_000 },
+      { symbol: 'AAPL', shares: 5, avgCost: 900 },
+    ], seqId());
+    expect(next[0]).toEqual({ id: 's1', symbol: '2330.TW', shares: 2000, avgCost: 1_200_000, platform: '元大', notes: '保留' });
+    expect(next[1]).toEqual({ id: 'new-1', symbol: 'AAPL', shares: 5, avgCost: 900 });
+    expect(prev[0].shares).toBe(1); // 不改動原陣列
+  });
+
+  it('appendImportedAssets:加到對應類別最後,其他類別維持原物件', () => {
+    const cash = { id: 'cash', title: '現金', description: '', colorClass: '', bgClass: '', items: [{ id: 'i1', name: '錢包', amount: 100 }] } as AssetCategory;
+    const other = { ...cash, id: 'other', items: [] } as AssetCategory;
+    const next = appendImportedAssets([cash, other], [
+      { categoryId: 'cash', categoryTitle: '現金', item: { name: '存款', amount: 5000 } },
+    ], seqId());
+    expect(next[0].items).toEqual([{ id: 'i1', name: '錢包', amount: 100 }, { id: 'new-1', name: '存款', amount: 5000 }]);
+    expect(next[1]).toBe(other);
   });
 });

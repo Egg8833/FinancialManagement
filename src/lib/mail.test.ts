@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildPledgeAlertHtml, generateAssetReportHtml, escapeHtml, htmlToText, reportSubject, formatTwShares } from './mail';
+import { buildPledgeAlertHtml } from './alertEmails';
+import { generateAssetReportHtml, reportSubject } from './reportEmail';
+import { escapeHtml, htmlToText, formatTwShares } from './mailFormat';
 
 describe('buildPledgeAlertHtml', () => {
   it('danger 等級會標示「緊急」與平台名稱、比率', () => {
