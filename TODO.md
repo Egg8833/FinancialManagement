@@ -21,3 +21,14 @@ LINE Notify 已停用，改用 LINE Messaging API。
 - [ ] 評估是否實作（代價：高隱私模式下報表只寄通知、沒開 app 的日子沒有自動快照）
 - [ ] 實作前請審查代理再審一次規格
 - [ ] 分期：P1 加密核心 → P2 最小揭露提醒 → P3 變更密語、隱私權頁等
+
+## 舊資料遷移清理（2027-03 之後）
+
+以下遷移於 2026-12 上線，等使用者大多開過新版再移除（程式內標 `TODO(2027-03)`）：
+
+- [ ] `useEarnMigration`（生息資產搬到資產卡片）、`planEarnMigration`
+- [ ] `useLegacyDemoMigration`（舊版訪客範例）
+- [ ] 舊版淨資產目標 `netWorthGoal` 搬進財務目標
+- [ ] 每月收支舊整包鍵 `monthlyRecords` 的讀取與搬移
+- [ ] 移除後一併改名：`stakingItems`／`StakingItem` → pledge（只剩質押借款）；資料內的 `stakingType` 欄位與儲存鍵名維持不變或另寫遷移
+- [ ] 評估 `usdToTwd` 併入 `fxRates`（約 170 處引用）

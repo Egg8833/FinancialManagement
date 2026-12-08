@@ -42,7 +42,7 @@ export function useMonthlyRecords(): [MonthlyRecords, Dispatch<SetStateAction<Mo
     void persistMonthlyRecords(getMap(), next, setValue);
   }, [ready, getMap, setValue]);
 
-  // 舊版整包資料(或訪客資料匯入雲端時寫入的舊鍵)自動搬移到年度鍵。
+  // 舊版整包資料自動搬移到年度鍵。TODO(2027-03): 上線滿三個月後移除搬移與 LEGACY_MONTHLY_KEY 讀取。
   // 每個 session 只主動嘗試一次(失敗不重試迴圈);之後任何一次編輯也會順帶完成搬移。
   const migrationTriedRef = useRef(false);
   const needsMigration = mode === 'cloud' && ready && cloudValue !== EMPTY && hasLegacyMonthlyData(getMap());

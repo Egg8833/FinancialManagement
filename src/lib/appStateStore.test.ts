@@ -98,6 +98,30 @@ describe('createAppStateStore', () => {
     expect(repo.getAll).toHaveBeenCalledTimes(2);
   });
 
+  it('updateValue 遇到衝突:以最新雲端值重算後重送,不丟掉任一邊的修改', async () => {
+    const { repo, rows } = fakeRepo([{ id: 'list', value: ['a'] }]);
+    const store = createAppStateStore(repo, { onConflict: vi.fn() });
+    await store.load();
+    // 其他裝置在這之間新增了 b
+    rows.set('list', { id: 'list', value: ['a', 'b'] });
+    repo.update.mockRejectedValueOnce(new ConflictError());
+    const ok = await store.updateValue('list', prev => [...(prev as string[]), 'c'], []);
+    expect(ok).toBe(true);
+    expect(store.getSnapshot().map.list).toEqual(['a', 'b', 'c']);
+    expect(repo.update).toHaveBeenLastCalledWith({ id: 'list', value: ['a', 'b', 'c'] });
+  });
+
+  it('updateValue 重送後仍衝突:放棄並呼叫 onConflict', async () => {
+    const { repo } = fakeRepo([{ id: 'n', value: 0 }]);
+    repo.update.mockRejectedValue(new ConflictError());
+    const onConflict = vi.fn();
+    const store = createAppStateStore(repo, { onConflict });
+    await store.load();
+    expect(await store.updateValue('n', v => (v as number) + 1, 0)).toBe(false);
+    expect(repo.update).toHaveBeenCalledTimes(2);
+    expect(onConflict).toHaveBeenCalledOnce();
+  });
+
   it('subscribe:狀態變更時通知,且 snapshot 參考會變', async () => {
     const { repo } = fakeRepo();
     const store = createAppStateStore(repo);

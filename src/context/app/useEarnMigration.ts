@@ -9,6 +9,7 @@ import { ASSET_CATEGORY_TEMPLATES } from '../../lib/demoData';
 import { isEarn } from '../../lib/stakingType';
 
 /**
+ * TODO(2027-03): 上線滿三個月後移除(連同 planEarnMigration、isEarn 相關判斷)。
  * 一次性:舊版負債頁的「生息資產」搬到總覽「流動資金」卡片(變成帶年利率的資產項目)。
  * 先寫資產、再移除 staking;中途失敗下次載入會再跑,已搬過的項目 id 相同不會重複加入。
  */

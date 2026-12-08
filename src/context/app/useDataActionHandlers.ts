@@ -78,7 +78,8 @@ export function useDataActionHandlers(setGoals: SetGoals) {
   return { clearAllData, loadDemoDataset, clearDemoData };
 }
 
-/** 一次性:既有訪客若仍是未修改的舊版範例,換成新版範例或修正過期日期(只在訪客模式、只跑一次) */
+/** TODO(2027-03): 上線滿三個月後移除(連同 planLegacyDemoMigration)。
+ *  一次性:既有訪客若仍是未修改的舊版範例,換成新版範例或修正過期日期(只在訪客模式、只跑一次) */
 export function useLegacyDemoMigration(params: {
   assetsLoading: boolean;
   loadDemoDataset: (persona: DemoPersonaKey) => void;

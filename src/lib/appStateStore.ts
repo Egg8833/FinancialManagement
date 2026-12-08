@@ -14,7 +14,7 @@ export interface AppStateSnapshot {
 }
 
 export interface AppStateStoreOptions {
-  /** 版本衝突(其他裝置改過);store 已自動重新載入 */
+  /** 版本衝突(其他裝置改過)且無法自動合併;store 已自動重新載入 */
   onConflict?: () => void;
   /** 其他寫入失敗;store 已自動還原為伺服器最後確認的值 */
   onError?: (e: unknown) => void;
@@ -28,6 +28,7 @@ export interface AppStateStoreOptions {
  *   避免把尚未載入時的預設值寫回雲端、覆蓋使用者的真實資料。
  * - 寫入為樂觀更新;map 立即同步更新,所以連續的函式型更新會以最新值為基礎。
  * - 失敗時只在「這是該鍵最新一次寫入」時才還原,避免舊請求的失敗蓋掉較新的值。
+ * - updateValue 遇到版本衝突時,以重新載入後的雲端值重算並重送一次(兩台裝置同時改不會丟資料)。
  */
 export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: AppStateStoreOptions = {}) {
   let snapshot: AppStateSnapshot = { status: 'loading', map: {} };
@@ -60,7 +61,11 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
     }
   }
 
-  async function setValue(key: string, value: unknown): Promise<boolean> {
+  /**
+   * 送出一筆寫入。rebase 有值時,版本衝突(其他裝置改過同一鍵)會先重新載入,
+   * 再以最新的雲端值重算一次並重送(只重試一次),而不是直接丟掉這次修改。
+   */
+  async function commit(key: string, value: unknown, rebase?: () => unknown): Promise<boolean> {
     if (snapshot.status !== 'ready') return false;
 
     const mySeq = ++seq;
@@ -78,8 +83,11 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
     } catch (e) {
       if (isNew && !(key in confirmed)) existingKeys.delete(key);
       if (e instanceof ConflictError) {
-        opts.onConflict?.();
         await load();
+        // 之後已有同鍵的新寫入:交給那筆處理,這筆不再重送
+        if (latestSeq.get(key) !== mySeq) return false;
+        if (rebase && snapshot.status === 'ready') return commit(key, rebase());
+        opts.onConflict?.();
         return false;
       }
       if (latestSeq.get(key) === mySeq) {
@@ -92,9 +100,15 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
     }
   }
 
+  /** 直接寫入整個值;衝突時以雲端為準(重新載入、放棄這次寫入) */
+  function setValue(key: string, value: unknown): Promise<boolean> {
+    return commit(key, value);
+  }
+
+  /** 以目前值計算新值;衝突時以最新雲端值重算後重送一次,不會蓋掉其他裝置的修改 */
   function updateValue(key: string, updater: (prev: unknown) => unknown, defaultValue: unknown): Promise<boolean> {
-    const current = key in snapshot.map ? snapshot.map[key] : defaultValue;
-    return setValue(key, updater(current));
+    const current = () => (key in snapshot.map ? snapshot.map[key] : defaultValue);
+    return commit(key, updater(current()), () => updater(current()));
   }
 
   return {

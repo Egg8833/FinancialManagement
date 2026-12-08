@@ -33,8 +33,6 @@ import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
 const EMPTY_GOALS: FinancialGoal[] = [];
 
-const STORAGE_SCHEMA_VERSION = 1;
-
 // ─── Context 定義 ────────────────────────────────────────────────────────────
 
 interface PortfolioSummary {
@@ -114,6 +112,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   useEarnMigration(assetsLoading);
 
   // 一次性:舊版獨立的「淨資產目標」(settings.netWorthGoal)搬進財務目標
+  // TODO(2027-03): 上線滿三個月後移除(連同 SettingsContext 的 netWorthGoal)
   const { netWorthGoal: legacyNetWorthGoal, setNetWorthGoal: setLegacyNetWorthGoal } = useSettingsContext();
   useEffect(() => {
     if (assetsLoading || !(legacyNetWorthGoal > 0)) return;
@@ -121,15 +120,6 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     setLegacyNetWorthGoal(0);
   }, [assetsLoading, legacyNetWorthGoal, setGoals, setLegacyNetWorthGoal]);
   useLegacyDemoMigration({ assetsLoading, loadDemoDataset });
-
-  // Schema version migration(runs once on mount)
-  useEffect(() => {
-    const stored = localStorage.getItem('app-schema-version');
-    const version = stored ? parseInt(stored) : 0;
-    if (version < STORAGE_SCHEMA_VERSION) {
-      localStorage.setItem('app-schema-version', String(STORAGE_SCHEMA_VERSION));
-    }
-  }, []);
 
   const summary = useMemo<PortfolioSummary>(() => ({
     assetsLoading, netWorth, momDelta,
