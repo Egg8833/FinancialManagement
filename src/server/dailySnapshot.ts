@@ -6,6 +6,7 @@ import { planSnapshotSave } from '../lib/snapshotMerge';
 import { dateStrInTimeZone } from '../lib/dateUtils';
 import type { AssetSnapshot, StockQuote } from '../types';
 import { CRON_CONCURRENCY, CRON_TIME_BUDGET_MS } from './cronConfig';
+import { reportError } from '../lib/errorReporting';
 
 const snapshotsStore = createEntityStore(snapshots);
 
@@ -61,6 +62,7 @@ export async function runDailySnapshot(deps: DailySnapshotDeps): Promise<DailySn
     } catch (e) {
       // 批次查價失敗不中斷:改由個別使用者各自查
       console.error('[daily-snapshot] prefetch quotes failed:', e instanceof Error ? e.message : 'unknown');
+      reportError(e, { area: 'daily-snapshot', step: 'prefetch' });
     }
   }
 
@@ -91,6 +93,7 @@ export async function runDailySnapshot(deps: DailySnapshotDeps): Promise<DailySn
       const error = e instanceof Error ? e : new Error(String(e));
       // 只記錄 userId,不含 email 等 PII
       console.error(`[daily-snapshot] user ${user.id} failed`, error);
+      reportError(error, { area: 'daily-snapshot' });
       summary.failures.push({ userId: user.id, error: error.message });
     }
   }, { shouldStop: () => Date.now() - startedAt > budget });

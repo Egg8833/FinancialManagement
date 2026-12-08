@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import { auth } from '../auth';
+import { reportError } from '../lib/errorReporting';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message?: string) {
@@ -51,6 +52,7 @@ export async function handleApi(fn: () => Promise<Response>): Promise<Response> 
     }
     // 只記錄錯誤類型與訊息,不輸出整個物件,避免把使用者財務資料寫進伺服器日誌
     console.error('[api] unhandled error:', e instanceof Error ? `${e.name}: ${e.message}` : 'unknown');
+    reportError(e, { area: 'api' });
     return Response.json({ error: { code: 'internal_error', message: '伺服器錯誤' } }, { status: 500 });
   }
 }
