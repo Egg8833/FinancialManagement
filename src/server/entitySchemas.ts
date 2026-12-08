@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isAllowedAppStateKey } from '../lib/appStateKeys';
 
 // 欄位長度上限:防止單筆資料塞入超大字串
 const id = z.string().min(1).max(100);
@@ -78,7 +79,7 @@ export const assetSnapshotSchema = z.object({
 // 通用鍵值狀態：id 為設定鍵名，value 為任意形狀（陣列/物件/數字/字串/布林），
 // 由前端各網域自行決定實際結構，伺服器端不做結構化驗證，只驗證外層包裝。
 export const appStateEntrySchema = z.object({
-  id,
+  id: id.refine(isAllowedAppStateKey, { message: '不支援的設定鍵名' }),
   value: z.unknown(),
 }).refine(
   e => new TextEncoder().encode(JSON.stringify(e.value) ?? '').byteLength <= MAX_APP_STATE_VALUE_BYTES,

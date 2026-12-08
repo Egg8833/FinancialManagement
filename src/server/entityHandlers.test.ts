@@ -68,6 +68,14 @@ describe('entityHandlers', () => {
     expect((await ok.json()).version).toBe(2);
   });
 
+  it('PATCH 網址 id 與資料 id 不一致 → 422', async () => {
+    const col = createCollectionHandlers(makeDeps('u1'));
+    const item = createItemHandlers(makeDeps('u1'));
+    await col.POST(req({ data: { id: 'a1', title: '舊' } }));
+    const res = await item.PATCH(req({ data: { id: 'a2', title: '新' }, version: 1 }), idCtx('a1'));
+    expect(res.status).toBe(422);
+  });
+
   it('DELETE 不存在 → 404', async () => {
     const item = createItemHandlers(makeDeps('u1'));
     const res = await item.DELETE(req(), idCtx('nope'));

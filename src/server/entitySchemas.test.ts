@@ -39,7 +39,18 @@ describe('entitySchemas', () => {
     expect(liabilityItemSchema.safeParse({
       id: 'l1', name: 'x'.repeat(201), description: '', amount: 1, updatedAt: '', icon: 'building',
     }).success).toBe(false);
-    expect(appStateEntrySchema.safeParse({ id: 'k', value: 'x'.repeat(1024 * 1024 + 1) }).success).toBe(false);
-    expect(appStateEntrySchema.safeParse({ id: 'k', value: { a: [1, 2, 3] } }).success).toBe(true);
+    expect(appStateEntrySchema.safeParse({ id: 'goals', value: 'x'.repeat(1024 * 1024 + 1) }).success).toBe(false);
+    expect(appStateEntrySchema.safeParse({ id: 'goals', value: { a: [1, 2, 3] } }).success).toBe(true);
+  });
+
+  it('appState 只接受白名單鍵名與合理年份的每月收支鍵', () => {
+    const ok = (id: string) => appStateEntrySchema.safeParse({ id, value: 1 }).success;
+    expect(ok('stockItems')).toBe(true);
+    expect(ok('monthlyRecords:2026')).toBe(true);
+    expect(ok('priceAlertSent')).toBe(true);
+    expect(ok('junk1')).toBe(false);
+    expect(ok('monthlyRecords')).toBe(false); // 舊版整包鍵已停用
+    expect(ok('monthlyRecords:9999')).toBe(false);
+    expect(ok('monthlyRecords:2026x')).toBe(false);
   });
 });

@@ -298,7 +298,9 @@ export function anyHeldMarketOpen(symbols: string[], now: Date = new Date()): bo
 
 export function toCSV(rows: (string | number)[][]): string {
   const esc = (v: string | number) => {
-    const s = String(v);
+    let s = String(v);
+    // 防 CSV 公式注入:文字以 = + - @ 或 tab/CR 開頭時 Excel 會當公式執行,前面加 ' 保持純文字(數字不受影響)
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return rows.map(r => r.map(esc).join(',')).join('\r\n');

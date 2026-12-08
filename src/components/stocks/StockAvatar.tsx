@@ -5,7 +5,7 @@ import { type Market, MARKET_GRADIENT } from '../../lib/stockUtils';
 export function StockAvatar({ symbol, market, displayName }: { symbol: string; market: Market; displayName: string }) {
   const [imgError, setImgError] = useState(false);
   const code = symbol.replace(/\.(TW|TWO)$/, '');
-  const logoUrl = `https://assets.parqet.com/logos/symbol/${code}?variant=light`;
+  const logoUrl = `https://assets.parqet.com/logos/symbol/${encodeURIComponent(code)}?variant=light`;
 
   const fallbackChar = displayName
     ? Array.from(displayName)[0]
