@@ -25,6 +25,7 @@ import { useDataActionHandlers } from './app/useDataActionHandlers';
 import { useGoogleIdentitySync } from './app/useGoogleIdentitySync';
 import { useAutoDailySnapshot } from './app/useAutoDailySnapshot';
 import { useFxAutoUpdate } from './app/useFxAutoUpdate';
+import { useLegacyUsdMigration } from './app/useLegacyUsdMigration';
 
 // 訪客首次進站的範例目標；登入帳號預設為空
 const DEMO_GOALS: FinancialGoal[] = buildDemoDataset().goals;
@@ -107,6 +108,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
 
   useGoogleIdentitySync();
   useAutoDailySnapshot({ syncing, netWorth, takeSnapshot });
+  useLegacyUsdMigration(syncing);
   useFxAutoUpdate(syncing);
 
   const summary = useMemo<PortfolioSummary>(() => ({

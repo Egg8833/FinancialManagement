@@ -3,7 +3,7 @@ import type {
   StockItem, SoldStockItem, MonthRecord, CashflowTemplate, AnnualEntry,
   FinancialGoal, DividendRecord, FireSettings, LifeEvent, CreditCard, InsurancePolicy,
 } from '../types';
-import type { FxRates } from './fx';
+import { withLegacyUsd, type FxRates } from './fx';
 
 /**
  * v2:加入財務目標、股利紀錄、類別預算、FIRE 設定、人生事件與通知設定。
@@ -151,7 +151,12 @@ export async function applyBackup(
   if (isArray(data.creditCards)) setters.setCreditCards?.(data.creditCards as CreditCard[]);
   if (isArray(data.insurancePolicies)) setters.setInsurancePolicies?.(data.insurancePolicies as InsurancePolicy[]);
   if (typeof data.billReminder === 'boolean') setters.setBillReminder?.(data.billReminder);
-  if (isPlainObject(data.fxRates)) setters.setFxRates?.(data.fxRates as FxRates);
+  {
+    // 舊版備份的美元匯率存在 usdToTwd 欄位;匯率表沒有美元時補進去
+    const rates = isPlainObject(data.fxRates) ? (data.fxRates as FxRates) : {};
+    const merged = withLegacyUsd(rates, data.usdToTwd);
+    if (isPlainObject(data.fxRates) || merged !== rates) setters.setFxRates?.(merged);
+  }
   if (typeof data.fxAutoUpdate === 'boolean') setters.setFxAutoUpdate?.(data.fxAutoUpdate);
 
   if (allowIdentityOverride) {

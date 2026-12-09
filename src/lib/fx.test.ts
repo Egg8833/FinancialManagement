@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyFxToAssets, itemAmountTWD, parseFxQuotes, rateFor, usdRateOf, DEFAULT_USD_TWD } from './fx';
+import { applyFxToAssets, itemAmountTWD, parseFxQuotes, rateFor, usdRateOf, withLegacyUsd, DEFAULT_USD_TWD } from './fx';
 import type { AssetCategory } from '../types';
 
 const cat = (items: AssetCategory['items']): AssetCategory => ({
@@ -38,5 +38,15 @@ describe('fx', () => {
   it('parseFxQuotes 只收有效正數', () => {
     expect(parseFxQuotes({ 'JPYTWD=X': { price: 0.21 }, 'EURTWD=X': { price: -1 }, 'HKDTWD=X': { price: 'x' } }))
       .toEqual({ JPY: 0.21 });
+  });
+
+  it('withLegacyUsd:沒有美元匯率時補上舊版 usdToTwd,已有或舊值無效時回原參考', () => {
+    const empty = { JPY: 0.2 };
+    expect(withLegacyUsd(empty, 31)).toEqual({ JPY: 0.2, USD: 31 });
+    const hasUsd = { USD: 30 };
+    expect(withLegacyUsd(hasUsd, 31)).toBe(hasUsd);
+    for (const bad of [undefined, null, 0, -5, NaN, '31']) {
+      expect(withLegacyUsd(empty, bad)).toBe(empty);
+    }
   });
 });

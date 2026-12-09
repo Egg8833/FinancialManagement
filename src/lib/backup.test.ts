@@ -167,4 +167,14 @@ describe('backup v2 欄位', () => {
     expect(setBillReminder).toHaveBeenCalledWith(true);
     expect(setFxRates).toHaveBeenCalledWith({ JPY: 0.2 });
   });
+
+  it('舊版備份只有 usdToTwd:補進匯率表的美元;已有美元時以匯率表為準', async () => {
+    const setFxRates = vi.fn();
+    await applyBackup({ assets: [], usdToTwd: 30.5 }, { ...makeSetters(), setFxRates });
+    expect(setFxRates).toHaveBeenCalledWith({ USD: 30.5 });
+
+    const setFxRates2 = vi.fn();
+    await applyBackup({ assets: [], usdToTwd: 30.5, fxRates: { USD: 31, JPY: 0.2 } }, { ...makeSetters(), setFxRates: setFxRates2 });
+    expect(setFxRates2).toHaveBeenCalledWith({ USD: 31, JPY: 0.2 });
+  });
 });

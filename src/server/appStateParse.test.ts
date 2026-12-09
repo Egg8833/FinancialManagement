@@ -124,4 +124,11 @@ describe('parseFinancialState', () => {
     expect(r.dividendReminder).toBe(true);
     expect(r.dividendReminderSent).toEqual([]);
   });
+
+  it('舊版 usdToTwd:匯率表沒有美元時沿用舊值,有美元時以匯率表為準', () => {
+    const legacy = parseFinancialState({ usdToTwd: 30.5, fxRates: { JPY: 0.2 } });
+    expect(legacy.usdToTwd).toBe(30.5);
+    expect(legacy.fxRates).toEqual({ JPY: 0.2, USD: 30.5 });
+    expect(parseFinancialState({ usdToTwd: 30.5, fxRates: { USD: 31 } }).usdToTwd).toBe(31);
+  });
 });
