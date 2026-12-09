@@ -65,15 +65,31 @@ export function planMonthlyWrites(
     .map(y => ({ key: monthlyYearKey(y), value: n[y] ?? {} }));
 }
 
-/** 雲端寫入流程:以目前鍵值表計算新值、只寫有變動的年度。回傳是否全部寫入成功。 */
+export interface MonthlyRecordsState {
+  /** 目前鍵值表(含尚未完成的樂觀更新;撞版本重新載入後為最新雲端值) */
+  getMap: () => Record<string, unknown>;
+  /** 見 appStateStore.updateValue:撞版本時會重新載入並再呼叫一次 updater 重算 */
+  updateValue: (key: string, updater: (prev: unknown) => unknown, defaultValue: unknown) => Promise<boolean>;
+}
+
+/**
+ * 雲端寫入流程:以目前鍵值表計算新值、只寫有變動的年度。回傳是否全部寫入成功。
+ * 撞版本(其他裝置改過同一年度)時,以重新載入後的最新值重新套用 next,兩邊的修改都保留。
+ */
 export async function persistMonthlyRecords(
-  map: Record<string, unknown>,
+  state: MonthlyRecordsState,
   next: MonthlyRecords | ((prev: MonthlyRecords) => MonthlyRecords),
-  setValue: (key: string, value: unknown) => Promise<boolean>,
 ): Promise<boolean> {
-  const prev = mergeMonthlyRecords(map);
-  const value = typeof next === 'function' ? next(prev) : next;
-  const writes = planMonthlyWrites(prev, value);
-  const results = await Promise.all(writes.map(w => setValue(w.key, w.value)));
+  const apply = (prev: MonthlyRecords) => (typeof next === 'function' ? next(prev) : next);
+  const prev = mergeMonthlyRecords(state.getMap());
+  const writes = planMonthlyWrites(prev, apply(prev));
+  const results = await Promise.all(writes.map(w => {
+    let first = true;
+    const year = w.key.slice(MONTHLY_YEAR_PREFIX.length);
+    return state.updateValue(w.key, () => {
+      if (first) { first = false; return w.value; }
+      return splitMonthlyRecordsByYear(apply(mergeMonthlyRecords(state.getMap())))[year] ?? {};
+    }, {});
+  }));
   return results.every(Boolean);
 }

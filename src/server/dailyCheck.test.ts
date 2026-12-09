@@ -10,7 +10,7 @@ import { createTestDb, createTestUser } from '../db/testDb';
 import type { Db } from '../db/client';
 import { appState } from '../db/schema';
 import { createEntityStore } from './entityStore';
-import { runDailyCheck } from './dailyCheck';
+import { runDailyCheck, writeAppStateValue } from './dailyCheck';
 import type { UserReportResult } from './reportEngine';
 
 const appStateStore = createEntityStore(appState);
@@ -107,6 +107,27 @@ describe('runDailyCheck', () => {
     const rows = await appStateStore.getAll(db, 'u1');
     const pledgeAlertLastSent = rows.find(r => r.id === 'pledgeAlertLastSent');
     expect((pledgeAlertLastSent?.data as { value: Record<string, string> }).value.danger).toBeTruthy();
+  });
+
+  it('寫回 pledgeAlertLastSent 時以資料庫最新值為基礎,不蓋掉期間其他裝置寫入的另一等級紀錄', async () => {
+    await createTestUser(db, 'u1');
+    const sendEmail = vi.fn().mockResolvedValue({ messageId: '1' });
+
+    await runDailyCheck({
+      getDb: () => db, sendEmail,
+      computeUserReport: async () => {
+        // 讀完報表資料後,另一台裝置寫入了 warning 紀錄(報表結果仍是舊值)
+        await appStateStore.create(db, 'u1', 'pledgeAlertLastSent', { id: 'pledgeAlertLastSent', value: { warning: '2026-12-01', danger: '' } });
+        return baseReport({
+          pledgeAlert: { level: 'danger', platform: '元大', ratio: 120, pledgeData: [] },
+        });
+      },
+    });
+
+    const row = await appStateStore.get(db, 'u1', 'pledgeAlertLastSent');
+    const value = (row?.data as { value: Record<string, string> }).value;
+    expect(value.warning).toBe('2026-12-01');
+    expect(value.danger).toBeTruthy();
   });
 
   it('沒有 email 的使用者會被跳過,不計入失敗', async () => {
@@ -318,5 +339,36 @@ describe('runDailyCheck', () => {
       expect(s.billRemindersSent).toBe(0);
       expect(sendEmail).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('writeAppStateValue', () => {
+  it('讀取與寫入之間被其他裝置改過(版本衝突):重讀最新值重算後再寫,不丟失任何一方', async () => {
+    await createTestUser(db, 'u1');
+    await appStateStore.create(db, 'u1', 'billReminderSent', { id: 'billReminderSent', value: ['a'] });
+    let raced = false;
+    const racingStore = {
+      ...appStateStore,
+      update: async (...args: Parameters<typeof appStateStore.update>) => {
+        if (!raced) {
+          raced = true;
+          const cur = await appStateStore.get(db, 'u1', 'billReminderSent');
+          await appStateStore.update(db, 'u1', 'billReminderSent', { id: 'billReminderSent', value: ['a', 'b'] }, cur!.version);
+        }
+        return appStateStore.update(...args);
+      },
+    };
+
+    await writeAppStateValue(db, 'u1', 'billReminderSent', prev => [...((prev as string[]) ?? []), 'c'], racingStore);
+
+    const row = await appStateStore.get(db, 'u1', 'billReminderSent');
+    expect((row?.data as { value: string[] }).value).toEqual(['a', 'b', 'c']);
+  });
+
+  it('鍵不存在時建立', async () => {
+    await createTestUser(db, 'u1');
+    await writeAppStateValue(db, 'u1', 'lastReportSent', () => '2026-12-09');
+    const row = await appStateStore.get(db, 'u1', 'lastReportSent');
+    expect((row?.data as { value: string }).value).toBe('2026-12-09');
   });
 });

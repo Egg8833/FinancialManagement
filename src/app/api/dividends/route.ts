@@ -5,6 +5,8 @@ import { guardMarketRequest } from '../../../server/marketGuard';
 import { fetchDividendHistory, type DividendEntry } from '../../../server/dividendHistory';
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** 瀏覽器端快取一小時(private:只存在使用者自己的瀏覽器);重新整理頁面時不必再查一次 */
+const BROWSER_CACHE = { 'Cache-Control': 'private, max-age=3600' };
 const cache = createSharedCache<DividendEntry[]>({ namespace: 'dividends', maxEntries: 300, ttlMs: CACHE_TTL_MS });
 
 export async function GET(request: Request) {
@@ -29,13 +31,13 @@ export async function GET(request: Request) {
   const cacheKey = `${symbol}:${from}`;
   const cached = await cache.get(cacheKey);
   if (cached?.fresh) {
-    return NextResponse.json(cached.value);
+    return NextResponse.json(cached.value, { headers: BROWSER_CACHE });
   }
 
   try {
     const dividends = await fetchDividendHistory(symbol, from);
     await cache.set(cacheKey, dividends);
-    return NextResponse.json(dividends);
+    return NextResponse.json(dividends, { headers: BROWSER_CACHE });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('Error fetching dividends:', message);

@@ -1,6 +1,7 @@
 import type { Db } from '../db/client';
 import { users, snapshots } from '../db/schema';
 import { createEntityStore } from './entityStore';
+import { SNAPSHOT_SUMMARY } from './snapshotSummary';
 import { forEachWithConcurrency } from '../lib/concurrency';
 import { planSnapshotSave } from '../lib/snapshotMerge';
 import { dateStrInTimeZone } from '../lib/dateUtils';
@@ -69,7 +70,8 @@ export async function runDailySnapshot(deps: DailySnapshotDeps): Promise<DailySn
   const { notStarted } = await forEachWithConcurrency(allUsers, deps.concurrency ?? CRON_CONCURRENCY, async (user) => {
     summary.processed += 1;
     try {
-      const rows = await snapshotsStore.getAll(db, user.id);
+      // 只讀摘要:每筆快照的細項動輒數 KB,判斷今天有沒有、計算新快照都用不到
+      const rows = await snapshotsStore.getAllSummaries(db, user.id, SNAPSHOT_SUMMARY);
       const history = rows
         .map(r => r.data as AssetSnapshot)
         .sort((a, b) => a.date.localeCompare(b.date));

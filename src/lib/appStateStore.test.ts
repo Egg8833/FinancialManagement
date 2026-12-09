@@ -63,6 +63,27 @@ describe('createAppStateStore', () => {
     expect(store.getSnapshot().map).toEqual({ a: 2, b: 3 });
   });
 
+  it('寫入的值與雲端已確認的值相同:不送出請求,直接回報成功', async () => {
+    const { repo } = fakeRepo([{ id: 'divs', value: [{ id: 'auto-2330-2026-01-01', amount: 5 }] }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    expect(await store.setValue('divs', [{ id: 'auto-2330-2026-01-01', amount: 5 }])).toBe(true);
+    expect(await store.updateValue('divs', prev => [...(prev as unknown[])], [])).toBe(true);
+    expect(repo.update).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('寫回與已確認值相同、但前一筆不同值仍在送出中:照常送出(不能讓舊的樂觀值留下)', async () => {
+    const { repo } = fakeRepo([{ id: 'a', value: 1 }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    await Promise.all([store.setValue('a', 2), store.setValue('a', 1)]);
+    expect(repo.update).toHaveBeenCalledTimes(2);
+    expect(store.getSnapshot().map.a).toBe(1);
+  });
+
   it('同一新鍵快速寫兩次:只 create 一次,第二次走 update', async () => {
     const { repo } = fakeRepo();
     const store = createAppStateStore(repo);

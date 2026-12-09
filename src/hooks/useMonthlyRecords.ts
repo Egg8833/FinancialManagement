@@ -20,7 +20,7 @@ const LOCAL_STORAGE_KEY = 'app-monthly-records-v1';
 export function useMonthlyRecords(): [MonthlyRecords, Dispatch<SetStateAction<MonthlyRecords>>] {
   const { mode } = useRepositories();
   const [localValue, setLocalValue] = useStickyState<MonthlyRecords>(EMPTY, LOCAL_STORAGE_KEY);
-  const { ready, subscribe, getMap, setValue } = useAppStateContext();
+  const { ready, subscribe, getMap, updateValue } = useAppStateContext();
 
   // 合併結果快取:只有相關鍵的值參考改變時才重算,其他設定寫入不會產生新物件
   const cacheRef = useRef<{ deps: unknown[]; merged: MonthlyRecords }>({ deps: [], merged: EMPTY });
@@ -38,9 +38,9 @@ export function useMonthlyRecords(): [MonthlyRecords, Dispatch<SetStateAction<Mo
 
   const setCloudValue = useCallback<Dispatch<SetStateAction<MonthlyRecords>>>((next) => {
     if (!ready) return;
-    // 以 store 的最新值為基礎(含尚未完成的樂觀更新),連續呼叫不會吃掉更新
-    void persistMonthlyRecords(getMap(), next, setValue);
-  }, [ready, getMap, setValue]);
+    // 以 store 的最新值為基礎(含尚未完成的樂觀更新),連續呼叫不會吃掉更新;撞版本時以最新雲端值重算
+    void persistMonthlyRecords({ getMap, updateValue }, next);
+  }, [ready, getMap, updateValue]);
 
   if (mode !== 'cloud') return [localValue, setLocalValue];
   return [cloudValue, setCloudValue];
