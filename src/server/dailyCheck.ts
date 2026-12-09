@@ -1,6 +1,7 @@
 import type { Db } from '../db/client';
 import { users, appState } from '../db/schema';
-import { createEntityStore } from './entityStore';
+import { createEntityStore, type EntityStore } from './entityStore';
+import { ApiError } from './apiHelpers';
 import { generateAssetReportHtml, reportSubject } from '../lib/reportEmail';
 import {
   buildPledgeAlertHtml,
@@ -47,15 +48,33 @@ export interface DailyCheckSummary {
   failures: { userId: string; error: string }[];
 }
 
-async function setAppStateValue(db: Db, userId: string, key: string, value: unknown): Promise<void> {
-  const existing = await appStateStore.getAll(db, userId);
-  const row = existing.find(r => r.id === key);
-  if (row) {
-    await appStateStore.update(db, userId, key, { id: key, value }, row.version);
-  } else {
-    await appStateStore.create(db, userId, key, { id: key, value });
+const WRITE_ATTEMPTS = 3;
+
+/**
+ * 寫入一個 app_state 鍵:只讀這一筆(不讀整份設定),以 update(目前值) 算出新值。
+ * 讀取與寫入之間被前端或其他排程實例改過(版本衝突/重複建立)時,重讀最新值重算後再寫;
+ * 否則「已寄送」紀錄寫不進去,補跑排程會再寄一次同樣的信。
+ */
+export async function writeAppStateValue(
+  db: Db, userId: string, key: string, update: (prev: unknown) => unknown,
+  store: Pick<EntityStore, 'get' | 'create' | 'update'> = appStateStore,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const row = await store.get(db, userId, key);
+    const prev = row ? (row.data as { value?: unknown }).value : undefined;
+    const data = { id: key, value: update(prev) };
+    try {
+      if (row) await store.update(db, userId, key, data, row.version);
+      else await store.create(db, userId, key, data);
+      return;
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409) || attempt >= WRITE_ATTEMPTS) throw e;
+    }
   }
 }
+
+const asRecord = (v: unknown): Record<string, string> =>
+  (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, string> : {});
 
 function isReportDue(
   schedule: 'none' | 'weekly' | 'monthly',
@@ -112,7 +131,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
           subject: reportSubject(today),
           html,
         });
-        await setAppStateValue(db, user.id, 'lastReportSent', todayStr);
+        await writeAppStateValue(db, user.id, 'lastReportSent', () => todayStr);
         summary.reportsSent += 1;
       }
 
@@ -128,10 +147,13 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
           ? `[緊急] 質押維持率 ${result.pledgeAlert.ratio.toFixed(1)}% 已低於追繳線 — 請立即補繳或還款`
           : `[注意] 質押維持率 ${result.pledgeAlert.ratio.toFixed(1)}% 已進入警戒區 — 建議補繳擔保品`;
         await deps.sendEmail({ to: user.email, subject, html });
-        await setAppStateValue(db, user.id, 'pledgeAlertLastSent', {
+        const level = result.pledgeAlert.level;
+        // 以資料庫最新值為基礎:前端也會寫這個鍵,不能用讀報表時的舊值蓋掉另一個等級的紀錄
+        await writeAppStateValue(db, user.id, 'pledgeAlertLastSent', prev => ({
           ...result.pledgeAlertLastSent,
-          [result.pledgeAlert.level]: todayStr,
-        });
+          ...asRecord(prev),
+          [level]: todayStr,
+        }));
         summary.alertsSent += 1;
       }
 
@@ -139,7 +161,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
         const due = dueReminders(outlook.upcoming, todayStr, result.dividendReminderSent);
         if (due.length > 0) {
           await deps.sendEmail({ to: user.email, subject: dividendReminderSubject(due), html: buildDividendReminderHtml(due) });
-          await setAppStateValue(db, user.id, 'dividendReminderSent', markReminded(result.dividendReminderSent, due, todayStr));
+          await writeAppStateValue(db, user.id, 'dividendReminderSent', () => markReminded(result.dividendReminderSent, due, todayStr));
           summary.dividendRemindersSent += 1;
         }
       }
@@ -152,7 +174,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
         }
         // 紀錄只保留仍觸發中的(離開後再觸發會重新通知);有變動才寫回
         if (nextSent.join('|') !== result.priceAlertSent.join('|')) {
-          await setAppStateValue(db, user.id, 'priceAlertSent', nextSent);
+          await writeAppStateValue(db, user.id, 'priceAlertSent', () => nextSent);
         }
       }
 
@@ -166,7 +188,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
         if (items.length > 0) {
           await deps.sendEmail({ to: user.email, subject: billReminderSubject(items), html: buildBillReminderHtml(items) });
           const keys = [...cards.map(c => c.key), ...premiums.map(p => p.key)];
-          await setAppStateValue(db, user.id, 'billReminderSent', pruneBillReminderSent([...result.billReminderSent, ...keys], todayStr));
+          await writeAppStateValue(db, user.id, 'billReminderSent', () => pruneBillReminderSent([...result.billReminderSent, ...keys], todayStr));
           summary.billRemindersSent += 1;
         }
       }
