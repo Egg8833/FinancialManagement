@@ -83,7 +83,12 @@ export default function CashFlowPage() {
       [viewKey]: { income: viewRecord.income, expense: fn(viewRecord.expense) },
     }));
   };
-  const [activeTab, setActiveTab] = useState<'flow' | 'category' | 'annual'>('flow');
+  // 支援 /cashflow#category 這類連結直接開啟指定分頁(例如首頁的預算提醒)。
+  // 頁面只在用戶端掛載後才渲染(見 ClientLayout),可直接讀 location
+  const [activeTab, setActiveTab] = useState<'flow' | 'category' | 'annual'>(() => {
+    const tab = window.location.hash.slice(1);
+    return tab === 'category' || tab === 'annual' ? tab : 'flow';
+  });
   const [isAddingIncome, setIsAddingIncome] = useState(false);
   const [isAddingExpense, setIsAddingExpense] = useState(false);
   const [isAddingOneTimeIncome, setIsAddingOneTimeIncome] = useState(false);

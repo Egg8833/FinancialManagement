@@ -40,9 +40,15 @@ describe('parseFinancialState', () => {
       fxRates: {},
       billReminder: false,
       billReminderSent: [],
+      categoryBudgets: {},
       creditCards: [],
       insurancePolicies: [],
     });
+  });
+
+  it('categoryBudgets:保留合法金額,整份格式錯誤時回空物件', () => {
+    expect(parseFinancialState({ categoryBudgets: { 餐飲: 5000, 交通: 0 } }).categoryBudgets).toEqual({ 餐飲: 5000, 交通: 0 });
+    expect(parseFinancialState({ categoryBudgets: 'bad' }).categoryBudgets).toEqual({});
   });
 
   it('信用卡與保單:略過缺欄位或日期不合法的單筆', () => {

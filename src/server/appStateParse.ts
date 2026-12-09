@@ -89,6 +89,8 @@ const scalarsSchema = z.object({
   billReminder: z.boolean().catch(false),
   /** 已寄過的繳費提醒(card:<id>:<YYYY-MM> 或 ins:<id>:<YYYY-MM-DD>) */
   billReminderSent: z.array(str).catch([]),
+  /** 類別月預算(類別名稱 → 金額),報表列出快用完或超支的類別 */
+  categoryBudgets: z.record(z.string(), num.nonnegative()).catch({}),
 });
 
 export interface FinancialState extends z.infer<typeof scalarsSchema> {

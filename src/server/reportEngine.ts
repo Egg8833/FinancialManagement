@@ -12,6 +12,7 @@ import { monthKey } from '../lib/utils';
 import { checkPriceAlert, isUSDPosition, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import type { DividendOutlookInput } from '../lib/dividendOutlook';
 import type { ReportPayload } from '../lib/reportEmail';
+import { budgetAlerts } from '../lib/categoryBudget';
 import { parseFinancialState } from './appStateParse';
 import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';
@@ -53,6 +54,7 @@ interface UserFinancialData {
   billReminderSent: string[];
   creditCards: CreditCard[];
   insurancePolicies: InsurancePolicy[];
+  categoryBudgets: Record<string, number>;
 }
 
 async function loadAppState(db: Db, userId: string): Promise<Record<string, unknown>> {
@@ -271,7 +273,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
   const stockQuotes = await loadQuotes(fin.stockItems, quotes);
   const {
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
-    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
+    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, expenseItems,
   } = computePortfolio(fin, stockQuotes, monthKey(new Date()));
 
   const pledgeRatios = computePledgeRatios(fin.pledgeItems, fin.stockItems, stockQuotes, fin.usdToTwd);
@@ -319,6 +321,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
       };
     }),
     pledgeRatioData: buildReportPledgeRatios(pledgeRatios),
+    budgetAlerts: budgetAlerts(expenseItems, fin.categoryBudgets),
     generatedAt: new Date().toISOString(),
   };
 
