@@ -7,7 +7,6 @@ import type { DiffRow } from '../../lib/snapshotDetail';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { marketIndexName, marketPointPct } from '../../lib/marketIndex';
 
-
 /**
  * 顏色語意(與全站一致):一律採台股慣例「漲紅跌綠」,只看數值方向。
  * Tone 仍保留,標示各區塊性質(資產 / 股票 / 負債、支出)。
