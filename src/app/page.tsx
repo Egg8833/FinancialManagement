@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from 'react';
-import { Plus, X, Sparkles, Camera, LayoutGrid, Wand2 } from 'lucide-react';
+import { Plus, Camera } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { HeroKPI } from '../components/HeroKPI';
 import { AssetCategoryCard } from '../components/assets/AssetCategoryCard';
@@ -12,14 +12,6 @@ import { FinancialGoals } from '../components/FinancialGoals';
 import { ChartSkeleton } from '../components/ui/Skeleton';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 
-const NetWorthChart = dynamic(
-  () => import('../components/NetWorthChart').then(m => ({ default: m.NetWorthChart })),
-  { loading: () => <ChartSkeleton height="h-56" />, ssr: false }
-);
-const AssetAllocationChart = dynamic(
-  () => import('../components/AssetAllocationChart').then(m => ({ default: m.AssetAllocationChart })),
-  { loading: () => <ChartSkeleton height="h-48" />, ssr: false }
-);
 import { useDataActions, usePortfolioSummary, useGoals } from '../context/AppContext';
 import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
 import { useAssetContext } from '../context/AssetContext';
@@ -29,8 +21,10 @@ import { CashflowSummaryBar } from '../components/dashboard/CashflowSummaryBar';
 import { TodaySummary } from '../components/dashboard/TodaySummary';
 import { SnapshotTable } from '../components/dashboard/SnapshotTable';
 import { GettingStartedGuide } from '../components/dashboard/GettingStartedGuide';
-import { SectionHint } from '../components/dashboard/SectionHint';
-import { ClearDemoDialog, PersonaPicker } from '../components/onboarding/DemoDialogs';
+import { AssetsSectionHint, LiabilitiesSectionHint } from '../components/dashboard/DashboardHints';
+import { ClearDemoDialog } from '../components/onboarding/DemoDialogs';
+import { DemoDataBanner } from '../components/dashboard/DemoDataBanner';
+import { EmptyAssetsPrompt } from '../components/dashboard/EmptyAssetsPrompt';
 import { useRepositories } from '../context/RepositoryContext';
 import { useToast } from '../context/ToastContext';
 import { removeById } from '../lib/undo';
@@ -44,6 +38,23 @@ import { useCashFlowContext } from '../context/CashFlowContext';
 import { DashboardAlerts } from '../components/dashboard/DashboardAlerts';
 import { AddCategoryForm } from '../components/dashboard/AddCategoryForm';
 
+const NetWorthChart = dynamic(
+  () => import('../components/NetWorthChart').then(m => ({ default: m.NetWorthChart })),
+  { loading: () => <ChartSkeleton height="h-56" />, ssr: false }
+);
+const AssetAllocationChart = dynamic(
+  () => import('../components/AssetAllocationChart').then(m => ({ default: m.AssetAllocationChart })),
+  { loading: () => <ChartSkeleton height="h-48" />, ssr: false }
+);
+
+/** 新增大類時依序輪替的顏色 */
+const CATEGORY_COLORS = [
+  { colorClass: 'bg-violet-400', bgClass: 'bg-violet-50' },
+  { colorClass: 'bg-orange-400', bgClass: 'bg-orange-50' },
+  { colorClass: 'bg-teal-400',   bgClass: 'bg-teal-50'   },
+  { colorClass: 'bg-pink-400',   bgClass: 'bg-pink-50'   },
+  { colorClass: 'bg-yellow-400', bgClass: 'bg-yellow-50' },
+];
 
 export default function DashboardPage() {
   const [isAddingCategory, setIsAddingCategory] = useState(false);
@@ -102,16 +113,8 @@ export default function DashboardPage() {
     [monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, budgetUsage, assetsLoading],
   );
 
-  const colorOptions = [
-    { colorClass: 'bg-violet-400', bgClass: 'bg-violet-50' },
-    { colorClass: 'bg-orange-400', bgClass: 'bg-orange-50' },
-    { colorClass: 'bg-teal-400',   bgClass: 'bg-teal-50'   },
-    { colorClass: 'bg-pink-400',   bgClass: 'bg-pink-50'   },
-    { colorClass: 'bg-yellow-400', bgClass: 'bg-yellow-50' },
-  ];
-
   const handleAddCategory = (title: string, description: string) => {
-    const color = colorOptions[assets.length % colorOptions.length];
+    const color = CATEGORY_COLORS[assets.length % CATEGORY_COLORS.length];
     addCategory({ title, description, colorClass: color.colorClass, bgClass: color.bgClass });
   };
   const handleUpdateAsset = (categoryId: string, itemId: string, draft: AssetDraft) =>
@@ -161,44 +164,12 @@ export default function DashboardPage() {
       </div>
 
       {isDemoData && !demoDismissed && (
-        <div className="mb-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
-          <Sparkles className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-amber-900">
-              目前顯示的是「範例資料」{demoPersona ? `：${demoPersona.emoji} ${demoPersona.label}` : ''}
-            </p>
-            <p className="text-xs text-amber-700 mt-1 leading-relaxed">
-              {demoPersona ? `${demoPersona.summary}。` : ''}
-              所有頁面（收支、投資、負債、FIRE）都已填好同一套範例，可以先到處逛逛看看效果。
-              你可以直接修改這些項目，或清除範例後開始輸入自己的資料。
-            </p>
-            <div className="flex flex-wrap items-center gap-2 mt-3">
-              <span className="text-xs text-amber-700">換個情境看看：</span>
-              <PersonaPicker size="sm" activeKey={demoPersona?.key ?? null} onPick={handleLoadDemo} />
-            </div>
-            <div className="flex flex-wrap gap-2 mt-3">
-              <button
-                onClick={() => setConfirmClearDemo(true)}
-                className="px-3 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-lg hover:bg-amber-700 transition-colors"
-              >
-                清除範例，開始輸入我的資料
-              </button>
-              <button
-                onClick={() => setDemoDismissed(true)}
-                className="px-3 py-1.5 bg-white text-amber-800 border border-amber-200 text-xs font-semibold rounded-lg hover:bg-amber-100 transition-colors"
-              >
-                先繼續看看
-              </button>
-            </div>
-          </div>
-          <button
-            onClick={() => setDemoDismissed(true)}
-            className="shrink-0 p-1 text-amber-400 hover:text-amber-600 transition-colors"
-            aria-label="關閉範例資料提示"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <DemoDataBanner
+          persona={demoPersona}
+          onPickPersona={handleLoadDemo}
+          onClearDemo={() => setConfirmClearDemo(true)}
+          onDismiss={() => setDemoDismissed(true)}
+        />
       )}
 
       {confirmClearDemo && (
@@ -249,15 +220,7 @@ export default function DashboardPage() {
         <div id="section-assets" className="lg:col-span-2 space-y-6 scroll-mt-24">
           <div className="flex flex-wrap items-center gap-1">
             <h3 className="text-lg font-bold text-gray-900">資產分佈</h3>
-            <SectionHint title="資產分佈">
-              <ul className="list-disc pl-4 space-y-1">
-                <li>把你擁有的東西依「類別」整理，每個類別底下可新增多個項目（例如：薪轉帳戶、定存）。</li>
-                <li>點項目上的編輯圖示即可修改名稱或金額；拖曳可調整順序。</li>
-                <li><b>投資</b>類別會自動加上「股票」頁的持股市值。</li>
-                <li>活存、定存、理財等有利息的項目可填<b>年利率</b>，每月利息會自動計入收支頁的收入；外幣存款可選幣別，依每日匯率換算台幣。</li>
-                <li>需要其他分類（如保險、退休金）可按右側「新增大類」。</li>
-              </ul>
-            </SectionHint>
+            <AssetsSectionHint />
             <button
               onClick={() => setIsAddingCategory(true)}
               className="ml-auto flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200"
@@ -272,32 +235,12 @@ export default function DashboardPage() {
           )}
 
           {hasNoAssetItems && (
-            <div className="bg-white border border-dashed border-indigo-200 rounded-2xl p-6 text-center">
-              <p className="text-sm font-semibold text-gray-800">還沒有任何資產項目</p>
-              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                從最常見的開始：銀行存款 → 投資 → 房子車子。不用很精確，先填大概的數字，之後隨時可以修改。
-              </p>
-              <div className="flex flex-wrap justify-center gap-2 mt-4">
-                {missingTemplateCategories.length > 0 && (
-                  <button
-                    onClick={handleApplyCategoryTemplates}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 transition-colors"
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    建立常用類別（流動資金／投資／固定資產／應收款）
-                  </button>
-                )}
-              </div>
-              {canLoadDemo && (
-                <div className="mt-5 text-left">
-                  <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-600 mb-2">
-                    <Wand2 className="w-3.5 h-3.5 text-indigo-500" />
-                    還沒準備好？先載入範例看看效果
-                  </p>
-                  <PersonaPicker onPick={handleLoadDemo} />
-                </div>
-              )}
-            </div>
+            <EmptyAssetsPrompt
+              canApplyTemplates={missingTemplateCategories.length > 0}
+              onApplyTemplates={handleApplyCategoryTemplates}
+              canLoadDemo={canLoadDemo}
+              onPickPersona={handleLoadDemo}
+            />
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -319,13 +262,7 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-1">
             <h3 className="text-lg font-bold text-gray-900">負債明細</h3>
-            <SectionHint title="負債明細">
-              <ul className="list-disc pl-4 space-y-1">
-                <li>填入所有還沒還完的錢：房貸、車貸、信用卡未繳款、親友借款等。</li>
-                <li>「負債」頁的分期貸款與質押借款會自動列入，不需重複填寫。</li>
-                <li><b>淨資產 = 總資產 − 總負債</b>，是衡量財務狀況最重要的數字。</li>
-              </ul>
-            </SectionHint>
+            <LiabilitiesSectionHint />
           </div>
           <LiabilitiesCard
             liabilities={combinedLiabilities}
