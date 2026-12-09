@@ -38,6 +38,19 @@ describe('runDailySnapshot', () => {
     expect(rows.map(r => (r.data as AssetSnapshot).date).sort()).toEqual(['2026-12-01', '2026-12-02']);
   });
 
+  it('傳給計算函式的歷史只含摘要(不從資料庫讀出每筆快照的細項)', async () => {
+    await createTestUser(db, 'u1');
+    await store.create(db, 'u1', 's-old', { ...snap('s-old', '2026-12-01'), detail: { assets: [] } } as unknown as AssetSnapshot);
+    const compute = vi.fn(async (_db: Db, _uid: string, opts: { date: string; history: AssetSnapshot[] }) =>
+      snap('s-new', opts.date, 200));
+
+    await runDailySnapshot({ getDb: () => db, computeUserSnapshot: compute, now });
+
+    const [old] = compute.mock.calls[0][2].history;
+    expect(old.id).toBe('s-old');
+    expect('detail' in old).toBe(false);
+  });
+
   it('當天已有紀錄(使用者開過網頁)就不覆蓋', async () => {
     await createTestUser(db, 'u1');
     await store.create(db, 'u1', 's-today', snap('s-today', '2026-12-02', 999));

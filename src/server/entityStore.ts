@@ -5,6 +5,11 @@ import { ApiError } from './apiHelpers';
 
 export type EntityRow = { id: string; data: unknown; version: number };
 
+/** 列表摘要:去掉 data 裡的大型欄位 omit;該欄位有內容(物件或陣列)時加上 flag: true */
+export type SummaryOptions = { omit: string; flag: string };
+
+const parseJson = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v);
+
 /** 每位使用者在各表最多可存的筆數,避免單一帳號無限制塞資料 */
 export const MAX_ROWS_PER_USER = new Map<EntityTable, number>([
   [assets, 200],
@@ -39,7 +44,7 @@ export function createEntityStore(table: EntityTable) {
   async function assertQuota(db: Db, userId: string, id: string, newBytes: number): Promise<void> {
     if (!Number.isFinite(maxBytes)) return;
     if (newBytes > maxBytes) throw tooLarge();
-    const [row] = await db.select({ total: sql<string>`coalesce(sum(octet_length(${table.data}::text)), 0)` })
+    const [row] = await db.select({ total: sql<string>`coalesce(sum(${table.dataBytes}), 0)` })
       .from(table).where(and(byUser(userId), ne(table.id, id)));
     if (Number(row?.total ?? 0) + newBytes > maxBytes) throw tooLarge();
   }
@@ -51,22 +56,39 @@ export function createEntityStore(table: EntityTable) {
     },
 
     /**
+     * 同 getAll,但在資料庫端就去掉大型欄位(見 SummaryOptions),
+     * 不必把每筆的完整 jsonb 從資料庫傳到伺服器再丟掉。
+     */
+    async getAllSummaries(db: Db, userId: string, { omit, flag }: SummaryOptions): Promise<EntityRow[]> {
+      const d = table.data;
+      const summary = sql<unknown>`CASE
+        WHEN jsonb_typeof(${d}) <> 'object' THEN ${d}
+        WHEN jsonb_typeof(${d} -> ${omit}::text) IN ('object', 'array') THEN (${d} - ${omit}::text) || jsonb_build_object(${flag}::text, true)
+        ELSE ${d} - ${omit}::text
+      END`.mapWith(parseJson);
+      return db.select({ id: table.id, data: summary, version: table.version })
+        .from(table).where(byUser(userId)).orderBy(asc(table.position));
+    },
+
+    /**
      * 新增一筆:一次 INSERT … SELECT 完成「筆數上限檢查 + 取下一個排序位置 + 寫入 + 重複 id 略過」,
      * 只需一次資料庫往返(原本要 4 次)。沒有寫入時才再查一次以判斷是重複還是超過上限。
      */
     async create(db: Db, userId: string, id: string, data: unknown): Promise<void> {
       await assertQuota(db, userId, id, jsonBytes(data));
       const limit = Number.isFinite(maxRows) ? maxRows : Number.MAX_SAFE_INTEGER;
+      // 以 SQL 傳入子查詢:drizzle 會檢查選取欄位與資料表欄位完全相同,但 data_bytes 是資料庫自動計算的欄位、
+      // 不能寫入;插入的欄位清單本身已排除它,子查詢依同樣順序列出其餘欄位即可
       const inserted = await db.insert(table).select(
         db.select({
           userId: sql<string>`${userId}`.as('user_id'),
           id: sql<string>`${id}`.as('id'),
           data: sql`${JSON.stringify(data)}::jsonb`.as('data'),
-          // insert … select 須依資料表欄位順序列出所有欄位
+          // insert … select 須依資料表欄位順序列出所有可寫入的欄位
           version: sql<number>`1`.as('version'),
           position: sql<number>`coalesce(max(${table.position}), -1) + 1`.as('position'),
           updatedAt: sql<Date>`now()`.as('updated_at'),
-        }).from(table).where(byUser(userId)).having(sql`count(*) < ${limit}`),
+        }).from(table).where(byUser(userId)).having(sql`count(*) < ${limit}`).getSQL(),
       ).onConflictDoNothing().returning({ id: table.id });
       if (inserted.length > 0) return;
       const existing = await db.select({ id: table.id }).from(table).where(byKey(userId, id));

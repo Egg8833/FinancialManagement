@@ -56,7 +56,7 @@ npm run skills:link
 
 程式端已處理：頻率限制、請求大小與筆數上限、CSP/HSTS、不保存 Google OAuth token、刪除帳號、隱私權政策（`/privacy`）、服務條款（`/terms`）、免責聲明。以下需手動完成：
 
-1. **套用資料庫 migration**：`npx drizzle-kit migrate`（新增 `rate_limits` 表，並清空既有的 OAuth token）。
+1. **套用資料庫 migration**：`npx drizzle-kit migrate`（新增 `rate_limits` 表，並清空既有的 OAuth token；`0003` 替各資料表加上自動計算的 `data_bytes` 欄位，供容量上限檢查使用）。**新的 migration 必須在部署對應程式之前套用**，否則寫入會失敗。
 2. **營運者資訊**：隱私權政策和服務條款顯示的名稱與聯絡信箱寫在 `src/lib/siteInfo.ts`。要改的話直接修改該檔，或在 Vercel 設定 `NEXT_PUBLIC_OPERATOR_NAME`、`NEXT_PUBLIC_CONTACT_EMAIL` 覆寫（設定後要重新部署才會生效）。
 3. **Google OAuth 同意畫面**（Google Cloud Console → APIs & Services → OAuth consent screen）：
    - 填入應用程式首頁、隱私權政策網址（`https://<網域>/privacy`）、服務條款網址（`https://<網域>/terms`）。

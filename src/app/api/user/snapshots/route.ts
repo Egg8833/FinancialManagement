@@ -4,11 +4,11 @@ import { createEntityStore } from '../../../../server/entityStore';
 import { createCollectionHandlers } from '../../../../server/entityHandlers';
 import { requireUserId } from '../../../../server/apiHelpers';
 import { limitUserWrite } from '../../../../server/rateLimit';
-import { summarizeSnapshot, preserveSnapshotDetail } from '../../../../server/snapshotSummary';
+import { SNAPSHOT_SUMMARY, preserveSnapshotDetail } from '../../../../server/snapshotSummary';
 import { assetSnapshotSchema } from '../../../../server/entitySchemas';
 
 const handlers = createCollectionHandlers({
   store: createEntityStore(snapshots), schema: assetSnapshotSchema, getDb, getUserId: requireUserId, beforeWrite: limitUserWrite,
-  summarize: summarizeSnapshot, preserve: preserveSnapshotDetail,
+  summary: SNAPSHOT_SUMMARY, preserve: preserveSnapshotDetail,
 });
 export const { GET, POST, PUT } = handlers;

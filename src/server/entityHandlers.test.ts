@@ -113,10 +113,7 @@ describe('entityHandlers 摘要與保留細項', () => {
   const snapSchema = z.object({ id: z.string(), date: z.string(), detail: z.object({ x: z.number() }).optional() });
   const deps = () => ({
     ...makeDeps('u1'), schema: snapSchema,
-    summarize: (d: unknown) => {
-      const { detail, ...rest } = d as { detail?: unknown };
-      return detail ? { ...rest, hasDetail: true } : rest;
-    },
+    summary: { omit: 'detail', flag: 'hasDetail' },
     preserve: {
       needsExisting: (d: unknown) => !(d as { detail?: unknown }).detail,
       merge: (inc: unknown, ex: unknown) => ({ ...(inc as object), detail: (ex as { detail?: unknown }).detail }),
@@ -129,8 +126,12 @@ describe('entityHandlers 摘要與保留細項', () => {
     const col = createCollectionHandlers(deps());
     const item = createItemHandlers(deps());
     await col.POST(req({ data: { id: 's1', date: 'd', detail: { x: 1 } } }));
+    await col.POST(req({ data: { id: 's2', date: 'e' } }));
     const summary = await (await col.GET(get('http://test/api'))).json();
-    expect(summary.items[0].data).toEqual({ id: 's1', date: 'd', hasDetail: true });
+    expect(summary.items.map((i: { data: unknown }) => i.data)).toEqual([
+      { id: 's1', date: 'd', hasDetail: true },
+      { id: 's2', date: 'e' },
+    ]);
     const full = await (await col.GET(get('http://test/api?full=1'))).json();
     expect(full.items[0].data.detail).toEqual({ x: 1 });
     const one = await (await item.GET(get('http://test/api/s1'), idCtx('s1'))).json();
