@@ -132,7 +132,7 @@ export function ImportPromptModal() {
           const value: unknown = JSON.parse(raw);
           // 每月收支在雲端依年份拆鍵,直接寫成年度鍵(不寫舊版整包鍵,免得之後還要搬移)
           const ok = key === 'monthlyRecords'
-            ? await persistMonthlyRecords(appState.getMap(), value as MonthlyRecords, appState.setValue)
+            ? await persistMonthlyRecords(appState, value as MonthlyRecords)
             : await appState.setValue(key, value);
           if (!ok) extraFailures++;
         } catch { /* 忽略無法解析的殘留資料 */ }
