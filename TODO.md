@@ -4,6 +4,8 @@
 
 - [ ] **next-auth 正式版**:目前鎖定 `5.0.0-beta.32`(不用 `^`,避免自動升到下一個 beta)。v5 正式版發布後再升級並重跑 `npm test`、`npm run test:e2e`;若遲遲未發布,評估改用其他驗證套件。
 
+- [ ] **TypeScript 7**:2026-12-09 試升 7.0.2,`tsc` 檢查通過(約 3.1 秒 → 1.9 秒),但 typescript-eslint 8.75 只支援 `<6.1.0`(lint 直接報錯 "typescript-eslint does not support TS 7.0")。等 typescript-eslint 支援 TS 7 後再升。
+
 ## LINE 推播／記帳
 
 LINE Notify 已停用，改用 LINE Messaging API。
