@@ -40,7 +40,6 @@ interface SettingsContextType {
   setLifeEvents: (v: LifeEvent[] | ((p: LifeEvent[]) => LifeEvent[])) => void;
   onboardingDone: boolean;
   setOnboardingDone: (v: boolean) => void;
-  enablePledgeTracking: boolean;
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
   setPledgeAlertLastSent: (v: Record<'warning' | 'danger', string> | ((p: Record<'warning' | 'danger', string>) => Record<'warning' | 'danger', string>)) => void;
   lastExportDate: string;
@@ -83,8 +82,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [priceAlertEmail, setPriceAlertEmail] = useSyncedState<boolean>('priceAlertEmail', false, 'app-price-alert-email-v1');
   const [fireSettings, setFireSettings] = useSyncedState<FireSettings>('fireSettings', DEFAULT_FIRE, 'app-fire-settings-v1');
   const [lifeEvents, setLifeEvents] = useSyncedState<LifeEvent[]>('lifeEvents', [], 'app-life-events-v1');
-  // 質押擔保品追蹤已固定開啟，不再提供使用者關閉的開關
-  const enablePledgeTracking = true;
   const [pledgeAlertLastSent, setPledgeAlertLastSent] = useSyncedState<Record<'warning' | 'danger', string>>(
     'pledgeAlertLastSent', { warning: '', danger: '' }, 'app-pledge-alert-v1'
   );
@@ -102,13 +99,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     fireSettings, setFireSettings,
     lifeEvents, setLifeEvents,
     onboardingDone, setOnboardingDone,
-    enablePledgeTracking,
     pledgeAlertLastSent, setPledgeAlertLastSent,
     lastExportDate, setLastExportDate,
   }), [showValues, setShowValues, userName, setUserName, userEmail, setUserEmail,
       usdToTwd, fxRates, setFxRates, fxUpdatedAt, setFxUpdatedAt, fxAutoUpdate, setFxAutoUpdate, reportSchedule, setReportSchedule, lastReportSent, setLastReportSent,
       dividendReminder, setDividendReminder, priceAlertEmail, setPriceAlertEmail, fireSettings, setFireSettings, lifeEvents, setLifeEvents,
-      onboardingDone, setOnboardingDone, enablePledgeTracking,
+      onboardingDone, setOnboardingDone,
       pledgeAlertLastSent, setPledgeAlertLastSent, lastExportDate, setLastExportDate]);
 
   return (

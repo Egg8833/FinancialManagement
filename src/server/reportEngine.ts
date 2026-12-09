@@ -277,7 +277,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
   } = computePortfolio(fin, stockQuotes, monthKey(new Date()));
 
   const pledgeRatios = computePledgeRatios(fin.pledgeItems, fin.stockItems, stockQuotes, fin.usdToTwd);
-  // 質押擔保品追蹤已固定開啟(與前端 SettingsContext 一致),不再讀取舊的 enablePledgeTracking 設定
+  // 質押擔保品追蹤固定開啟
   const alert = getPledgeAlertLevel(pledgeRatios);
 
   const reportPayload: ReportPayload = {

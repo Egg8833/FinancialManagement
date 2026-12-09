@@ -215,6 +215,20 @@ export default function DashboardPage() {
 
       <DashboardAlerts alerts={alerts} />
 
+      {/* 淨資產是最核心的數字,放在最上面(手機不用往下滑就看得到) */}
+      <div id="section-networth" className="scroll-mt-24">
+      <HeroKPI
+        netWorth={netWorth}
+        totalAssets={totalAssets}
+        totalLiabilities={totalLiabilities}
+        showValues={showValues}
+        netWorthGoal={netWorthGoal}
+        setNetWorthGoal={setNetWorthGoal}
+        monthlyNetCashFlow={avgMonthlyNetCashFlow}
+        momDelta={momDelta}
+      />
+      </div>
+
       <TodaySummary />
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-10">
@@ -229,19 +243,6 @@ export default function DashboardPage() {
         <div className="min-w-0 lg:col-span-4">
           <HealthScoreCard />
         </div>
-      </div>
-
-      <div id="section-networth" className="scroll-mt-24">
-      <HeroKPI
-        netWorth={netWorth}
-        totalAssets={totalAssets}
-        totalLiabilities={totalLiabilities}
-        showValues={showValues}
-        netWorthGoal={netWorthGoal}
-        setNetWorthGoal={setNetWorthGoal}
-        monthlyNetCashFlow={avgMonthlyNetCashFlow}
-        momDelta={momDelta}
-      />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

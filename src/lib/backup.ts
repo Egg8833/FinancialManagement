@@ -130,12 +130,6 @@ export async function applyBackup(
   }
   if (isPlainObject(data.cashflowTemplate)) {
     setters.setCashflowTemplate(data.cashflowTemplate as CashflowTemplate);
-  } else if (isArray(data.incomeItems) && isArray(data.expenseItems)) {
-    // 向後相容：舊版備份把現金流模板存成獨立的 incomeItems/expenseItems
-    setters.setCashflowTemplate({
-      income: data.incomeItems as CashflowTemplate['income'],
-      expense: data.expenseItems as CashflowTemplate['expense'],
-    });
   }
   if (isArray(data.annualEntries)) setters.setAnnualEntries(data.annualEntries as AnnualEntry[]);
   if (isPlainObject(data.borrowingLimits)) setters.setBorrowingLimits(data.borrowingLimits as Record<string, number>);

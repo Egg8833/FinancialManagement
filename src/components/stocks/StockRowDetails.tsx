@@ -11,7 +11,7 @@ import { MASK } from '../../lib/moneyFormat';
 export function StockRowDetails({
   item, quote, market, currencySymbol, avgPricePerShare, changePercent,
   sellEst, dividendTWD, totalReturnTWD, totalReturnPct, annualized,
-  enablePledgeTracking, onUpdate,
+  onUpdate,
 }: {
   item: StockItem;
   quote?: StockQuote;
@@ -24,7 +24,6 @@ export function StockRowDetails({
   totalReturnTWD: number;
   totalReturnPct: number;
   annualized: number | null;
-  enablePledgeTracking: boolean;
   onUpdate: (data: Partial<StockItem>) => void;
 }) {
   const f = useMoneyFormat();
@@ -81,38 +80,36 @@ export function StockRowDetails({
           </p>
         </div>
 
-        {enablePledgeTracking && (
-          <div>
-            <p className="text-xs text-gray-400 mb-1 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3" />擔保品
-            </p>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min="0"
-                step="1"
-                max={maxCollateralUnits(item.shares, market)}
-                value={Math.floor(sharesToUnit(item.collateralShares ?? 0, market).value)}
-                onChange={e => {
-                  const raw = normalizeCollateralShares(
-                    unitToShares(Math.floor(Number(e.target.value) || 0), market), item.shares, market,
-                  );
-                  onUpdate({ collateralShares: raw });
-                }}
-                className="w-20 border rounded px-2 py-1 text-sm font-semibold text-amber-700 bg-amber-50 border-amber-200"
-              />
-              <span className="text-xs text-gray-500">{sharesToUnit(0, market).unit}</span>
-              <span className="text-xs text-gray-400">
-                / {f.show ? `${sharesToUnit(item.shares, market).value.toLocaleString()} ${sharesToUnit(item.shares, market).unit}` : MASK}
-              </span>
-            </div>
-            {!!item.collateralShares && item.collateralShares < item.shares && (
-              <p className="text-[10px] text-amber-600 mt-1">
-                非擔保品: {f.show ? `${sharesToUnit(item.shares - item.collateralShares, market).value.toLocaleString()} ${sharesToUnit(0, market).unit}` : MASK}
-              </p>
-            )}
+        <div>
+          <p className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+            <ShieldCheck className="w-3 h-3" />擔保品
+          </p>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min="0"
+              step="1"
+              max={maxCollateralUnits(item.shares, market)}
+              value={Math.floor(sharesToUnit(item.collateralShares ?? 0, market).value)}
+              onChange={e => {
+                const raw = normalizeCollateralShares(
+                  unitToShares(Math.floor(Number(e.target.value) || 0), market), item.shares, market,
+                );
+                onUpdate({ collateralShares: raw });
+              }}
+              className="w-20 border rounded px-2 py-1 text-sm font-semibold text-amber-700 bg-amber-50 border-amber-200"
+            />
+            <span className="text-xs text-gray-500">{sharesToUnit(0, market).unit}</span>
+            <span className="text-xs text-gray-400">
+              / {f.show ? `${sharesToUnit(item.shares, market).value.toLocaleString()} ${sharesToUnit(item.shares, market).unit}` : MASK}
+            </span>
           </div>
-        )}
+          {!!item.collateralShares && item.collateralShares < item.shares && (
+            <p className="text-[10px] text-amber-600 mt-1">
+              非擔保品: {f.show ? `${sharesToUnit(item.shares - item.collateralShares, market).value.toLocaleString()} ${sharesToUnit(0, market).unit}` : MASK}
+            </p>
+          )}
+        </div>
 
         <div className="col-span-2">
           <p className="text-xs text-gray-400 mb-1 flex items-center gap-1"><Bell className="w-3 h-3" />到價提醒（{currencySymbol}，空白表示不提醒）</p>

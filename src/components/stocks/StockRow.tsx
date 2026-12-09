@@ -19,7 +19,6 @@ export const StockRow = memo(function StockRow({
   quote,
   usdToTwd,
   totalPortfolioTWD,
-  enablePledgeTracking,
   dividendTWD,
   alertHit,
   onUpdate,
@@ -31,7 +30,6 @@ export const StockRow = memo(function StockRow({
   quote?: StockQuote;
   usdToTwd: number;
   totalPortfolioTWD: number;
-  enablePledgeTracking: boolean;
   /** 此持倉分攤到的已收現金股利（TWD） */
   dividendTWD: number;
   alertHit: AlertHit;
@@ -74,7 +72,6 @@ export const StockRow = memo(function StockRow({
     return (
       <StockEditForm
         item={item}
-        enablePledgeTracking={enablePledgeTracking}
         onSave={data => { onUpdate(item.id, data); setMode('view'); }}
         onCancel={() => setMode('view')}
         onDelete={() => onDelete(item.id, item.symbol)}
@@ -96,7 +93,7 @@ export const StockRow = memo(function StockRow({
               <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${MARKET_BADGE[market]}`}>
                 {market}
               </span>
-              {enablePledgeTracking && !!item.collateralShares && (
+              {!!item.collateralShares && (
                 <span className="flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-100 text-amber-700">
                   <ShieldCheck className="w-2.5 h-2.5" />
                   擔保品 {f.show ? `${sharesToUnit(item.collateralShares, market).value.toLocaleString()} ${sharesToUnit(item.collateralShares, market).unit}` : MASK}
@@ -222,7 +219,7 @@ export const StockRow = memo(function StockRow({
           avgPricePerShare={avgPricePerShare} changePercent={changePercent}
           sellEst={sellEst} dividendTWD={dividendTWD}
           totalReturnTWD={totalReturnTWD} totalReturnPct={totalReturnPct} annualized={annualized}
-          enablePledgeTracking={enablePledgeTracking} onUpdate={data => onUpdate(item.id, data)}
+          onUpdate={data => onUpdate(item.id, data)}
         />
       )}
     </div>
