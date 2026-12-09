@@ -8,7 +8,6 @@ import {
   simulatePortfolio,
   repaymentForTargetRatio,
   collateralForTargetRatio,
-  dropPctToRatio,
 } from './pledgeCalc';
 import type { PledgeItem, StockItem, StockQuote } from '../types';
 
@@ -195,16 +194,6 @@ describe('repaymentForTargetRatio / collateralForTargetRatio', () => {
   it('無借款時兩者皆為 0', () => {
     expect(repaymentForTargetRatio(1_000_000, 0, 200)).toBe(0);
     expect(collateralForTargetRatio(1_000_000, 0, 200)).toBe(0);
-  });
-});
-
-describe('dropPctToRatio', () => {
-  it('計算還能跌幾 % 才碰到追繳線', () => {
-    expect(dropPctToRatio(2_600_000, 1_000_000, 130)).toBe(50);
-  });
-
-  it('已低於目標線時回 0', () => {
-    expect(dropPctToRatio(1_000_000, 1_000_000, 130)).toBe(0);
   });
 });
 

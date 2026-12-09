@@ -13,10 +13,6 @@ export type FxRates = Partial<Record<AssetCurrency, number>>;
 /** Yahoo Finance 的匯率代號,例如 USDTWD=X */
 export const fxSymbol = (c: AssetCurrency) => `${c}TWD=X`;
 
-export function isAssetCurrency(v: unknown): v is AssetCurrency {
-  return typeof v === 'string' && (v === 'TWD' || (FOREIGN_CURRENCIES as readonly string[]).includes(v));
-}
-
 /** 取匯率:美元以使用者設定(usdToTwd)為準,與股票計算一致;查不到時回 null */
 export function rateFor(currency: AssetCurrency, rates: FxRates, usdToTwd: number): number | null {
   if (currency === 'TWD') return 1;

@@ -27,19 +27,6 @@ export function ChartSkeleton({ height = 'h-48' }: { height?: string }) {
   );
 }
 
-export function TableRowSkeleton({ cols = 5 }: { cols?: number }) {
-  return (
-    <div className="flex items-center gap-4 px-5 py-4 border-b border-gray-50">
-      <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
-      <div className="flex-1 flex gap-4">
-        {Array.from({ length: cols - 1 }).map((_, i) => (
-          <Skeleton key={i} className="h-4 flex-1" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function KPISkeleton() {
   return (
     <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">

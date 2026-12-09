@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyFxToAssets, itemAmountTWD, parseFxQuotes, rateFor, isAssetCurrency } from './fx';
+import { applyFxToAssets, itemAmountTWD, parseFxQuotes, rateFor } from './fx';
 import type { AssetCategory } from '../types';
 
 const cat = (items: AssetCategory['items']): AssetCategory => ({
@@ -32,10 +32,5 @@ describe('fx', () => {
   it('parseFxQuotes 只收有效正數', () => {
     expect(parseFxQuotes({ 'JPYTWD=X': { price: 0.21 }, 'EURTWD=X': { price: -1 }, 'HKDTWD=X': { price: 'x' } }))
       .toEqual({ JPY: 0.21 });
-  });
-
-  it('isAssetCurrency', () => {
-    expect(isAssetCurrency('JPY')).toBe(true);
-    expect(isAssetCurrency('XYZ')).toBe(false);
   });
 });
