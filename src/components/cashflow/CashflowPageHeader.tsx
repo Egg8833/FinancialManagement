@@ -1,5 +1,5 @@
 "use client";
-import { Settings2 } from 'lucide-react';
+import { Download, Settings2 } from 'lucide-react';
 import { MonthNavigator } from './MonthNavigator';
 import { MonthlySummaryCard } from './MonthlySummaryCard';
 import type { MonthCashflow } from '../../lib/cashflowCalc';
@@ -15,12 +15,14 @@ interface Props {
   cf: MonthCashflow;
   activeTab: 'flow' | 'category' | 'annual';
   onTabChange: (tab: 'flow' | 'category' | 'annual') => void;
+  /** 匯出顯示中年度的收支明細 CSV */
+  onExport: () => void;
 }
 
 export function CashflowPageHeader({
   year, month, onPrev, onNext,
   cf,
-  activeTab, onTabChange,
+  activeTab, onTabChange, onExport,
 }: Props) {
   return (
     <>
@@ -69,6 +71,15 @@ export function CashflowPageHeader({
         >
           <Settings2 className="w-4 h-4" />
           <span className="hidden sm:inline">管理類別</span>
+        </button>
+        <button
+          aria-label={`匯出 ${year} 年收支 CSV`}
+          title={`匯出 ${year} 年收支明細(CSV,可用 Excel 開啟)`}
+          onClick={onExport}
+          className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-800 border border-gray-200 hover:border-gray-300 rounded-xl transition-colors bg-white"
+        >
+          <Download className="w-4 h-4" />
+          <span className="hidden sm:inline">匯出 CSV</span>
         </button>
       </div>
     </>

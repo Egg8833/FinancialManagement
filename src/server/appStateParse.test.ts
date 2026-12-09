@@ -40,9 +40,15 @@ describe('parseFinancialState', () => {
       fxRates: {},
       billReminder: false,
       billReminderSent: [],
+      categoryBudgets: {},
       creditCards: [],
       insurancePolicies: [],
     });
+  });
+
+  it('categoryBudgets:保留合法金額,整份格式錯誤時回空物件', () => {
+    expect(parseFinancialState({ categoryBudgets: { 餐飲: 5000, 交通: 0 } }).categoryBudgets).toEqual({ 餐飲: 5000, 交通: 0 });
+    expect(parseFinancialState({ categoryBudgets: 'bad' }).categoryBudgets).toEqual({});
   });
 
   it('信用卡與保單:略過缺欄位或日期不合法的單筆', () => {
@@ -60,7 +66,7 @@ describe('parseFinancialState', () => {
 
   it('保留合法資料與未驗證的額外欄位', () => {
     const stock = { id: 's1', symbol: '2330.TW', shares: 1000, avgCost: 500, collateralShares: 1000, notes: 'x' };
-    const r = parseFinancialState({ stockItems: [stock], usdToTwd: 31.5, reportSchedule: 'weekly' });
+    const r = parseFinancialState({ stockItems: [stock], fxRates: { USD: 31.5 }, reportSchedule: 'weekly' });
     expect(r.stockItems).toEqual([stock]);
     expect(r.usdToTwd).toBe(31.5);
     expect(r.reportSchedule).toBe('weekly');
@@ -84,7 +90,7 @@ describe('parseFinancialState', () => {
       stockItems: { not: 'an array' },
       cashflowTemplate: 'broken',
       monthlyRecords: [1, 2],
-      usdToTwd: -1,
+      fxRates: { USD: -1 },
       reportSchedule: 'daily',
       pledgeAlertLastSent: null,
     });

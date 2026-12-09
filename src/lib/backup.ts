@@ -28,7 +28,6 @@ export interface BackupData {
   annualEntries: AnnualEntry[];
   borrowingLimits: Record<string, number>;
   customCategories: string[];
-  usdToTwd: number;
   userName: string;
   userEmail: string;
   goals?: FinancialGoal[];
@@ -76,7 +75,6 @@ export interface ApplyBackupSetters {
   setAnnualEntries: (v: AnnualEntry[]) => void;
   setBorrowingLimits: (v: Record<string, number>) => void;
   setCustomCategories: (v: string[]) => void;
-  setUsdToTwd: (v: number) => void;
   setUserName: (v: string) => void;
   setUserEmail: (v: string) => void;
   setGoals?: (v: FinancialGoal[]) => void;
@@ -142,7 +140,6 @@ export async function applyBackup(
   if (isArray(data.annualEntries)) setters.setAnnualEntries(data.annualEntries as AnnualEntry[]);
   if (isPlainObject(data.borrowingLimits)) setters.setBorrowingLimits(data.borrowingLimits as Record<string, number>);
   if (isArray(data.customCategories)) setters.setCustomCategories(data.customCategories as string[]);
-  if (typeof data.usdToTwd === 'number' && data.usdToTwd > 0) setters.setUsdToTwd(data.usdToTwd);
 
   // v2 欄位:舊版備份沒有這些欄位時維持現狀
   if (isArray(data.goals)) setters.setGoals?.(data.goals as FinancialGoal[]);

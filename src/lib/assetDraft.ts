@@ -16,12 +16,11 @@ export function buildAssetDraft(o: {
   input: number;
   apyText?: string;
   fxRates: FxRates;
-  usdToTwd: number;
 }): AssetDraft | null {
   const apyNum = Number(o.apyText ?? '');
   const apy = Number.isFinite(apyNum) && apyNum > 0 ? Math.min(apyNum, 100) : undefined;
   if (o.currency === 'TWD') return { name: o.name, amount: o.input, currency: undefined, foreignAmount: undefined, apy };
-  const rate = rateFor(o.currency, o.fxRates, o.usdToTwd);
+  const rate = rateFor(o.currency, o.fxRates);
   if (rate === null) return null;
   return { name: o.name, amount: Math.round(o.input * rate), currency: o.currency, foreignAmount: o.input, apy };
 }

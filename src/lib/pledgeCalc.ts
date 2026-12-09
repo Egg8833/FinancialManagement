@@ -202,13 +202,6 @@ export function collateralForTargetRatio(collateralValue: number, borrowValue: n
   return Math.max(0, Math.ceil(borrowValue * (targetRatio / 100) - clampNonNegative(collateralValue)));
 }
 
-/** 擔保品還能跌幾 % 才碰到 targetRatio(已低於則回 0)。 */
-export function dropPctToRatio(collateralValue: number, borrowValue: number, targetRatio: number): number {
-  if (collateralValue <= 0 || borrowValue <= 0) return 0;
-  const floor = borrowValue * (targetRatio / 100);
-  return Math.max(0, (1 - floor / collateralValue) * 100);
-}
-
 export interface PledgeAccount {
   platform: string;
   collateralValue: number;

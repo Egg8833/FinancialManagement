@@ -38,6 +38,9 @@ import {
   buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
 } from '../lib/demoData';
 import { dashboardAlerts, liquidAssetsOf } from '../lib/dashboardAlerts';
+import { budgetAlerts } from '../lib/categoryBudget';
+import { resolveMonthRecord } from '../lib/cashflowCalc';
+import { useCashFlowContext } from '../context/CashFlowContext';
 import { DashboardAlerts } from '../components/dashboard/DashboardAlerts';
 import { AddCategoryForm } from '../components/dashboard/AddCategoryForm';
 
@@ -86,10 +89,17 @@ export default function DashboardPage() {
   // 現金彈藥看平均月支出(繳保費的月份不會突然變短)
   const runwayMonths = avgMonthlyExpense > 0 ? liquidAssets / avgMonthlyExpense : null;
 
+  // 本月各類別支出 vs 月預算(與收支頁「類別分析」同一份本月紀錄)
+  const { monthlyRecords, cashflowTemplate, currentMonthKey, categoryBudgets } = useCashFlowContext();
+  const budgetUsage = useMemo(
+    () => budgetAlerts(resolveMonthRecord(monthlyRecords, currentMonthKey, cashflowTemplate).expense, categoryBudgets),
+    [monthlyRecords, currentMonthKey, cashflowTemplate, categoryBudgets],
+  );
+
   // 雲端資料載入中不顯示警示,避免用空資料算出誤導性結果
   const alerts = useMemo(
-    () => (assetsLoading ? [] : dashboardAlerts({ monthlyNetCashFlow, runwayMonths, pledgeItems, showValues })),
-    [monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, assetsLoading],
+    () => (assetsLoading ? [] : dashboardAlerts({ monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, budgetUsage })),
+    [monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, budgetUsage, assetsLoading],
   );
 
   const colorOptions = [

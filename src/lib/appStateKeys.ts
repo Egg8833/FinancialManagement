@@ -9,7 +9,7 @@ export const APP_STATE_KEYS = [
   'creditCards', 'customCategories', 'dividendRecords', 'dividendReminder', 'fireSettings',
   'fxAutoUpdate', 'fxRates', 'fxUpdatedAt', 'goals', 'insurancePolicies', 'lastReportSent',
   'lifeEvents', 'loans', 'pledgeAlertLastSent', 'priceAlertEmail', 'reportSchedule',
-  'soldStocks', 'stakingItems', 'stockItems', 'usdToTwd',
+  'soldStocks', 'stakingItems', 'stockItems',
   // 伺服器排程寫入的去重紀錄
   'dividendReminderSent', 'priceAlertSent', 'billReminderSent',
 ] as const;

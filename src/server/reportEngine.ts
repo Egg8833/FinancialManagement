@@ -12,6 +12,7 @@ import { monthKey } from '../lib/utils';
 import { checkPriceAlert, isUSDPosition, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import type { DividendOutlookInput } from '../lib/dividendOutlook';
 import type { ReportPayload } from '../lib/reportEmail';
+import { budgetAlerts } from '../lib/categoryBudget';
 import { parseFinancialState } from './appStateParse';
 import { isValidSymbol } from '../lib/symbolValidation';
 import { buildSnapshot } from '../lib/snapshotUtils';
@@ -53,6 +54,7 @@ interface UserFinancialData {
   billReminderSent: string[];
   creditCards: CreditCard[];
   insurancePolicies: InsurancePolicy[];
+  categoryBudgets: Record<string, number>;
 }
 
 async function loadAppState(db: Db, userId: string): Promise<Record<string, unknown>> {
@@ -82,7 +84,7 @@ async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinanc
   return {
     ...parsed,
     // 外幣資產依最新匯率換算(與前端 AssetContext 同一套)
-    assets: applyFxToAssets(assetRows.map(r => r.data as AssetCategory), parsed.fxRates as FxRates, parsed.usdToTwd),
+    assets: applyFxToAssets(assetRows.map(r => r.data as AssetCategory), parsed.fxRates as FxRates),
     liabilities: liabilityRows.map(r => r.data as LiabilityItem),
   };
 }
@@ -271,7 +273,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
   const stockQuotes = await loadQuotes(fin.stockItems, quotes);
   const {
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
-    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
+    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, expenseItems,
   } = computePortfolio(fin, stockQuotes, monthKey(new Date()));
 
   const pledgeRatios = computePledgeRatios(fin.pledgeItems, fin.stockItems, stockQuotes, fin.usdToTwd);
@@ -319,6 +321,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
       };
     }),
     pledgeRatioData: buildReportPledgeRatios(pledgeRatios),
+    budgetAlerts: budgetAlerts(expenseItems, fin.categoryBudgets),
     generatedAt: new Date().toISOString(),
   };
 

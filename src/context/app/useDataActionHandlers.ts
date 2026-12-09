@@ -16,7 +16,7 @@ type SetGoals = (v: FinancialGoal[]) => void;
 
 /** 清除所有資料、載入/清除範例資料(一次覆蓋所有網域,讓各頁面看到同一個人設) */
 export function useDataActionHandlers(setGoals: SetGoals) {
-  const { setUserName, setUserEmail, setUsdToTwd } = useSettingsContext();
+  const { setUserName, setUserEmail, setFxRates, setFxUpdatedAt } = useSettingsContext();
   const { setLoans, setPledgeItems, clearLoanData } = useLoanContext();
   const { setCashflowTemplate, setMonthlyRecords, clearCashFlowData } = useCashFlowContext();
   const { setStockItems, setDividendRecords, clearStockData } = useStockContext();
@@ -35,9 +35,11 @@ export function useDataActionHandlers(setGoals: SetGoals) {
     // 屬預期行為(登入狀態下身分本就以 Google 帳號為準,需先登出才能真正清空)。
     setUserName('');
     setUserEmail('');
-    setUsdToTwd(32);
+    // 匯率清空(美元回到預設值),並讓每日自動更新今天重新抓一次
+    setFxRates({});
+    setFxUpdatedAt('');
   }, [clearAssetData, clearCashFlowData, clearLoanData, clearStockData, clearBillsData, setGoals,
-      setUserName, setUserEmail, setUsdToTwd]);
+      setUserName, setUserEmail, setFxRates, setFxUpdatedAt]);
 
   const loadDemoDataset = useCallback((persona: DemoPersonaKey) => {
     const d = buildDemoDataset(persona);

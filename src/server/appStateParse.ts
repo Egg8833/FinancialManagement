@@ -5,6 +5,7 @@ import type {
 } from '../types';
 import { mergeMonthlyRecords } from '../lib/monthlyRecordsStorage';
 import { dropLegacyEarn } from '../lib/pledge';
+import { usdRateOf, type FxRates } from '../lib/fx';
 
 /**
  * 伺服器端(cron 報表、質押警示)讀取 app_state 時的寬鬆驗證。
@@ -70,7 +71,6 @@ function parseMonthlyRecords(value: unknown): Record<string, MonthRecord> {
 }
 
 const scalarsSchema = z.object({
-  usdToTwd: num.positive().catch(32),
   /** 外幣資產匯率(1 外幣 = ? 台幣),前端每日自動更新 */
   fxRates: z.record(z.string(), num.positive()).catch({}),
   reportSchedule: z.enum(['none', 'weekly', 'monthly']).catch('none'),
@@ -89,9 +89,13 @@ const scalarsSchema = z.object({
   billReminder: z.boolean().catch(false),
   /** 已寄過的繳費提醒(card:<id>:<YYYY-MM> 或 ins:<id>:<YYYY-MM-DD>) */
   billReminderSent: z.array(str).catch([]),
+  /** 類別月預算(類別名稱 → 金額),報表列出快用完或超支的類別 */
+  categoryBudgets: z.record(z.string(), num.nonnegative()).catch({}),
 });
 
 export interface FinancialState extends z.infer<typeof scalarsSchema> {
+  /** 美元匯率,由 fxRates.USD 推導(與前端 SettingsContext 同一規則) */
+  usdToTwd: number;
   stockItems: StockItem[];
   pledgeItems: PledgeItem[];
   loans: LoanItem[];
@@ -105,6 +109,7 @@ export interface FinancialState extends z.infer<typeof scalarsSchema> {
 
 /** 永不丟錯:所有欄位都有合理預設值 */
 export function parseFinancialState(state: Record<string, unknown>): FinancialState {
+  const scalars = scalarsSchema.parse(state);
   return {
     stockItems: lenientArray<StockItem>(state.stockItems, stockItem),
     pledgeItems: dropLegacyEarn(lenientArray<PledgeItem>(state.stakingItems, pledgeItem)),
@@ -116,6 +121,7 @@ export function parseFinancialState(state: Record<string, unknown>): FinancialSt
     annualEntries: lenientArray<AnnualEntry>(state.annualEntries, annualEntry),
     creditCards: lenientArray<CreditCard>(state.creditCards, creditCard),
     insurancePolicies: lenientArray<InsurancePolicy>(state.insurancePolicies, insurancePolicy),
-    ...scalarsSchema.parse(state),
+    ...scalars,
+    usdToTwd: usdRateOf(scalars.fxRates as FxRates),
   };
 }

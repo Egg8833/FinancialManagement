@@ -62,7 +62,23 @@ describe('HTML 跳脫(防止使用者輸入的文字注入信件 HTML)', () => {
     pledgeRatioData: [{
       platform: name, ratio: 200, totalBorrowValue: 1, totalCollateralValueTWD: 2, buffer: 0, shortage: 0, isRed: false, isYellow: false,
     }],
+    budgetAlerts: [{ category: name, spent: 2, budget: 1, ratio: 2 }],
     generatedAt: new Date().toISOString(),
+  });
+
+  it('類別預算:列出超支與快用完的類別,沒有時不出現區塊', () => {
+    const html = generateAssetReportHtml({
+      ...payload('x'),
+      budgetAlerts: [
+        { category: '餐飲', spent: 5500, budget: 5000, ratio: 1.1 },
+        { category: '娛樂', spent: 925, budget: 1000, ratio: 0.925 },
+      ],
+    });
+    expect(html).toContain('類別預算');
+    expect(html).toContain('餐飲');
+    expect(html).toContain('已超支');
+    expect(html).toContain('已用 92%');
+    expect(generateAssetReportHtml({ ...payload('x'), budgetAlerts: [] })).not.toContain('類別預算');
   });
 
   it('escapeHtml 跳脫 & < > " \'', () => {

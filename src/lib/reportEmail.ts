@@ -2,6 +2,7 @@ import { PLEDGE_CALL_RATIO } from './pledgeCalc';
 import { INVESTMENT_DISCLAIMER, QUOTE_SOURCE_NOTICE } from './siteInfo';
 import { dateStrInTimeZone } from './dateUtils';
 import type { DividendOutlook } from './dividendOutlook';
+import type { BudgetUsage } from './categoryBudget';
 import {
   escapeHtml as esc, emailDate, emailMoney, formatTwShares,
   C_RED, C_YELLOW, C_GREEN, twPnlColor, fmtPct, fmtInt,
@@ -88,6 +89,8 @@ export type ReportPayload = {
   pledgeRatioData?: ReportPledgeRatio[];
   /** 股利概況(排程有查到除息資料時才有) */
   dividends?: DividendOutlook;
+  /** 本月已快用完或超支的類別預算 */
+  budgetAlerts?: BudgetUsage[];
   usdToTwd: number;
   generatedAt: string;
 };
@@ -139,9 +142,28 @@ function reportCashflow(data: ReportPayload): string {
           <td style="padding:8px 0 0;font-weight:700;color:#374151;">月淨現金流</td>
           <td style="padding:8px 0 0;text-align:right;font-weight:700;color:${netColor};">${emailMoney(data.monthlyNetCashFlow)}</td>
         </tr>
-      </table>
+      </table>${reportBudgets(data.budgetAlerts ?? [])}
     </div>
   </div>`;
+}
+
+/** 現金流區塊內:快用完或超支的類別預算 */
+function reportBudgets(list: BudgetUsage[]): string {
+  if (list.length === 0) return '';
+  const rows = list.map(u => {
+    const over = u.ratio >= 1;
+    const color = over ? '#dc2626' : '#d97706';
+    const label = over ? '已超支' : `已用 ${Math.floor(u.ratio * 100)}%`;
+    return `
+        <tr>
+          <td style="padding:4px 0;color:#374151;">${esc(u.category)} <span style="color:${color};font-weight:600;">${label}</span></td>
+          <td style="padding:4px 0;text-align:right;color:#6b7280;">${emailMoney(u.spent)} / ${emailMoney(u.budget)}</td>
+        </tr>`;
+  }).join('');
+  return `
+      <div style="font-size:12px;font-weight:700;color:#374151;margin:14px 0 6px;">🎯 類別預算</div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">${rows}
+      </table>`;
 }
 
 function reportAssets(data: ReportPayload): string {

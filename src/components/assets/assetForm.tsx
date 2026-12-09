@@ -9,9 +9,9 @@ export type { AssetDraft };
 
 /** 依幣別把輸入金額轉成 AssetDraft;外幣沒有匯率時回傳 null */
 export function useBuildDraft() {
-  const { fxRates, usdToTwd } = useSettingsContext();
+  const { fxRates } = useSettingsContext();
   return (name: string, currency: AssetCurrency, input: number, apyText = '') =>
-    buildAssetDraft({ name, currency, input, apyText, fxRates, usdToTwd });
+    buildAssetDraft({ name, currency, input, apyText, fxRates });
 }
 
 export function CurrencySelect({ value, onChange }: { value: AssetCurrency; onChange: (c: AssetCurrency) => void }) {

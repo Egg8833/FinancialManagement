@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildAssetDraft } from './assetDraft';
 
-const base = { name: '存款', fxRates: { JPY: 0.21 }, usdToTwd: 32 };
+const base = { name: '存款', fxRates: { JPY: 0.21, USD: 32 } };
 
 describe('buildAssetDraft', () => {
   it('台幣:金額原樣,不記幣別與外幣金額', () => {
@@ -10,7 +10,7 @@ describe('buildAssetDraft', () => {
     });
   });
 
-  it('美元:以 usdToTwd 換算並四捨五入', () => {
+  it('美元:以匯率表的 USD 換算並四捨五入', () => {
     expect(buildAssetDraft({ ...base, currency: 'USD', input: 10.3 })).toMatchObject({
       amount: 330, currency: 'USD', foreignAmount: 10.3,
     });
@@ -24,7 +24,7 @@ describe('buildAssetDraft', () => {
 
   it('外幣沒有匯率時回傳 null', () => {
     expect(buildAssetDraft({ ...base, currency: 'EUR', input: 100 })).toBeNull();
-    expect(buildAssetDraft({ ...base, usdToTwd: 0, currency: 'USD', input: 100 })).toBeNull();
+    expect(buildAssetDraft({ ...base, fxRates: {}, currency: 'USD', input: 100 })).toBeNull();
   });
 
   it('年利率:大於 0 才記,上限 100,空白或無效不記', () => {

@@ -17,6 +17,7 @@ type SymbolGroup = {
 export function DividendSchedule() {
   const { dividendRecords } = useStockContext();
   const f = useMoneyFormat();
+  const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const groups = useMemo<SymbolGroup[]>(() => {
@@ -43,11 +44,26 @@ export function DividendSchedule() {
 
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
-      <div className="flex items-center gap-2 mb-1">
-        <CalendarClock className="w-5 h-5 text-indigo-500" />
-        <h3 className="font-bold text-gray-900">除息紀錄一覽</h3>
-      </div>
-      <p className="text-xs text-gray-400 mb-4">每檔股票的現金股利／股票股利紀錄（日期為除息日，實際入帳通常晚約一個月）</p>
+      {/* 歷史紀錄平常較少看,預設收合,讓股利分頁短一些 */}
+      <h3>
+        <button
+          onClick={() => setShowAll(v => !v)}
+          aria-expanded={showAll}
+          className="w-full flex items-center justify-between gap-2 text-left"
+        >
+          <span className="flex items-center gap-2 font-bold text-gray-900">
+            <CalendarClock className="w-5 h-5 text-indigo-500" />
+            除息紀錄一覽
+          </span>
+          <span className="flex items-center gap-2 text-xs font-normal text-gray-400">
+            {groups.length} 檔・{dividendRecords.length} 筆
+            {showAll ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </span>
+        </button>
+      </h3>
+
+      {showAll && <>
+      <p className="text-xs text-gray-400 mt-1 mb-4">每檔股票的現金股利／股票股利紀錄（日期為除息日，實際入帳通常晚約一個月）</p>
 
       <div className="space-y-2">
         {groups.map(g => {
@@ -98,6 +114,7 @@ export function DividendSchedule() {
           );
         })}
       </div>
+      </>}
     </div>
   );
 }
