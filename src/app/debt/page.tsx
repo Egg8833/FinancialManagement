@@ -36,7 +36,7 @@ import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export default function BorrowingPage() {
   const mf = useMoneyFormat();
-  const { usdToTwd, enablePledgeTracking } = useSettingsContext();
+  const { usdToTwd } = useSettingsContext();
   const { stockItems, stockQuotes } = useStockContext();
   const { loans, setLoans, recordLoanPayment, pledgeItems, setPledgeItems, allLoans, allPledgeItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
   const { syncing } = usePortfolioSummary();
@@ -135,7 +135,7 @@ export default function BorrowingPage() {
 
   return (
     <>
-      {enablePledgeTracking && alertLevel && (
+      {alertLevel && (
         <PledgeAlertBanner level={alertLevel} platformName={minPlatform} ratio={minRatio} />
       )}
       {!syncing && expiringItems.map(item => {

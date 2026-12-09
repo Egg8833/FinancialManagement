@@ -60,7 +60,7 @@ const PLATFORM_COLORS = [
 ];
 
 export default function StocksPage() {
-  const { usdToTwd, enablePledgeTracking } = useSettingsContext();
+  const { usdToTwd } = useSettingsContext();
   const f = useMoneyFormat();
   // 進股票頁就在背景同步股利,持倉的已收股利、含息報酬不必先開「績效」分頁
   useDividendSync({ auto: true });
@@ -290,7 +290,6 @@ export default function StocksPage() {
                       quote={stockQuotes[item.symbol]}
                       usdToTwd={usdToTwd}
                       totalPortfolioTWD={totalValueTWD}
-                      enablePledgeTracking={enablePledgeTracking}
                       dividendTWD={dividendByItem.get(item.id) ?? 0}
                       alertHit={checkPriceAlert(item, stockQuotes[item.symbol])}
                       onUpdate={actions.update}

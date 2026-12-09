@@ -17,9 +17,8 @@ const SYMBOL_PLACEHOLDER: Record<Market, string> = {
  * 持倉編輯表單。只在進入編輯模式時掛載,欄位每次都從最新的 item 初始化
  * (加碼/部分賣出後再編輯,不會帶到舊的股數與成本)。
  */
-export function StockEditForm({ item, enablePledgeTracking, onSave, onCancel, onDelete }: {
+export function StockEditForm({ item, onSave, onCancel, onDelete }: {
   item: StockItem;
-  enablePledgeTracking: boolean;
   onSave: (data: Partial<StockItem>) => void;
   onCancel: () => void;
   onDelete: () => void;
@@ -113,32 +112,30 @@ export function StockEditForm({ item, enablePledgeTracking, onSave, onCancel, on
           <label className="block text-xs text-gray-500 mb-1">備註</label>
           <input type="text" placeholder="如: 長期持有, 定期定額" value={editNotes} onChange={e => setEditNotes(e.target.value)} className="w-full border rounded p-2 text-sm" />
         </div>
-        {enablePledgeTracking && (
-          <div>
-            <label className="block text-xs text-gray-500 mb-1">
-              擔保品（{editMarket === '台股' ? '整張計，0 表示無' : '股，0 表示無'}）
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              max={maxCollateralUnits(Number(editShares) || 0, editMarket)}
-              placeholder="0"
-              value={editCollateralShares}
-              onChange={e => {
-                const max = maxCollateralUnits(Number(editShares) || 0, editMarket);
-                const val = Math.max(0, Math.min(Math.floor(Number(e.target.value) || 0), max));
-                setEditCollateralShares(val.toString());
-              }}
-              className="w-full border rounded p-2 text-sm"
-            />
-            {editMarket === '台股' && (
-              <p className="text-[10px] text-gray-400 mt-1">
-                台股質押只能整張（1 張 = 1,000 股），目前持股最多可設 {maxCollateralUnits(Number(editShares) || 0, editMarket)} 張
-              </p>
-            )}
-          </div>
-        )}
+        <div>
+          <label className="block text-xs text-gray-500 mb-1">
+            擔保品（{editMarket === '台股' ? '整張計，0 表示無' : '股，0 表示無'}）
+          </label>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            max={maxCollateralUnits(Number(editShares) || 0, editMarket)}
+            placeholder="0"
+            value={editCollateralShares}
+            onChange={e => {
+              const max = maxCollateralUnits(Number(editShares) || 0, editMarket);
+              const val = Math.max(0, Math.min(Math.floor(Number(e.target.value) || 0), max));
+              setEditCollateralShares(val.toString());
+            }}
+            className="w-full border rounded p-2 text-sm"
+          />
+          {editMarket === '台股' && (
+            <p className="text-[10px] text-gray-400 mt-1">
+              台股質押只能整張（1 張 = 1,000 股），目前持股最多可設 {maxCollateralUnits(Number(editShares) || 0, editMarket)} 張
+            </p>
+          )}
+        </div>
       </div>
       <div className="mt-4 flex gap-2">
         <button onClick={handleSave} className="px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700 flex items-center gap-1"><Check className="w-4 h-4" /> 儲存</button>
