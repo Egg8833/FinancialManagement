@@ -7,6 +7,7 @@ import { createAppStateStore, type AppStateSnapshot, type StateEntry } from '../
 import { useToast } from './ToastContext';
 import { ApiError } from '../lib/apiClient';
 import { cacheCloudPart, getCachedPart } from '../lib/cloudCache';
+import { subscribeReturnToPage } from '../lib/returnToPage';
 
 export type { StateEntry };
 
@@ -78,10 +79,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!store) return;
     void store.load();
     // 伺服器確認過的資料寫回本機快取,下次開站可先顯示
-    return store.subscribe(() => {
+    const unsubscribeCache = store.subscribe(() => {
       const snap = store.getSnapshot();
       if (snap.status === 'ready') cacheCloudPart('state', snap.map);
     });
+    // 離開分頁一段時間後回來:重新載入,帶入其他裝置的修改。
+    // load() 會保留寫入中鍵的樂觀值,重新載入失敗也保留現有資料。
+    const unsubscribeReturn = subscribeReturnToPage(() => { void store.load(); });
+    return () => { unsubscribeCache(); unsubscribeReturn(); };
   }, [store]);
 
   // Provider 只訂閱 status;各 key 的值由 useAppStateValue 個別訂閱

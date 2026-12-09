@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { EntityRepository } from '../repositories/types';
 import { cacheCloudPart } from '../lib/cloudCache';
+import { subscribeReturnToPage } from '../lib/returnToPage';
 
 export async function applyOptimistic<T>(args: {
   prev: T[];
@@ -77,6 +78,8 @@ export function useSyncedCollection<T extends { id: string }>(
   readyRef.current = ready;
   const repoRef = useRef(repo);
   repoRef.current = repo;
+  /** 送出中的寫入數;有寫入進行中時不做回到分頁的重新載入,避免雲端舊值蓋掉樂觀更新 */
+  const inflightRef = useRef(0);
 
   // 載入失敗回呼:用最新的 onLoadError,但不因呼叫端每次傳新函式而重新載入
   const reportLoadError = useEffectEvent((e: unknown) => onLoadError?.(e));
@@ -117,6 +120,21 @@ export function useSyncedCollection<T extends { id: string }>(
     return () => window.removeEventListener('storage', onStorage);
   }, [repo, reload]);
 
+  // 雲端模式:離開分頁一段時間後回來就重新載入,其他裝置的修改才會出現,
+  // 也避免之後以舊資料編輯撞到版本衝突。順帶讓先前載入失敗的狀態有機會恢復。
+  useEffect(() => {
+    if (repo.getAllSync) return;
+    return subscribeReturnToPage(() => {
+      if (inflightRef.current > 0) return;
+      repo.getAll()
+        .then(data => {
+          if (repoRef.current !== repo || inflightRef.current > 0) return;
+          setState({ source: repo, items: data, status: 'ready' });
+        })
+        .catch(() => {});
+    });
+  }, [repo]);
+
   const apply = useCallback((next: T[], persist: (repo: EntityRepository<T>) => Promise<void>) => {
     // 資料尚未屬於目前 repo(載入中/載入失敗)時拒絕寫入:
     // next 是以過期 items 算出來的,寫進去可能覆蓋掉雲端的真實資料。
@@ -127,7 +145,10 @@ export function useSyncedCollection<T extends { id: string }>(
         // repo 已切換(例如持久化途中登出)就不要把舊 repo 的結果寫回畫面
         if (repoRef.current === repo) setState({ source: repo, items: v, status: 'ready' });
       },
-      persist: () => persist(repo),
+      persist: async () => {
+        inflightRef.current++;
+        try { await persist(repo); } finally { inflightRef.current--; }
+      },
       onError: (e) => onError(e, reload),
     });
   }, [repo, onError, reload]);
