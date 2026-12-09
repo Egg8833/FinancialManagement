@@ -84,19 +84,15 @@ describe('applyBackup', () => {
     // 非身分欄位仍正常套用
   });
 
-  it('向後相容：舊版備份用 incomeItems/expenseItems 而非 cashflowTemplate', async () => {
-    const legacyData = {
+  it('不再支援舊版 incomeItems/expenseItems 格式:沒有 cashflowTemplate 時不動收支範本', async () => {
+    const setters = makeSetters();
+    await applyBackup({
       assets: [],
       incomeItems: [{ id: 'inc1', name: '薪資', amount: 50000 }],
       expenseItems: [{ id: 'exp1', name: '房租', amount: 15000 }],
-    };
-    const setters = makeSetters();
-    await applyBackup(legacyData, setters);
+    }, setters);
 
-    expect(setters.setCashflowTemplate).toHaveBeenCalledWith({
-      income: legacyData.incomeItems,
-      expense: legacyData.expenseItems,
-    });
+    expect(setters.setCashflowTemplate).not.toHaveBeenCalled();
   });
 
   it('缺漏或型別錯誤的欄位不會呼叫對應 setter，也不會拋錯', async () => {
