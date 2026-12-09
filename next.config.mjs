@@ -56,25 +56,6 @@ const nextConfig = {
       },
     ];
   },
-  async redirects() {
-    return [
-      {
-        source: '/chart',
-        destination: '/',
-        permanent: true,
-      },
-      {
-        source: '/annual',
-        destination: '/cashflow',
-        permanent: true,
-      },
-      {
-        source: '/staking',
-        destination: '/debt',
-        permanent: true,
-      },
-    ];
-  },
 };
 
 // Sentry:有設定 SENTRY_AUTH_TOKEN(連同 SENTRY_ORG、SENTRY_PROJECT)時,建置時上傳 source map(上傳後從輸出刪除,不公開);
