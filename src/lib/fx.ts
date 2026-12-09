@@ -31,6 +31,20 @@ export function usdRateOf(rates: FxRates): number {
   return rateFor('USD', rates) ?? DEFAULT_USD_TWD;
 }
 
+/** 舊版獨立存放的美元匯率設定鍵(雲端 app_state 鍵名 / 訪客 localStorage 鍵名),只用於搬移舊資料 */
+export const LEGACY_USD_KEY = 'usdToTwd';
+export const LEGACY_USD_STORAGE_KEY = 'app-usd-twd-v1';
+
+/**
+ * 舊資料搬移:匯率表還沒有美元匯率、但有舊版 usdToTwd 設定時,把舊值補進 fxRates.USD。
+ * 已有美元匯率或舊值無效時回傳原參考(呼叫端可用 === 判斷是否需要寫入)。
+ */
+export function withLegacyUsd(rates: FxRates, legacy: unknown): FxRates {
+  if (rateFor('USD', rates) !== null) return rates;
+  if (typeof legacy !== 'number' || !Number.isFinite(legacy) || legacy <= 0) return rates;
+  return { ...rates, USD: legacy };
+}
+
 /** 外幣項目換算台幣;沒有匯率時沿用原本存的台幣金額 */
 export function itemAmountTWD(item: AssetItem, rates: FxRates): number {
   if (!item.currency || item.currency === 'TWD' || typeof item.foreignAmount !== 'number') return item.amount;

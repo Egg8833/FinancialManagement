@@ -5,7 +5,7 @@ import type {
 } from '../types';
 import { mergeMonthlyRecords } from '../lib/monthlyRecordsStorage';
 import { dropLegacyEarn } from '../lib/pledge';
-import { usdRateOf, type FxRates } from '../lib/fx';
+import { LEGACY_USD_KEY, usdRateOf, withLegacyUsd, type FxRates } from '../lib/fx';
 
 /**
  * 伺服器端(cron 報表、質押警示)讀取 app_state 時的寬鬆驗證。
@@ -94,7 +94,7 @@ const scalarsSchema = z.object({
 });
 
 export interface FinancialState extends z.infer<typeof scalarsSchema> {
-  /** 美元匯率,由 fxRates.USD 推導(與前端 SettingsContext 同一規則) */
+  /** 美元匯率,由 fxRates.USD 推導(與前端 SettingsContext 同一規則;沒有時沿用舊版 usdToTwd) */
   usdToTwd: number;
   stockItems: StockItem[];
   pledgeItems: PledgeItem[];
@@ -109,7 +109,10 @@ export interface FinancialState extends z.infer<typeof scalarsSchema> {
 
 /** 永不丟錯:所有欄位都有合理預設值 */
 export function parseFinancialState(state: Record<string, unknown>): FinancialState {
-  const scalars = scalarsSchema.parse(state);
+  const parsedScalars = scalarsSchema.parse(state);
+  // 舊版美元匯率存在獨立的 usdToTwd 鍵;匯率表沒有美元時沿用舊值
+  const fxRates = withLegacyUsd(parsedScalars.fxRates as FxRates, state[LEGACY_USD_KEY]) as Record<string, number>;
+  const scalars = { ...parsedScalars, fxRates };
   return {
     stockItems: lenientArray<StockItem>(state.stockItems, stockItem),
     pledgeItems: dropLegacyEarn(lenientArray<PledgeItem>(state.stakingItems, pledgeItem)),
