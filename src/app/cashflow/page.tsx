@@ -18,6 +18,8 @@ import { FixedItemsSection } from '../../components/cashflow/FixedItemsSection';
 import { OneTimeEntriesSection } from '../../components/cashflow/OneTimeEntriesSection';
 import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord, computeMonthCashflow } from '../../lib/cashflowCalc';
 import { useAppStateContext } from '../../context/AppStateContext';
+import { buildCashflowCsvRows } from '../../lib/cashflowExport';
+import { downloadCSV } from '../../lib/stockCalc';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const CategoryAnalysisTab = dynamic(
@@ -63,6 +65,13 @@ export default function CashFlowPage() {
   const viewKey = `${viewDate.year}-${String(viewDate.month).padStart(2, '0')}`;
   const storedRecord = monthlyRecords[viewKey];
   const isFutureMonth = viewKey > currentMonthKey;
+
+  // 匯出顯示中年度的收支:今年只到本月(未來月份尚未發生),其他年度整年
+  const handleExportCsv = () => {
+    const [curYear, curMonth] = currentMonthKey.split('-').map(Number);
+    const lastMonth = selectedYear === curYear ? curMonth : 12;
+    downloadCSV(`收支明細-${selectedYear}.csv`, buildCashflowCsvRows(cashflowSources, selectedYear, lastMonth));
+  };
   // 沒有紀錄的月份:沿用最近一個有紀錄的月份(id 依月份固定產生,編輯時才寫入)
   const viewRecord = useMemo(
     () => storedRecord ?? withMonthIds(resolveMonthRecord(monthlyRecords, viewKey, cashflowTemplate), viewKey),
@@ -230,6 +239,7 @@ export default function CashFlowPage() {
         onPrev={prevMonth} onNext={nextMonth}
         cf={viewCf}
         activeTab={activeTab} onTabChange={setActiveTab}
+        onExport={handleExportCsv}
       />
 
       {activeTab === 'flow' && (
