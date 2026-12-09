@@ -42,7 +42,7 @@ async function setup(page: Page) {
     sessionStorage.setItem('e2e-seeded', '1');
     localStorage.setItem('app-stocks-v1', JSON.stringify(stocks));
     localStorage.setItem('app-dividends-v1', '[]');
-    localStorage.setItem('app-usd-twd-v1', '32');
+    localStorage.setItem('app-fx-rates-v1', JSON.stringify({ USD: 32 }));
     localStorage.setItem('app-show-values', 'true');
     localStorage.setItem('compass-onboarding-done', 'true');
     localStorage.setItem('compass-getting-started-hidden', 'true');

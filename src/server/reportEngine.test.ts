@@ -54,7 +54,7 @@ describe('computeUserReport', () => {
       id: 'stakingItems',
       value: [{ id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 1000000, apy: 2.5, stakingType: 'borrow' }],
     });
-    await appStateStore.create(db, 'u1', 'usdToTwd', { id: 'usdToTwd', value: 32 });
+    await appStateStore.create(db, 'u1', 'fxRates', { id: 'fxRates', value: { USD: 32 } });
     await appStateStore.create(db, 'u1', 'reportSchedule', { id: 'reportSchedule', value: 'weekly' });
     await appStateStore.create(db, 'u1', 'enablePledgeTracking', { id: 'enablePledgeTracking', value: true });
 
@@ -89,7 +89,7 @@ describe('computeUserReport', () => {
       id: 'stakingItems',
       value: [{ id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 1000000, apy: 2.5, stakingType: 'borrow' }],
     });
-    await appStateStore.create(db, 'u1', 'usdToTwd', { id: 'usdToTwd', value: 32 });
+    await appStateStore.create(db, 'u1', 'fxRates', { id: 'fxRates', value: { USD: 32 } });
     await appStateStore.create(db, 'u1', 'reportSchedule', { id: 'reportSchedule', value: 'weekly' });
     // enablePledgeTracking 未設定(前端已固定開啟、不再寫入此鍵)
 

@@ -92,8 +92,8 @@ export function AssetProvider({
   const snapCol = useSyncedCollection<AssetSnapshot>(repos.snapshots, onError, onLoadError);
 
   // 外幣項目依最新匯率換算台幣;編輯時以換算後的值為基礎寫回,存檔的台幣金額也會跟著更新
-  const { fxRates, usdToTwd } = useSettingsContext();
-  const assets = useMemo(() => applyFxToAssets(assetsCol.items, fxRates, usdToTwd), [assetsCol.items, fxRates, usdToTwd]);
+  const { fxRates } = useSettingsContext();
+  const assets = useMemo(() => applyFxToAssets(assetsCol.items, fxRates), [assetsCol.items, fxRates]);
   const liabilities = liabCol.items;
   const snapshots = snapCol.items;
   const assetsLoading = assetsCol.loading || liabCol.loading || snapCol.loading;

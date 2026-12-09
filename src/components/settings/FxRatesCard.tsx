@@ -10,7 +10,7 @@ import { localDateStr } from '../../lib/dateUtils';
 
 /** 設定頁:外幣匯率(每日自動更新開關、手動更新、目前匯率) */
 export function FxRatesCard() {
-  const { fxRates, setFxRates, fxUpdatedAt, setFxUpdatedAt, fxAutoUpdate, setFxAutoUpdate, usdToTwd, setUsdToTwd } = useSettingsContext();
+  const { fxRates, setFxRates, fxUpdatedAt, setFxUpdatedAt, fxAutoUpdate, setFxAutoUpdate, usdToTwd } = useSettingsContext();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   // 美元匯率手動輸入(關閉自動更新時才可編輯);雲端資料晚到時跟著更新
@@ -19,7 +19,7 @@ export function FxRatesCard() {
   const saveUsd = () => {
     const v = parseFloat(usdText);
     if (!Number.isFinite(v) || v <= 0) { setUsdText(String(usdToTwd)); return; }
-    if (v !== usdToTwd) { setUsdToTwd(v); toast('美元匯率已更新'); }
+    if (v !== usdToTwd) { setFxRates(prev => ({ ...prev, USD: v })); toast('美元匯率已更新'); }
   };
 
   const refresh = async () => {
@@ -27,7 +27,6 @@ export function FxRatesCard() {
     try {
       const rates = await fetchFxRates();
       setFxRates(prev => ({ ...prev, ...rates }));
-      if (rates.USD) setUsdToTwd(Math.round(rates.USD * 1000) / 1000);
       setFxUpdatedAt(localDateStr());
       toast('匯率已更新');
     } catch {
@@ -82,7 +81,7 @@ export function FxRatesCard() {
             </label>
           )}
           {FOREIGN_CURRENCIES.filter(c => fxAutoUpdate || c !== 'USD').map(c => {
-            const rate = rateFor(c, fxRates, usdToTwd);
+            const rate = rateFor(c, fxRates);
             return (
               <div key={c} className="rounded-xl bg-gray-50 px-3 py-2">
                 <p className="text-xs text-gray-500">{c} {CURRENCY_LABELS[c]}</p>

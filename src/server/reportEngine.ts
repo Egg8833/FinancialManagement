@@ -84,7 +84,7 @@ async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinanc
   return {
     ...parsed,
     // 外幣資產依最新匯率換算(與前端 AssetContext 同一套)
-    assets: applyFxToAssets(assetRows.map(r => r.data as AssetCategory), parsed.fxRates as FxRates, parsed.usdToTwd),
+    assets: applyFxToAssets(assetRows.map(r => r.data as AssetCategory), parsed.fxRates as FxRates),
     liabilities: liabilityRows.map(r => r.data as LiabilityItem),
   };
 }

@@ -14,7 +14,6 @@ const baseInput: BuildBackupInput = {
   annualEntries: [],
   borrowingLimits: {},
   customCategories: ['自訂分類'],
-  usdToTwd: 32,
   userName: '小明',
   userEmail: 'a@b.com',
 };
@@ -33,7 +32,7 @@ function makeSetters(): ApplyBackupSetters {
     setAnnualEntries: vi.fn(),
     setBorrowingLimits: vi.fn(),
     setCustomCategories: vi.fn(),
-    setUsdToTwd: vi.fn(),
+    setFxRates: vi.fn(),
     setUserName: vi.fn(),
     setUserEmail: vi.fn(),
   };
@@ -102,11 +101,11 @@ describe('applyBackup', () => {
 
   it('缺漏或型別錯誤的欄位不會呼叫對應 setter，也不會拋錯', async () => {
     const setters = makeSetters();
-    const { hasCloudFailure } = await applyBackup({ assets: 'not-an-array', usdToTwd: 'not-a-number' }, setters);
+    const { hasCloudFailure } = await applyBackup({ assets: 'not-an-array', fxRates: 'not-an-object' }, setters);
 
     expect(hasCloudFailure).toBe(false);
     expect(setters.replaceAssets).not.toHaveBeenCalled();
-    expect(setters.setUsdToTwd).not.toHaveBeenCalled();
+    expect(setters.setFxRates).not.toHaveBeenCalled();
   });
 });
 

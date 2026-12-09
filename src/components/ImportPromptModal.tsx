@@ -30,7 +30,6 @@ const EXTRA_STATE_KEYS: { key: string; localStorageKey: string }[] = [
   { key: 'categoryBudgets', localStorageKey: 'compass-category-budgets' },
   { key: 'customCategories', localStorageKey: 'app-custom-categories-v1' },
   { key: 'goals', localStorageKey: 'app-goals-v1' },
-  { key: 'usdToTwd', localStorageKey: 'app-usd-twd-v1' },
   { key: 'reportSchedule', localStorageKey: 'app-report-schedule-v1' },
   { key: 'dividendReminder', localStorageKey: 'app-dividend-reminder-v1' },
   { key: 'priceAlertEmail', localStorageKey: 'app-price-alert-email-v1' },
