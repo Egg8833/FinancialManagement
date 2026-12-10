@@ -28,6 +28,7 @@ import { EmptyAssetsPrompt } from '../components/dashboard/EmptyAssetsPrompt';
 import { useRepositories } from '../context/RepositoryContext';
 import { useToast } from '../context/ToastContext';
 import { removeById } from '../lib/undo';
+import { withItemTimestamps } from '../lib/assetFreshness';
 import {
   buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
 } from '../lib/demoData';
@@ -64,7 +65,7 @@ export default function DashboardPage() {
   const netWorthGoal = netWorthGoalOf(goals)?.targetAmount ?? 0;
   const setNetWorthGoal = (v: number) => setGoals(prev => upsertNetWorthGoal(prev, v));
   const { pledgeItems } = useLoanContext();
-  const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
+  const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, confirmAssetItems, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
   const { undoToast } = useToast();
   const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, avgMonthlyExpense, avgMonthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
   const { loadDemoDataset, clearDemoData } = useDataActions();
@@ -120,8 +121,10 @@ export default function DashboardPage() {
   const handleUpdateAsset = (categoryId: string, itemId: string, draft: AssetDraft) =>
     updateAssetItem(categoryId, itemId, draft);
   const handleDeleteAsset = (categoryId: string, itemId: string) => {
-    const items = assets.find(c => c.id === categoryId)?.items ?? [];
-    const { removed, index } = removeById(items, itemId);
+    const category = assets.find(c => c.id === categoryId);
+    if (!category) return;
+    // 先補上項目時間,復原後過期提醒才會跟刪除前一樣
+    const { removed, index } = removeById(withItemTimestamps(category).items, itemId);
     if (!removed) return;
     removeAssetItem(categoryId, itemId);
     undoToast(`已刪除「${removed.name}」`, () => restoreAssetItem(categoryId, removed, index));
@@ -249,6 +252,7 @@ export default function DashboardPage() {
                 key={category.id}
                 category={category}
                 onUpdateAsset={handleUpdateAsset}
+                onConfirmAssets={confirmAssetItems}
                 onDeleteAsset={handleDeleteAsset}
                 onAddAsset={handleAddAsset}
                 onReorderAssetItems={reorderAssetItems}

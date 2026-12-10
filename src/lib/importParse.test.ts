@@ -108,8 +108,12 @@ describe('套用匯入結果', () => {
     const other = { ...cash, id: 'other', items: [] } as AssetCategory;
     const next = appendImportedAssets([cash, other], [
       { categoryId: 'cash', categoryTitle: '現金', item: { name: '存款', amount: 5000 } },
-    ], seqId());
-    expect(next[0].items).toEqual([{ id: 'i1', name: '錢包', amount: 100 }, { id: 'new-1', name: '存款', amount: 5000 }]);
+    ], seqId(), '2026-12-10T00:00:00.000Z');
+    // 新項目記錄匯入時間:類別本身很久沒更新時,剛匯入的項目不會馬上被提醒
+    expect(next[0].items).toEqual([
+      { id: 'i1', name: '錢包', amount: 100 },
+      { id: 'new-1', name: '存款', amount: 5000, updatedAt: '2026-12-10T00:00:00.000Z' },
+    ]);
     expect(next[1]).toBe(other);
   });
 });

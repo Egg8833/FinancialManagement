@@ -11,6 +11,8 @@ export type AssetItem = {
   foreignAmount?: number;
   /** 年利率 %(活存、定存、理財等有利息的項目);每月利息自動計入收入 */
   apy?: number;
+  /** 最後更新或確認金額的時間(ISO 8601);舊資料沒有時沿用類別的 updatedAt */
+  updatedAt?: string;
 };
 
 export type AssetCategory = {
