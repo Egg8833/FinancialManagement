@@ -110,6 +110,31 @@ test.describe('雲端模式', () => {
     await expect(page.getByText('1,234,567').first()).toBeVisible();
   });
 
+  test('資產過期提醒逐項計算:確認一項後,其他過期項目仍會提醒,重新整理後保留', async ({ page }) => {
+    const old = new Date(Date.now() - 200 * 86_400_000).toISOString();
+    const server = createFakeServer({
+      assets: [{
+        ...CLOUD_ASSETS[0], updatedAt: old,
+        items: [{ id: 'a', name: '活存帳戶', amount: 1000 }, { id: 'b', name: '定存帳戶', amount: 2000 }],
+      } as { id: string }],
+    });
+    await signInWithFakeCloud(page, server);
+    await page.goto('/');
+    await expect(page.getByText('2 項太久沒更新')).toBeVisible();
+
+    await page.getByRole('button', { name: /「活存帳戶」6 個月沒更新/ }).click();
+    await expect(page.getByText('1 項太久沒更新')).toBeVisible();
+    await expect(page.getByRole('button', { name: /「活存帳戶」.*沒更新/ })).toBeHidden();
+    await expect(page.getByRole('button', { name: /「定存帳戶」6 個月沒更新/ })).toBeVisible();
+
+    await expect.poll(() => server.tables.assets.get('liquid')?.version).toBe(2);
+    await page.reload();
+    await expect(page.getByText('1 項太久沒更新')).toBeVisible();
+
+    await page.getByRole('button', { name: /全部仍正確/ }).click();
+    await expect(page.getByText('項太久沒更新')).toBeHidden();
+  });
+
   test('設定變更寫到雲端、不寫進訪客資料,重新整理後仍保留', async ({ page }) => {
     const server = createFakeServer({ assets: CLOUD_ASSETS });
     await signInWithFakeCloud(page, server);

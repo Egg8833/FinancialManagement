@@ -14,12 +14,16 @@ import { useBuildDraft, CurrencySelect, ApyInput, NO_RATE_MSG, type AssetDraft }
 
 interface EditableAssetRowProps {
   item: AssetItem;
+  /** 幾個月沒更新;未過期時為 null 或省略 */
+  staleMonths?: number | null;
+  /** 確認金額仍正確 */
+  onConfirm?: () => void;
   onUpdate: (draft: AssetDraft) => void;
   onDelete: () => void;
   dragHandle?: { attributes: DraggableAttributes; listeners: DraggableSyntheticListeners };
 }
 
-export function EditableAssetRow({ item, onUpdate, onDelete, dragHandle }: EditableAssetRowProps) {
+export function EditableAssetRow({ item, staleMonths, onConfirm, onUpdate, onDelete, dragHandle }: EditableAssetRowProps) {
   const mf = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(item.name);
@@ -101,7 +105,7 @@ export function EditableAssetRow({ item, onUpdate, onDelete, dragHandle }: Edita
           <GripVertical className="w-3.5 h-3.5" />
         </button>
       )}
-      <div className="flex items-center gap-2 flex-1 min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 flex-1 min-w-0">
         <span className="text-gray-600">{item.name}</span>
         {isForeign && (
           <span className="text-[11px] text-gray-400 whitespace-nowrap" title={`以 ${CURRENCY_LABELS[item.currency!]} 計價，依每日匯率換算台幣`}>
@@ -110,6 +114,16 @@ export function EditableAssetRow({ item, onUpdate, onDelete, dragHandle }: Edita
         )}
         {!!item.apy && (
           <span className="text-[11px] text-emerald-600 whitespace-nowrap" title="每月利息自動計入收支頁的收入">年利 {item.apy}%</span>
+        )}
+        {!!staleMonths && onConfirm && (
+          <button
+            onClick={onConfirm}
+            aria-label={`「${item.name}」${staleMonths} 個月沒更新，確認金額仍正確`}
+            title="金額有變就點鉛筆更新；沒變的話點這裡確認，提醒就會消失。"
+            className="px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-medium whitespace-nowrap hover:bg-amber-100 transition-colors"
+          >
+            {staleMonths} 個月沒更新 · 仍正確
+          </button>
         )}
         {item.id.startsWith('auto-') && (
           <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded uppercase tracking-wider animate-pulse">Live</span>

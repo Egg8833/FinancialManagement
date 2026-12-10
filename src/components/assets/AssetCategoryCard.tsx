@@ -13,7 +13,8 @@ import {
 import type { AssetCategory } from '../../types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
-import { staleMonths } from '../../lib/dateUtils';
+import { STALE_ASSET_MONTHS } from '../../lib/dateUtils';
+import { itemStaleMonths, staleItemsOf } from '../../lib/assetFreshness';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { EditableAssetRow, SortableAssetRow, AddAssetRow } from './AssetRows';
 import type { AssetDraft } from './assetForm';
@@ -32,6 +33,8 @@ const CARD_COLOR_OPTIONS = [
 interface AssetCategoryCardProps {
   category: AssetCategory;
   onUpdateAsset: (categoryId: string, itemId: string, draft: AssetDraft) => void;
+  /** 確認這些項目的金額仍正確(清除過期提醒) */
+  onConfirmAssets: (categoryId: string, itemIds: string[]) => void;
   onDeleteAsset: (categoryId: string, itemId: string) => void;
   onAddAsset: (categoryId: string, draft: AssetDraft) => void;
   onReorderAssetItems?: (categoryId: string, orderedIds: string[]) => void;
@@ -39,7 +42,7 @@ interface AssetCategoryCardProps {
   onDeleteCategory?: (id: string) => void;
 }
 
-export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
+export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
   const fmt = useMoneyFormat();
   const [isEditingCard, setIsEditingCard] = useState(false);
   const [confirmDeleteCard, setConfirmDeleteCard] = useState(false);
@@ -50,8 +53,12 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
   const { toast } = useToast();
 
   const categoryTotal = category.items.reduce((sum, item) => sum + item.amount, 0);
-  // 有手動項目、但超過 3 個月沒修改:提醒更新(股票等自動項目不算)
-  const stale = category.items.some(i => !i.id.startsWith('auto-')) ? staleMonths(category.updatedAt) : null;
+  // 太久沒更新的手動項目(股票等自動項目不算)
+  const staleItems = staleItemsOf(category);
+  const confirmItems = (ids: string[]) => {
+    onConfirmAssets(category.id, ids);
+    toast('已確認金額仍正確');
+  };
 
   // 自動同步項目（如股票市值）只在總覽計算時併入，不是真正存在於此分類的
   // 項目，不能被排序或編輯，故排除在拖曳排序清單之外，維持固定顯示在最後。
@@ -154,17 +161,13 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
               <div className={`inline-block px-3 py-1 rounded-full ${category.bgClass} text-xs font-medium text-gray-700 border border-white/50`}>
                 {category.title}
               </div>
-              {stale !== null && (
+              {staleItems.length > 0 && (
                 <button
-                  onClick={() => {
-                    onUpdateCategory?.(category.id, category.title, category.description, category.colorClass, category.bgClass);
-                    toast('已確認金額仍正確');
-                  }}
-                  disabled={!onUpdateCategory}
+                  onClick={() => confirmItems(staleItems.map(i => i.id))}
                   className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-medium hover:bg-amber-100 transition-colors"
-                  title="金額可能已經變了：有變就點項目上的鉛筆更新；沒變的話點這裡確認，提醒就會消失。"
+                  title={`${staleItems.map(i => i.name).join('、')}超過 ${STALE_ASSET_MONTHS} 個月沒更新。金額有變就點項目上的鉛筆更新；都沒變的話點這裡一次確認，提醒就會消失。`}
                 >
-                  {stale} 個月沒更新 · 確認仍正確
+                  {staleItems.length} 項太久沒更新 · 全部仍正確
                 </button>
               )}
             </div>
@@ -208,6 +211,8 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
                   <SortableAssetRow
                     key={item.id}
                     item={item}
+                    staleMonths={itemStaleMonths(category, item)}
+                    onConfirm={() => confirmItems([item.id])}
                     onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                     onDelete={() => onDeleteAsset(category.id, item.id)}
                   />
@@ -219,6 +224,8 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
               <EditableAssetRow
                 key={item.id}
                 item={item}
+                staleMonths={itemStaleMonths(category, item)}
+                onConfirm={() => confirmItems([item.id])}
                 onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                 onDelete={() => onDeleteAsset(category.id, item.id)}
               />

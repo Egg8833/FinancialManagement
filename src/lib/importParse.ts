@@ -142,11 +142,13 @@ export function mergeImportedStocks(prev: StockItem[], rows: ParsedStock[], genI
   return updated;
 }
 
-/** 匯入資產項目:加到對應類別的最後面;沒有新項目的類別維持原物件 */
-export function appendImportedAssets(assets: AssetCategory[], rows: ParsedAsset[], genId: () => string): AssetCategory[] {
+/** 匯入資產項目:加到對應類別的最後面並記錄匯入時間;沒有新項目的類別維持原物件 */
+export function appendImportedAssets(
+  assets: AssetCategory[], rows: ParsedAsset[], genId: () => string, ts: string = new Date().toISOString(),
+): AssetCategory[] {
   return assets.map(cat => {
     const toAdd = rows.filter(r => r.categoryId === cat.id);
     if (toAdd.length === 0) return cat;
-    return { ...cat, items: [...cat.items, ...toAdd.map(r => ({ id: genId(), ...r.item }))] };
+    return { ...cat, items: [...cat.items, ...toAdd.map(r => ({ id: genId(), ...r.item, updatedAt: ts }))] };
   });
 }

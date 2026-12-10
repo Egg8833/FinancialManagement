@@ -11,6 +11,7 @@ import { ApiError } from '../lib/apiClient';
 import { useToast } from './ToastContext';
 import { useSettingsContext } from './SettingsContext';
 import { applyFxToAssets } from '../lib/fx';
+import { markItemsUpdated, touchCategory } from '../lib/assetFreshness';
 import { monthlyInterestFromAssets } from '../lib/assetInterest';
 import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, computeTotalLiabilities } from '../lib/assetCalc';
 
@@ -35,6 +36,8 @@ interface AssetContextType {
   removeCategory(id: string): void;
   addAssetItem(categoryId: string, name: string, amount: number, extra?: Pick<AssetItem, 'currency' | 'foreignAmount' | 'apy'>): void;
   updateAssetItem(categoryId: string, itemId: string, patch: Partial<Omit<AssetItem, 'id'>>): void;
+  /** 確認金額仍正確:只更新這些項目的時間,過期提醒隨之消失 */
+  confirmAssetItems(categoryId: string, itemIds: string[]): void;
   removeAssetItem(categoryId: string, itemId: string): void;
   /** 復原刪除:把項目放回原位置(以最新狀態計算,可在刪除數秒後呼叫) */
   restoreAssetItem(categoryId: string, item: AssetItem, index: number): void;
@@ -113,7 +116,7 @@ export function AssetProvider({
   const updateCategory = useCallback((id: string, patch: Partial<Omit<AssetCategory, 'id'>>) => {
     const target = assets.find(c => c.id === id);
     if (!target) return;
-    const updated = { ...target, ...patch, updatedAt: nowTs() };
+    const updated = { ...touchCategory(target, nowTs()), ...patch };
     assetsCol.apply(assets.map(c => (c.id === id ? updated : c)), r => r.update(updated));
   }, [assets, assetsCol]);
 
@@ -124,13 +127,13 @@ export function AssetProvider({
   const mutateCategoryItems = useCallback((categoryId: string, fn: (items: AssetItem[]) => AssetItem[]) => {
     const target = assets.find(c => c.id === categoryId);
     if (!target) return;
-    const updated = { ...target, items: fn(target.items), updatedAt: nowTs() };
+    const updated = touchCategory(target, nowTs(), fn);
     assetsCol.apply(assets.map(c => (c.id === categoryId ? updated : c)), r => r.update(updated));
   }, [assets, assetsCol]);
 
   const addAssetItem = useCallback((categoryId: string, name: string, amount: number, extra?: Pick<AssetItem, 'currency' | 'foreignAmount' | 'apy'>) => {
     if (!name.trim()) return;
-    const item: AssetItem = { id: Date.now().toString(), name, amount };
+    const item: AssetItem = { id: Date.now().toString(), name, amount, updatedAt: nowTs() };
     if (extra?.currency && extra.currency !== 'TWD' && typeof extra.foreignAmount === 'number') {
       item.currency = extra.currency;
       item.foreignAmount = extra.foreignAmount;
@@ -140,7 +143,12 @@ export function AssetProvider({
   }, [mutateCategoryItems]);
 
   const updateAssetItem = useCallback((categoryId: string, itemId: string, patch: Partial<Omit<AssetItem, 'id'>>) => {
-    mutateCategoryItems(categoryId, items => items.map(i => (i.id === itemId ? { ...i, ...patch } : i)));
+    mutateCategoryItems(categoryId, items =>
+      markItemsUpdated(items.map(i => (i.id === itemId ? { ...i, ...patch } : i)), [itemId], nowTs()));
+  }, [mutateCategoryItems]);
+
+  const confirmAssetItems = useCallback((categoryId: string, itemIds: string[]) => {
+    mutateCategoryItems(categoryId, items => markItemsUpdated(items, itemIds, nowTs()));
   }, [mutateCategoryItems]);
 
   const removeAssetItem = useCallback((categoryId: string, itemId: string) => {
@@ -151,7 +159,7 @@ export function AssetProvider({
     const { assets: cur, assetsCol: col } = latest.current;
     const target = cur.find(c => c.id === categoryId);
     if (!target || target.items.some(i => i.id === item.id)) return;
-    const updated = { ...target, items: insertAt(target.items, item, index), updatedAt: nowTs() };
+    const updated = touchCategory(target, nowTs(), items => insertAt(items, item, index));
     col.apply(cur.map(c => (c.id === categoryId ? updated : c)), r => r.update(updated));
   }, []);
 
@@ -242,7 +250,7 @@ export function AssetProvider({
     assets, liabilities, snapshots, assetsLoading, assetsCached,
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
     addCategory, updateCategory, removeCategory,
-    addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,
+    addAssetItem, updateAssetItem, confirmAssetItems, removeAssetItem, restoreAssetItem, reorderAssetItems,
     addLiability, updateLiability, removeLiability, restoreLiability,
     saveSnapshot, removeSnapshot,
     replaceAssets, replaceLiabilities, replaceSnapshots,
@@ -250,7 +258,7 @@ export function AssetProvider({
   }), [assets, liabilities, snapshots, assetsLoading, assetsCached,
       combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
       addCategory, updateCategory, removeCategory,
-      addAssetItem, updateAssetItem, removeAssetItem, restoreAssetItem, reorderAssetItems,
+      addAssetItem, updateAssetItem, confirmAssetItems, removeAssetItem, restoreAssetItem, reorderAssetItems,
       addLiability, updateLiability, removeLiability, restoreLiability,
       saveSnapshot, removeSnapshot,
       replaceAssets, replaceLiabilities, replaceSnapshots,
