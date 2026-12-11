@@ -15,9 +15,53 @@ describe('parseStocks', () => {
     expect(r.invalidCount).toBe(0);
     const first = r.rows[0];
     expect(first.valid && first.data).toMatchObject({
-      symbol: '2330.TW', shares: 2000, avgCost: 600, platform: '元大',
+      symbol: '2330.TW', shares: 2000, avgCost: 1_200_000, platform: '元大',
       collateralShares: 500, sector: '科技', purchaseDate: '2023-01-15',
     });
+  });
+
+  const only = (rows: unknown[][]) => validRowsOf(parseStocks(rows))[0];
+
+  it('平均成本是每股價格,存成總成本(每股 × 股數)', () => {
+    expect(only([['h'], ['AAPL', '', '10', '150.5']]).avgCost).toBe(1505);
+  });
+
+  it('有「總成本」欄時直接採用,不再乘股數', () => {
+    expect(only([['代號', '股數', '總成本'], ['2330.TW', '2000', '1200000']]).avgCost).toBe(1_200_000);
+  });
+
+  it('依標題列對應欄位,欄位順序可以不同', () => {
+    const d = only([['券商', '股票代號', '成交均價（元）', '持有股數'], ['元大', '2330', '600', '1000']]);
+    expect(d).toMatchObject({ platform: '元大', symbol: '2330.TW', shares: 1000, avgCost: 600_000 });
+  });
+
+  it('台股代號沒有 .TW 時自動補上,美股不動', () => {
+    const r = parseStocks([['h'], ['2330', '', '1', '1'], ['00679b', '', '1', '1'], ['aapl', '', '1', '1'], ['6488.TWO', '', '1', '1']]);
+    expect(validRowsOf(r).map(d => d.symbol)).toEqual(['2330.TW', '00679B.TW', 'AAPL', '6488.TWO']);
+  });
+
+  it('ETF 代號被 Excel 去掉開頭的 0 時補回來', () => {
+    const r = parseStocks([['h'], [50, '', 1, 1], [878, '', 1, 1]]);
+    expect(validRowsOf(r).map(d => d.symbol)).toEqual(['0050.TW', '00878.TW']);
+  });
+
+  it('代號含有中文等無法辨識的字元時為無效列', () => {
+    const r = parseStocks([['h'], ['台積電', '', '1', '1']]);
+    expect(r.rows.map(x => !x.valid && x.reason)).toEqual(['代號格式錯誤']);
+  });
+
+  it('數字可含千分位與貨幣符號', () => {
+    expect(only([['h'], ['2330', '', '1,000', '$1,050']])).toMatchObject({ shares: 1000, avgCost: 1_050_000 });
+  });
+
+  it('購買日期接受斜線與 Excel 日期序號,無法辨識時留空', () => {
+    const r = parseStocks([['h'],
+      ['AAPL', '', 1, 1, '', '', '', '', '2023/1/5'],
+      ['MSFT', '', 1, 1, '', '', '', '', 44941],
+      ['TSLA', '', 1, 1, '', '', '', '', '去年'],
+      ['NVDA', '', 1, 1, '', '', '', '', '2023-02-31'],
+    ]);
+    expect(validRowsOf(r).map(d => d.purchaseDate)).toEqual(['2023-01-05', '2023-01-15', undefined, undefined]);
   });
 
   it('擔保股數不可超過持股數', () => {
@@ -66,6 +110,11 @@ describe('parseCashflow', () => {
     expect(parseCashflow(csv(CSV_TEMPLATES.expense), 'expense').validCount).toBe(2);
   });
 
+  it('金額可含千分位', () => {
+    const row = parseCashflow([['h'], ['income', '薪資', '50,000']], 'income').rows[0];
+    expect(row.valid && row.data.amount).toBe(50000);
+  });
+
   it('類型不符為無效列', () => {
     const r = parseCashflow(csv(CSV_TEMPLATES.income), 'expense');
     expect(r.validCount).toBe(0);
@@ -101,6 +150,55 @@ describe('套用匯入結果', () => {
     expect(next[0]).toEqual({ id: 's1', symbol: '2330.TW', shares: 2000, avgCost: 1_200_000, platform: '元大', notes: '保留' });
     expect(next[1]).toEqual({ id: 'new-1', symbol: 'AAPL', shares: 5, avgCost: 900 });
     expect(prev[0].shares).toBe(1); // 不改動原陣列
+  });
+
+  it('同一檔股票在不同證券戶時分開保存', () => {
+    const next = mergeImportedStocks([], [
+      { symbol: '2330.TW', shares: 1000, avgCost: 600_000, platform: '元大' },
+      { symbol: '2330.TW', shares: 2000, avgCost: 1_400_000, platform: '國泰' },
+    ], seqId());
+    expect(next.map(s => [s.platform, s.shares, s.avgCost])).toEqual([['元大', 1000, 600_000], ['國泰', 2000, 1_400_000]]);
+  });
+
+  it('既有持股只更新同一證券戶,重複匯入同一份檔案結果不變', () => {
+    const prev: StockItem[] = [
+      { id: 'a', symbol: '2330.TW', shares: 1, avgCost: 1, platform: '元大' },
+      { id: 'b', symbol: '2330.TW', shares: 5, avgCost: 5, platform: '國泰' },
+    ];
+    const rows = [{ symbol: '2330.TW', shares: 2000, avgCost: 1_400_000, platform: '國泰' }];
+    const once = mergeImportedStocks(prev, rows, seqId());
+    expect(once.map(s => [s.id, s.shares])).toEqual([['a', 1], ['b', 2000]]);
+    expect(mergeImportedStocks(once, rows, seqId())).toEqual(once);
+  });
+
+  it('既有持股沒填證券戶時,補上證券戶而不是多出一筆', () => {
+    const prev: StockItem[] = [{ id: 'a', symbol: '2330.TW', shares: 1, avgCost: 1 }];
+    const next = mergeImportedStocks(prev, [{ symbol: '2330.TW', shares: 2000, avgCost: 1_400_000, platform: '國泰' }], seqId());
+    expect(next).toEqual([{ id: 'a', symbol: '2330.TW', shares: 2000, avgCost: 1_400_000, platform: '國泰' }]);
+  });
+
+  it('舊版匯入留下的「2330」(沒有 .TW)重新匯入時修正代號,不會多出一筆', () => {
+    const prev: StockItem[] = [{ id: 'a', symbol: '2330', shares: 2000, avgCost: 600, platform: '元大' }];
+    const next = mergeImportedStocks(prev, [{ symbol: '2330.TW', shares: 2000, avgCost: 1_200_000, platform: '元大' }], seqId());
+    expect(next).toEqual([{ id: 'a', symbol: '2330.TW', shares: 2000, avgCost: 1_200_000, platform: '元大' }]);
+  });
+
+  it('檔案沒填證券戶,而同代號已在多家證券戶時,新增一筆而不覆蓋任何一家', () => {
+    const prev: StockItem[] = [
+      { id: 'a', symbol: '2330.TW', shares: 1, avgCost: 1, platform: '元大' },
+      { id: 'b', symbol: '2330.TW', shares: 5, avgCost: 5, platform: '國泰' },
+    ];
+    const next = mergeImportedStocks(prev, [{ symbol: '2330.TW', shares: 9, avgCost: 9 }], seqId());
+    expect(next.map(s => s.shares)).toEqual([1, 5, 9]);
+  });
+
+  it('檔案內同代號同證券戶的多列(分批買進)加總,購買日取最早', () => {
+    const next = mergeImportedStocks([], [
+      { symbol: '0050.TW', shares: 1000, avgCost: 100_000, collateralShares: 1000, purchaseDate: '2024-05-01' },
+      { symbol: '0050.TW', shares: 2000, avgCost: 300_000, purchaseDate: '2023-05-01' },
+    ], seqId());
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({ shares: 3000, avgCost: 400_000, collateralShares: 1000, purchaseDate: '2023-05-01' });
   });
 
   it('appendImportedAssets:加到對應類別最後,其他類別維持原物件', () => {
