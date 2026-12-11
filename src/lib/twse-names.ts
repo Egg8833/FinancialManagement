@@ -15,13 +15,16 @@ const cache = createSharedCache<[code: string, name: string][]>({
 const RETRY_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 6_000;
 
-/** 依優先順序:公司簡稱優先,每日行情表補上 ETF 等沒有公司資料的代號 */
+/**
+ * 依優先順序:公司簡稱優先,每日行情表補上 ETF 等沒有公司資料的代號。
+ * 櫃買中心不用 tpex_mainboard_daily_close_quotes:含上萬檔權證、約 5MB,從海外主機抓容易逾時。
+ */
 const SOURCES = [
   { url: 'https://openapi.twse.com.tw/v1/opendata/t187ap03_L', code: '公司代號', name: '公司簡稱' },
   { url: 'https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', code: 'Code', name: 'Name' },
-  { url: 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes', code: 'SecuritiesCompanyCode', name: 'CompanyName' },
+  { url: 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes', code: 'SecuritiesCompanyCode', name: 'CompanyName' },
 ];
-/** 股票(4 碼)與 ETF、ETN(0 開頭);櫃買行情表另有上萬檔權證,不收 */
+/** 股票(4 碼)與 ETF、ETN(0 開頭);其餘(權證、受益證券等)不收 */
 const WANTED = /^(\d{4}|0\d{4,5}[A-Z]?)$/;
 
 async function fetchSource({ url, code, name }: (typeof SOURCES)[number]): Promise<[string, string][]> {
