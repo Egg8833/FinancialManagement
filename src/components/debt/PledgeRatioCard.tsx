@@ -2,19 +2,28 @@
 import { useState } from 'react';
 import { Wallet, PackagePlus, RotateCcw, Settings2 } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
+import { useStockContext } from '../../context/StockContext';
 import {
   simulatePledge,
   repaymentForTargetRatio,
   collateralForTargetRatio,
   PLEDGE_CALL_RATIO,
   PLEDGE_WARN_RATIO,
+  type PledgeCallPrices,
 } from '../../lib/pledgeCalc';
 import { PledgeRatioBar, PledgeSimResult, PledgeTargetCalc, TARGET_MAX, TARGET_MIN } from './PledgeRatioParts';
 import { pledgeStatusStyle as statusStyle } from './pledgeStatusStyle';
 import { CollateralQuickSetup } from './CollateralQuickSetup';
+import { PledgeCallPriceList } from './PledgeCallPriceList';
 
-export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollateralValueTWD }: { platformName: string; totalBorrowValue: number; totalCollateralValueTWD: number }) {
+export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollateralValueTWD, callPrices }: {
+  platformName: string;
+  totalBorrowValue: number;
+  totalCollateralValueTWD: number;
+  callPrices: PledgeCallPrices | null;
+}) {
   const { showValues } = useSettingsContext();
+  const { stockQuotes } = useStockContext();
   const [dropPct, setDropPct] = useState(0);
   const [repayInput, setRepayInput] = useState('');
   const [addInput, setAddInput] = useState('');
@@ -93,11 +102,11 @@ export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollatera
           <div className="flex items-center gap-1 mb-1 group relative">
             <p className="text-[10px] text-gray-400">{now.status === 'danger' ? '追繳缺口' : '安全緩衝'}</p>
             <span className="text-[10px] text-gray-300 cursor-default select-none">ⓘ</span>
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 bg-gray-800 text-white text-[11px] leading-relaxed rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-lg">
+            <div className="absolute bottom-full right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mb-2 w-52 bg-gray-800 text-white text-[11px] leading-relaxed rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-lg">
               {now.status === 'danger'
                 ? `擔保品市值低於追繳門檻的差額。需補充此金額的擔保品，才能回到安全線 (維持率 ${PLEDGE_CALL_RATIO}%)。`
                 : `擔保品市值跌超過此金額後，維持率將低於 ${PLEDGE_CALL_RATIO}% 並觸發追繳。數字越大代表越安全。`}
-              <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-800" />
+              <div className="absolute top-full right-4 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 border-4 border-transparent border-t-gray-800" />
             </div>
           </div>
           <p className={`text-sm font-bold tabular-nums ${now.status === 'danger' ? 'text-rose-600' : 'text-emerald-600'}`}>
@@ -108,6 +117,13 @@ export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollatera
       </div>
 
       <PledgeRatioBar now={now} sim={sim} isSimulating={isSimulating} nowStyle={nowStyle} simStyle={simStyle} />
+
+      {callPrices && (
+        <PledgeCallPriceList
+          data={callPrices}
+          names={Object.fromEntries(callPrices.holdings.map(h => [h.symbol, stockQuotes[h.symbol]?.shortName]))}
+        />
+      )}
 
       <div className="border-t border-gray-100 pt-4">
         <div className="flex items-center justify-between mb-3">

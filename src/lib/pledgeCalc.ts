@@ -23,9 +23,25 @@ export interface PledgeRatio {
   collateralValue: number;
 }
 
+/** 有設定擔保且有報價的持股。擔保股數以持股數為上限(防範 CSV 匯入或舊資料的錯誤值) */
+function collateralHoldings(stockItems: StockItem[], stockQuotes: Record<string, StockQuote>, usdToTwd: number) {
+  return stockItems.flatMap(item => {
+    // 擔保股數以持股數為上限，台股並捨去到整張（只能整張質押）
+    const shares = normalizeCollateralShares(item.collateralShares ?? 0, item.shares ?? 0, getMarket(item.symbol));
+    const quote = stockQuotes[item.symbol];
+    if (shares <= 0 || !quote) return [];
+    const value = quote.price * shares;
+    return [{
+      platform: (item.platform || '未分類').trim(),
+      symbol: item.symbol,
+      price: quote.price,
+      valueTwd: quote.currency === 'USD' ? value * usdToTwd : value,
+    }];
+  });
+}
+
 /**
- * 各平台擔保品市值(TWD)。擔保股數以持股數為上限(防範 CSV 匯入或舊資料的錯誤值);
- * 沒有報價的股票不計入。債務頁與 computePledgeRatios 共用這一份計算。
+ * 各平台擔保品市值(TWD)。沒有報價的股票不計入。債務頁與 computePledgeRatios 共用這一份計算。
  */
 export function computeCollateralByPlatform(
   stockItems: StockItem[],
@@ -33,18 +49,37 @@ export function computeCollateralByPlatform(
   usdToTwd: number,
 ): Record<string, number> {
   const map: Record<string, number> = {};
-  for (const item of stockItems) {
-    // 擔保股數以持股數為上限，台股並捨去到整張（只能整張質押）
-    const shares = normalizeCollateralShares(item.collateralShares ?? 0, item.shares ?? 0, getMarket(item.symbol));
-    if (shares <= 0) continue;
-    const quote = stockQuotes[item.symbol];
-    if (!quote) continue;
-    const value = quote.price * shares;
-    const twdValue = quote.currency === 'USD' ? value * usdToTwd : value;
-    const p = (item.platform || '未分類').trim();
-    map[p] = (map[p] || 0) + twdValue;
+  for (const h of collateralHoldings(stockItems, stockQuotes, usdToTwd)) {
+    map[h.platform] = (map[h.platform] || 0) + h.valueTwd;
   }
   return map;
+}
+
+export interface PledgeCallPrices {
+  /** 擔保品一起再跌幾 % 會碰到追繳線 */
+  dropPct: number;
+  /** 各檔擔保品的現價與追繳價(原幣別,假設跌幅相同),同代號合併 */
+  holdings: { symbol: string; price: number; callPrice: number }[];
+}
+
+/** 某平台的追繳價;沒有借款、沒有擔保品或已低於追繳線時回傳 null */
+export function pledgeCallPrices(
+  platform: string,
+  borrowValue: number,
+  stockItems: StockItem[],
+  stockQuotes: Record<string, StockQuote>,
+  usdToTwd: number,
+): PledgeCallPrices | null {
+  const held = collateralHoldings(stockItems, stockQuotes, usdToTwd).filter(h => h.platform === platform);
+  const collateral = held.reduce((s, h) => s + h.valueTwd, 0);
+  if (!(borrowValue > 0) || !(collateral > 0)) return null;
+  const remaining = (borrowValue * PLEDGE_CALL_RATIO) / 100 / collateral;
+  if (remaining >= 1) return null;
+  const prices = new Map(held.map(h => [h.symbol, h.price]));
+  return {
+    dropPct: (1 - remaining) * 100,
+    holdings: [...prices].map(([symbol, price]) => ({ symbol, price, callPrice: price * remaining })),
+  };
 }
 
 export function computePledgeRatios(
