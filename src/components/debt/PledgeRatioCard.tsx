@@ -16,11 +16,13 @@ import { pledgeStatusStyle as statusStyle } from './pledgeStatusStyle';
 import { CollateralQuickSetup } from './CollateralQuickSetup';
 import { PledgeCallPriceList } from './PledgeCallPriceList';
 
-export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollateralValueTWD, callPrices }: {
+export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollateralValueTWD, callPrices, unquoted }: {
   platformName: string;
   totalBorrowValue: number;
   totalCollateralValueTWD: number;
   callPrices: PledgeCallPrices | null;
+  /** 查不到報價、沒有計入市值的擔保品代號 */
+  unquoted: string[];
 }) {
   const { showValues } = useSettingsContext();
   const { stockQuotes } = useStockContext();
@@ -30,6 +32,15 @@ export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollatera
   const [targetRatio, setTargetRatio] = useState(PLEDGE_WARN_RATIO);
 
   if (totalBorrowValue <= 0) return null;
+
+  // 擔保品都還沒有報價(載入中或查詢失敗):不是「未設定」,也不能顯示 0%
+  if (totalCollateralValueTWD <= 0 && unquoted.length > 0) {
+    return (
+      <div className="mt-4 bg-white rounded-2xl border border-gray-200 p-5 text-sm text-gray-500">
+        {platformName} 的擔保品還沒有報價，取得報價後會顯示質押維持率。
+      </div>
+    );
+  }
 
   // 有借款但尚未設定擔保品:維持率無意義,不顯示「追繳 0%」與模擬,只提示如何設定
   if (totalCollateralValueTWD <= 0) {
@@ -117,6 +128,12 @@ export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollatera
       </div>
 
       <PledgeRatioBar now={now} sim={sim} isSimulating={isSimulating} nowStyle={nowStyle} simStyle={simStyle} />
+
+      {unquoted.length > 0 && (
+        <p className="mb-5 text-sm text-amber-700">
+          {unquoted.map(s => s.replace(/\.TWO?$/, '')).join('、')} 暫時查不到報價，沒有計入擔保品市值，實際維持率會比較高。
+        </p>
+      )}
 
       {callPrices && (
         <PledgeCallPriceList

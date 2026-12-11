@@ -18,6 +18,7 @@ import { forEachWithConcurrency } from '../lib/concurrency';
 import { CRON_CONCURRENCY, CRON_TIME_BUDGET_MS } from './cronConfig';
 import type { StockQuote } from '../types';
 import { reportError } from '../lib/errorReporting';
+import { dateStrInTimeZone } from '../lib/dateUtils';
 
 type QuoteMap = Record<string, StockQuote>;
 
@@ -79,13 +80,12 @@ const asRecord = (v: unknown): Record<string, string> =>
 function isReportDue(
   schedule: 'none' | 'weekly' | 'monthly',
   lastSent: string,
-  today: Date,
   todayStr: string,
 ): boolean {
   if (schedule === 'none') return false;
   if (lastSent === todayStr) return false;
-  if (schedule === 'weekly') return today.getDay() === 1;
-  return today.getDate() === 1;
+  if (schedule === 'weekly') return new Date(`${todayStr}T00:00:00Z`).getUTCDay() === 1;
+  return todayStr.endsWith('-01');
 }
 
 export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSummary> {
@@ -93,7 +93,7 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
   const budget = deps.timeBudgetMs ?? CRON_TIME_BUDGET_MS;
   const db = deps.getDb();
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = dateStrInTimeZone(today); // 伺服器在 UTC,「今天」以台灣為準
 
   const allUsers = await db.select({ id: users.id, email: users.email }).from(users);
 
@@ -115,90 +115,106 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
     summary.processed += 1;
     if (!user.email) return;
 
-    try {
-      const result = await deps.computeUserReport(db, user.id, quotes);
-      const reportDue = isReportDue(result.reportSchedule, result.lastReportSent, today, todayStr);
-
-      // 只有要寄報表或開了除息提醒時才查外部除息資料(避免每天為所有人多打 API)
-      const outlook = reportDue || result.dividendReminder
-        ? await computeDividendOutlook(result, deps.getUpcomingDividendData, todayStr)
-        : undefined;
-
-      if (reportDue) {
-        const html = generateAssetReportHtml({ ...result.reportPayload, dividends: outlook });
-        await deps.sendEmail({
-          to: user.email,
-          subject: reportSubject(today),
-          html,
-        });
-        await writeAppStateValue(db, user.id, 'lastReportSent', () => todayStr);
-        summary.reportsSent += 1;
-      }
-
-      if (result.pledgeAlert && result.pledgeAlertLastSent[result.pledgeAlert.level] !== todayStr) {
-        const isDanger = result.pledgeAlert.level === 'danger';
-        const html = buildPledgeAlertHtml({
-          isDanger,
-          platformName: result.pledgeAlert.platform,
-          ratio: result.pledgeAlert.ratio,
-          pledgeData: result.pledgeAlert.pledgeData,
-        });
-        const subject = isDanger
-          ? `[緊急] 質押維持率 ${result.pledgeAlert.ratio.toFixed(1)}% 已低於追繳線 — 請立即補繳或還款`
-          : `[注意] 質押維持率 ${result.pledgeAlert.ratio.toFixed(1)}% 已進入警戒區 — 建議補繳擔保品`;
-        await deps.sendEmail({ to: user.email, subject, html });
-        const level = result.pledgeAlert.level;
-        // 以資料庫最新值為基礎:前端也會寫這個鍵,不能用讀報表時的舊值蓋掉另一個等級的紀錄
-        await writeAppStateValue(db, user.id, 'pledgeAlertLastSent', prev => ({
-          ...result.pledgeAlertLastSent,
-          ...asRecord(prev),
-          [level]: todayStr,
-        }));
-        summary.alertsSent += 1;
-      }
-
-      if (result.dividendReminder && outlook) {
-        const due = dueReminders(outlook.upcoming, todayStr, result.dividendReminderSent);
-        if (due.length > 0) {
-          await deps.sendEmail({ to: user.email, subject: dividendReminderSubject(due), html: buildDividendReminderHtml(due) });
-          await writeAppStateValue(db, user.id, 'dividendReminderSent', () => markReminded(result.dividendReminderSent, due, todayStr));
-          summary.dividendRemindersSent += 1;
-        }
-      }
-
-      if (result.priceAlertEmail) {
-        const { due, nextSent } = planPriceAlerts(priceAlertHits(result.reportPayload.stockItems), result.priceAlertSent);
-        if (due.length > 0) {
-          await deps.sendEmail({ to: user.email, subject: priceAlertSubject(due), html: buildPriceAlertHtml(due) });
-          summary.priceAlertsSent += 1;
-        }
-        // 紀錄只保留仍觸發中的(離開後再觸發會重新通知);有變動才寫回
-        if (nextSent.join('|') !== result.priceAlertSent.join('|')) {
-          await writeAppStateValue(db, user.id, 'priceAlertSent', () => nextSent);
-        }
-      }
-
-      if (result.billReminder) {
-        const cards = dueCardReminders(result.creditCards, todayStr, result.billReminderSent);
-        const premiums = duePremiumReminders(result.insurancePolicies, todayStr, result.billReminderSent);
-        const items: BillReminderItem[] = [
-          ...cards.map(c => ({ kind: 'card' as const, name: c.name, dueDate: c.dueDate, daysLeft: c.daysLeft, amount: c.amount, note: c.autopay ? '自動扣繳，請確認帳戶餘額' : undefined })),
-          ...premiums.map(p => ({ kind: 'premium' as const, name: p.name, dueDate: p.dueDate, daysLeft: p.daysLeft, amount: p.amount, note: p.insurer || undefined })),
-        ].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-        if (items.length > 0) {
-          await deps.sendEmail({ to: user.email, subject: billReminderSubject(items), html: buildBillReminderHtml(items) });
-          const keys = [...cards.map(c => c.key), ...premiums.map(p => p.key)];
-          await writeAppStateValue(db, user.id, 'billReminderSent', () => pruneBillReminderSent([...result.billReminderSent, ...keys], todayStr));
-          summary.billRemindersSent += 1;
-        }
-      }
-    } catch (e: unknown) {
+    const fail = (e: unknown) => {
       const error = e instanceof Error ? e : new Error(String(e));
       // 只記錄 userId,不含 email 等 PII
       console.error(`[daily-check] user ${user.id} failed`, error);
       reportError(error, { area: 'daily-check' });
       summary.failures.push({ userId: user.id, error: error.message });
+    };
+    /** 每種信各自處理錯誤:前一封寄失敗不影響後面的提醒 */
+    const step = async (run: () => Promise<void>) => {
+      try { await run(); } catch (e) { fail(e); }
+    };
+
+    let result: UserReportResult;
+    try {
+      result = await deps.computeUserReport(db, user.id, quotes);
+    } catch (e) {
+      fail(e);
+      return;
     }
+    const to = user.email;
+    const { pledgeAlert } = result;
+
+    // 最緊急的先寄:追繳有時效
+    if (pledgeAlert && result.pledgeAlertLastSent[pledgeAlert.level] !== todayStr) await step(async () => {
+      const isDanger = pledgeAlert.level === 'danger';
+      const html = buildPledgeAlertHtml({
+        isDanger,
+        platformName: pledgeAlert.platform,
+        ratio: pledgeAlert.ratio,
+        pledgeData: pledgeAlert.pledgeData,
+      });
+      const subject = isDanger
+        ? `[緊急] 質押維持率 ${pledgeAlert.ratio.toFixed(1)}% 已低於追繳線 — 請立即補繳或還款`
+        : `[注意] 質押維持率 ${pledgeAlert.ratio.toFixed(1)}% 已進入警戒區 — 建議補繳擔保品`;
+      await deps.sendEmail({ to, subject, html });
+      const level = pledgeAlert.level;
+      // 以資料庫最新值為基礎:前端也會寫這個鍵,不能用讀報表時的舊值蓋掉另一個等級的紀錄
+      await writeAppStateValue(db, user.id, 'pledgeAlertLastSent', prev => ({
+        ...result.pledgeAlertLastSent,
+        ...asRecord(prev),
+        [level]: todayStr,
+      }));
+      summary.alertsSent += 1;
+    });
+
+    const reportDue = isReportDue(result.reportSchedule, result.lastReportSent, todayStr);
+    // 只有要寄報表或開了除息提醒時才查外部除息資料(避免每天為所有人多打 API);查詢失敗回 undefined
+    const outlook = reportDue || result.dividendReminder
+      ? await computeDividendOutlook(result, deps.getUpcomingDividendData, todayStr)
+      : undefined;
+
+    if (reportDue) await step(async () => {
+      const html = generateAssetReportHtml({ ...result.reportPayload, dividends: outlook });
+      await deps.sendEmail({
+        to,
+        subject: reportSubject(today),
+        html,
+      });
+      await writeAppStateValue(db, user.id, 'lastReportSent', () => todayStr);
+      summary.reportsSent += 1;
+    });
+
+    if (result.dividendReminder && outlook) await step(async () => {
+      const due = dueReminders(outlook.upcoming, todayStr, result.dividendReminderSent);
+      if (due.length > 0) {
+        await deps.sendEmail({ to, subject: dividendReminderSubject(due), html: buildDividendReminderHtml(due) });
+        await writeAppStateValue(db, user.id, 'dividendReminderSent', () => markReminded(result.dividendReminderSent, due, todayStr));
+        summary.dividendRemindersSent += 1;
+      }
+    });
+
+    if (result.priceAlertEmail) await step(async () => {
+      const { due, nextSent } = planPriceAlerts(
+        priceAlertHits(result.reportPayload.stockItems), result.priceAlertSent,
+        new Set(result.reportPayload.stockItems.filter(s => !(s.currentPrice > 0)).map(s => s.symbol)),
+      );
+      if (due.length > 0) {
+        await deps.sendEmail({ to, subject: priceAlertSubject(due), html: buildPriceAlertHtml(due) });
+        summary.priceAlertsSent += 1;
+      }
+      // 紀錄只保留仍觸發中的(離開後再觸發會重新通知);有變動才寫回
+      if (nextSent.join('|') !== result.priceAlertSent.join('|')) {
+        await writeAppStateValue(db, user.id, 'priceAlertSent', () => nextSent);
+      }
+    });
+
+    if (result.billReminder) await step(async () => {
+      const cards = dueCardReminders(result.creditCards, todayStr, result.billReminderSent);
+      const premiums = duePremiumReminders(result.insurancePolicies, todayStr, result.billReminderSent);
+      const items: BillReminderItem[] = [
+        ...cards.map(c => ({ kind: 'card' as const, name: c.name, dueDate: c.dueDate, daysLeft: c.daysLeft, amount: c.amount, note: c.autopay ? '自動扣繳，請確認帳戶餘額' : undefined })),
+        ...premiums.map(p => ({ kind: 'premium' as const, name: p.name, dueDate: p.dueDate, daysLeft: p.daysLeft, amount: p.amount, note: p.insurer || undefined })),
+      ].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      if (items.length > 0) {
+        await deps.sendEmail({ to, subject: billReminderSubject(items), html: buildBillReminderHtml(items) });
+        const keys = [...cards.map(c => c.key), ...premiums.map(p => p.key)];
+        await writeAppStateValue(db, user.id, 'billReminderSent', () => pruneBillReminderSent([...result.billReminderSent, ...keys], todayStr));
+        summary.billRemindersSent += 1;
+      }
+    });
   }, { shouldStop: () => Date.now() - startedAt > budget });
 
   summary.notProcessed = notStarted;

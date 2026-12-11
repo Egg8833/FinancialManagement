@@ -5,7 +5,7 @@ import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import type { PledgeItem } from '../../types';
 import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
-import { pledgeCallPrices } from '../../lib/pledgeCalc';
+import { pledgeCallPrices, unquotedCollateral } from '../../lib/pledgeCalc';
 import { getMarket, maxCollateralUnits } from '../../lib/stockUtils';
 import { SectionHeader } from './SectionHeader';
 import { PledgeRow } from './PledgeRow';
@@ -120,7 +120,8 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
               ))}
             </div>
             <PledgeRatioCard platformName={platform} totalBorrowValue={platformBorrow} totalCollateralValueTWD={platformCollateral}
-              callPrices={pledgeCallPrices(platform, platformBorrow, stockItems, stockQuotes, usdToTwd)} />
+              callPrices={pledgeCallPrices(platform, platformBorrow, stockItems, stockQuotes, usdToTwd)}
+              unquoted={unquotedCollateral(platform, stockItems, stockQuotes)} />
           </div>
         );
       })}

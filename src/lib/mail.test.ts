@@ -47,6 +47,51 @@ describe('質押警示信門檻文字與畫面一致(130% 追繳線 / 166% 警�
   });
 });
 
+describe('質押警示信的追繳價', () => {
+  const base = { platform: '元大', ratio: 150, borrowValue: 1_000_000, collateralValue: 1_500_000 };
+  const build = (pledgeData: Parameters<typeof buildPledgeAlertHtml>[0]['pledgeData']) =>
+    htmlToText(buildPledgeAlertHtml({ isDanger: false, platformName: '元大', ratio: 150, pledgeData }));
+
+  it('列出再跌多少會被追繳,以及每檔的現價與追繳價', () => {
+    const text = build([{
+      ...base,
+      callPrices: { dropPct: 13.333, holdings: [{ symbol: '2330.TW', name: '台積電', price: 1500, callPrice: 1300 }] },
+    }]);
+    expect(text).toContain('再跌 13.3% 會碰到追繳線 130%');
+    expect(text).toMatch(/台積電.*1,500.*1,300/);
+  });
+
+  it('已低於追繳線的平台沒有追繳價,不顯示這一段', () => {
+    expect(build([{ ...base, callPrices: null }])).not.toContain('追繳價');
+  });
+
+  it('有擔保品查不到報價時註明沒有計入', () => {
+    expect(build([{ ...base, unquoted: ['6488.TWO'] }])).toContain('6488 暫時查不到報價');
+  });
+});
+
+describe('資產報表', () => {
+  const report = (over: object) => htmlToText(generateAssetReportHtml({
+    totalAssets: 1, totalLiabilities: 0, netWorth: 1, totalMonthlyIncome: 0, totalMonthlyExpense: 0, monthlyNetCashFlow: 0,
+    usdToTwd: 32, combinedAssets: [], combinedLiabilities: [], loans: [], pledgeItems: [], stockItems: [],
+    generatedAt: '2026-12-10T17:00:00Z', ...over,
+  }));
+
+  it('標題不寫「每週」(月報與手動寄送也用同一封),日期用台灣時區', () => {
+    const text = report({});
+    expect(text).not.toContain('每週');
+    expect(text).toContain('2026年12月11日'); // UTC 12/10 17:00 = 台灣 12/11 01:00
+  });
+
+  it('查不到報價的持股現價與漲跌幅顯示「—」,不寫 0', () => {
+    const text = report({ stockItems: [{
+      symbol: '2330.TW', shares: 1000, avgCost: 500_000, currentPrice: 0, currency: 'TWD', changePercent: 0,
+      marketValueTWD: 500_000, costBasis: 500_000, unrealizedPnL: 0, unrealizedPnLPct: 0,
+    }] });
+    expect(text).toMatch(/1 張\s+— — NT\$ 500,000/);
+  });
+});
+
 describe('HTML 跳脫(防止使用者輸入的文字注入信件 HTML)', () => {
   const payload = (name: string) => ({
     totalAssets: 1, totalLiabilities: 0, netWorth: 1,

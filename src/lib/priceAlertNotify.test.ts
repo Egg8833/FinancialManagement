@@ -37,3 +37,12 @@ describe('planPriceAlerts', () => {
     expect(planPriceAlerts(changed, ['2330.TW:above:1100']).due).toHaveLength(1);
   });
 });
+
+describe('持股暫時沒有報價', () => {
+  it('保留已寄紀錄,報價恢復後不重複寄', () => {
+    const sent = ['2330.TW:above:1100', '0050.TW:below:150'];
+    // 2330 沒報價、0050 有報價且已離開區間
+    const r = planPriceAlerts([], sent, new Set(['2330.TW']));
+    expect(r.nextSent).toEqual(['2330.TW:above:1100']);
+  });
+});

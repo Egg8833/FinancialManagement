@@ -2,7 +2,7 @@ import type { Db } from '../db/client';
 import { generateAssetReportHtml, reportSubject } from '../lib/reportEmail';
 import type { UserReportResult } from './reportEngine';
 import { computeDividendOutlook, type GetUpcomingDividendData } from './reportDividends';
-import { localDateStr } from '../lib/dateUtils';
+import { dateStrInTimeZone } from '../lib/dateUtils';
 
 export interface SendReportDeps {
   getSessionUser: () => Promise<{ id: string; email?: string | null } | null>;
@@ -32,7 +32,7 @@ export async function handleSendReport(deps: SendReportDeps): Promise<Response> 
 
   try {
     const result = await deps.computeUserReport(deps.getDb(), user.id);
-    const dividends = await computeDividendOutlook(result, deps.getUpcomingDividendData, localDateStr());
+    const dividends = await computeDividendOutlook(result, deps.getUpcomingDividendData, dateStrInTimeZone());
     await deps.sendEmail({
       to: user.email,
       subject: reportSubject(),

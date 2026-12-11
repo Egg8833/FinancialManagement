@@ -312,3 +312,30 @@ describe('pledgeCallPrices', () => {
     expect(pledgeCallPrices('元大', 500_000, [held({ collateralShares: 0 })], q, 32)).toBeNull();
   });
 });
+
+describe('擔保品暫時查不到報價', () => {
+  const held = (symbol: string, avgCost: number): StockItem =>
+    ({ id: symbol, symbol, shares: 1_000, avgCost, collateralShares: 1_000, platform: '元大' });
+  const pledge = (value: number) => [{ id: 'p', name: '借款', protocol: '元大', amount: value, value, apy: 2.5 } as PledgeItem];
+  const q: Record<string, StockQuote> = { '0050.TW': { price: 1_000, changePercent: 0, currency: 'TWD' } };
+
+  it('缺報價的以成本估計後仍安全時,不發警示(避免誤報追繳)', () => {
+    // 有報價 100 萬、缺報價的成本 100 萬,借 100 萬:只看有報價的是 100%(誤報),實際約 200%
+    const ratios = computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1), held('2330.TW', 1_000_000)], q, 32);
+    expect(ratios[0].unquoted).toEqual(['2330.TW']);
+    expect(getPledgeAlertLevel(ratios)).toBeNull();
+  });
+
+  it('缺報價的以成本估計後仍低於追繳線時,照樣警示', () => {
+    const ratios = computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1), held('2330.TW', 100_000)], q, 32);
+    expect(getPledgeAlertLevel(ratios)).toEqual({ level: 'danger', platform: '元大', ratio: expect.closeTo(110) });
+  });
+
+  it('擔保品不完整時不提供追繳價', () => {
+    expect(pledgeCallPrices('元大', 500_000, [held('0050.TW', 1), held('2330.TW', 100_000)], q, 32)).toBeNull();
+  });
+
+  it('報價都有時沒有 unquoted', () => {
+    expect(computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1)], q, 32)[0].unquoted).toBeUndefined();
+  });
+});

@@ -4,11 +4,11 @@ import { dateStrInTimeZone } from './dateUtils';
 import type { DividendOutlook } from './dividendOutlook';
 import type { BudgetUsage } from './categoryBudget';
 import {
-  escapeHtml as esc, emailDate, emailMoney, formatTwShares,
+  escapeHtml as esc, emailUnquotedNote, emailDate, emailMoney, formatTwShares,
   C_RED, C_YELLOW, C_GREEN, twPnlColor, fmtPct, fmtInt,
 } from './mailFormat';
 
-/* ── 每週資產報表:每個區塊一個函式,沒有資料的區塊回傳空字串 ── */
+/* ── 資產報表:每個區塊一個函式,沒有資料的區塊回傳空字串 ── */
 
 /** 資產報表信的主旨。不放 emoji(提高垃圾郵件分數);日期用台灣時區(伺服器在 UTC) */
 export function reportSubject(now: Date = new Date()): string {
@@ -72,6 +72,8 @@ export type ReportPledgeRatio = {
   shortage: number;
   isRed: boolean;
   isYellow: boolean;
+  /** 查不到報價、沒有計入的擔保品代號 */
+  unquoted?: string[];
 };
 
 export type ReportPayload = {
@@ -98,7 +100,7 @@ function reportHeader(dateStr: string): string {
   return `
   <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:32px 28px;color:#fff;">
     <div style="font-size:11px;opacity:0.7;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Compass Asset Report</div>
-    <h1 style="margin:0 0 4px 0;font-size:22px;">📊 每週資產狀況報表</h1>
+    <h1 style="margin:0 0 4px 0;font-size:22px;">📊 資產狀況報表</h1>
     <p style="margin:0;font-size:13px;opacity:0.85;">${dateStr}</p>
   </div>`;
 }
@@ -229,7 +231,9 @@ function reportLoans(data: ReportPayload): string {
 function reportStockRow(stock: ReportStockItem): string {
   const isTW = stock.symbol.endsWith('.TW') || stock.symbol.endsWith('.TWO');
   const displaySymbol = isTW ? stock.symbol.replace(/\.(TW|TWO)$/, '') : stock.symbol;
-  const priceDisplay = stock.currency === 'USD'
+  // 查不到報價(現價 0):市值以成本計,現價與漲跌幅不顯示 0
+  const hasPrice = stock.currentPrice > 0;
+  const priceDisplay = !hasPrice ? '—' : stock.currency === 'USD'
     ? `$${stock.currentPrice.toFixed(2)}`
     : `${stock.currentPrice.toLocaleString('en-US')}`;
   const sharesDisplay = isTW ? formatTwShares(stock.shares) : `${stock.shares.toLocaleString('en-US')} 股`;
@@ -243,7 +247,7 @@ function reportStockRow(stock: ReportStockItem): string {
               ${stock.priceAlert ? `<div style="font-size:11px;font-weight:700;color:#b45309;">🔔 ${stock.priceAlert.hit === 'above' ? '已達目標價' : '已跌破停損價'} ${esc(String(stock.priceAlert.target))}</div>` : ''}
             </td>
             <td style="padding:8px 10px;text-align:right;font-weight:600;color:#374151;">${priceDisplay}</td>
-            <td style="padding:8px 10px;text-align:right;font-weight:600;color:${twPnlColor(stock.changePercent)};">${fmtPct(stock.changePercent)}</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:600;color:${hasPrice ? twPnlColor(stock.changePercent) : '#9ca3af'};">${hasPrice ? fmtPct(stock.changePercent) : '—'}</td>
             <td style="padding:8px 10px;text-align:right;font-weight:600;color:#374151;">${emailMoney(stock.marketValueTWD)}</td>
             <td style="padding:8px 10px;text-align:right;font-weight:600;color:${pnlColor};">${stock.unrealizedPnL >= 0 ? '+' : ''}${emailMoney(stock.unrealizedPnL)}</td>
           </tr>`;
@@ -348,7 +352,7 @@ function reportPledgeCard(p: ReportPledgeRatio): string {
             <td style="vertical-align:middle;">
               <span style="display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:${badgeBg};color:${statusColor};">${statusText}</span>
               <span style="font-size:13px;font-weight:600;color:#374151;margin-left:8px;">質押維持率</span>
-              <span style="font-size:11px;color:#9ca3af;background:#f3f4f6;padding:2px 8px;border-radius:20px;margin-left:6px;">${esc(p.platform)}</span>
+              <span style="font-size:11px;color:#9ca3af;background:#f3f4f6;padding:2px 8px;border-radius:20px;margin-left:6px;">${esc(p.platform)}</span>${emailUnquotedNote(p.unquoted)}
             </td>
             <td style="text-align:right;vertical-align:middle;">
               <span style="font-size:26px;font-weight:700;color:${p.totalCollateralValueTWD > 0 ? statusColor : '#d1d5db'};">${p.totalCollateralValueTWD > 0 ? p.ratio.toFixed(1) + '%' : '—'}</span>
