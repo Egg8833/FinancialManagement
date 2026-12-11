@@ -3,8 +3,10 @@ import Script from 'next/script';
 import '../index.css';
 import { ClientLayout } from '../components/ClientLayout';
 import { THEME_INIT_SCRIPT } from '../lib/theme';
+import { resolveSiteUrl } from '../lib/siteInfo';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(resolveSiteUrl(process.env)),
   title: {
     default: '資產羅盤 Compass - 個人資產管理',
     // 子頁面只需給頁名,例如「投資組合 - 資產羅盤」

@@ -7,32 +7,10 @@ import {
   type ImportType, type ParsedStock, type ParsedAsset, type ParsedCashflow,
   type ValidRow, type ParsedRow, type ParseResult,
 } from '../../lib/importParse';
+import { readSheetRows } from '../../lib/importFile';
 import { useAssetContext } from '../../context/AssetContext';
 
 export type AnyParseResult = ParseResult<ParsedStock> | ParseResult<ParsedAsset> | ParseResult<ParsedCashflow>;
-
-// ─── File reader ──────────────────────────────────────────────────────────────
-
-// xlsx 套件很大(~400KB),只在使用者真的選了檔案時才載入
-async function readFileAsRows(file: File): Promise<string[][]> {
-  const XLSX = await import('xlsx');
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: '' });
-        resolve(rows as string[][]);
-      } catch {
-        reject(new Error('無法解析檔案，請確認格式為 CSV 或 xlsx'));
-      }
-    };
-    reader.onerror = () => reject(new Error('檔案讀取失敗'));
-    reader.readAsArrayBuffer(file);
-  });
-}
 
 // ─── Template download ─────────────────────────────────────────────────────────
 
@@ -49,7 +27,7 @@ function downloadTemplate(type: ImportType) {
 // ─── Step 1: Type selection ────────────────────────────────────────────────────
 
 const TYPE_OPTIONS: { value: ImportType; label: string; desc: string }[] = [
-  { value: 'stocks',  label: '股票庫存', desc: '代號、股數、平均成本' },
+  { value: 'stocks',  label: '股票庫存', desc: '代號、股數、每股平均成本' },
   { value: 'assets',  label: '資產項目', desc: '類別、名稱、金額' },
   { value: 'income',  label: '收入項目', desc: '名稱、金額、類別' },
   { value: 'expense', label: '支出項目', desc: '名稱、金額、類別、預算' },
@@ -106,7 +84,8 @@ export function Step2Upload({
   const handleFile = useCallback(async (file: File) => {
     setParsing(true);
     try {
-      const rows = await readFileAsRows(file);
+      const rows = await readSheetRows(new Uint8Array(await file.arrayBuffer()))
+        .catch(() => { throw new Error('無法解析檔案，請確認格式為 CSV 或 xlsx'); });
       if (rows.length < 2) {
         onError('檔案沒有資料行（只有標題或空白）');
         return;
@@ -179,7 +158,7 @@ export function Step2Upload({
 // ─── Step 3: Preview + confirm ─────────────────────────────────────────────────
 
 const PREVIEW_HEADERS: Record<ImportType, string[]> = {
-  stocks:  ['代號', '股數', '平均成本', '平台', '產業'],
+  stocks:  ['代號', '股數', '每股成本', '總成本', '平台'],
   assets:  ['類別', '名稱', '金額'],
   income:  ['名稱', '金額', '類別', '週期性'],
   expense: ['名稱', '金額', '類別', '週期性'],
@@ -192,7 +171,11 @@ function getRowCells(
   if (!row.valid) return Object.values(row.data).map(String);
   if (importType === 'stocks') {
     const d = (row as ValidRow<ParsedStock>).data;
-    return [d.symbol, String(d.shares), String(d.avgCost), d.platform ?? '—', d.sector ?? '—'];
+    const perShare = d.shares > 0 ? d.avgCost / d.shares : 0;
+    return [
+      d.symbol, d.shares.toLocaleString(),
+      perShare.toLocaleString(undefined, { maximumFractionDigits: 2 }), d.avgCost.toLocaleString(), d.platform ?? '—',
+    ];
   }
   if (importType === 'assets') {
     const d = (row as ValidRow<ParsedAsset>).data;
@@ -268,6 +251,12 @@ export function Step3Preview({
           </p>
         )}
       </div>
+
+      {importType === 'stocks' && (
+        <p className="text-xs text-gray-500">
+          請確認「總成本」是否正確：檔案的「平均成本」會當成每股價格，乘上股數。純數字代號視為上市（.TW），上櫃股票請填 .TWO，例如 6488.TWO。
+        </p>
+      )}
 
       {/* Confirm */}
       <button

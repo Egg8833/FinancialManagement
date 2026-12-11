@@ -10,6 +10,7 @@
 - **📈 投資**：台股／美股即時報價、損益、股利自動同步與除息行事曆、績效分析、集中度警示、再平衡、二代健保補充保費與股利所得稅（合併／分開計稅）試算。
 - **🛡️ 保單**：保費、繳費期、保額、解約金，每年保費總額與各月繳費分布、保障類型分析、繳費提醒。
 - **❤️ 健康評分**、**🔥 FIRE 計算機**（含蒙地卡羅模擬）、**📅 年度回顧**。
+- **🧮 公開試算頁**（免登入，搜尋引擎與 AI 可讀取）：股票質押維持率 `/tools/pledge`，試算結果可存入資產羅盤。新增工具頁時放在 `src/app/tools/`，並加到 `src/app/sitemap.ts`。
 - **✉️ Email 通知**：週報／月報、質押維持率警示、除息提醒、到價提醒、信用卡與保費繳費提醒。
 - **📥 匯入／匯出**：JSON 完整備份、CSV／Excel 匯入。
 
@@ -67,6 +68,7 @@ npm run skills:link
 5. **Vercel 環境變數**：`.env.local` 不會隨部署上傳，以下變數都要在 Vercel 專案 → Settings → Environment Variables 另外設定（勾選 Production），設定後需重新部署才生效。完整清單見 `.env.example`。
    - `DATABASE_URL`、`AUTH_SECRET`、`AUTH_GOOGLE_ID`、`AUTH_GOOGLE_SECRET`
    - **寄信**：`EMAIL_SERVER_HOST`、`EMAIL_SERVER_PORT`、`EMAIL_SERVER_USER`、`EMAIL_SERVER_PASSWORD`、`EMAIL_FROM`（選填 `EMAIL_FROM_NAME`、`EMAIL_REPLY_TO`）。缺少時按「寄送報表」會出現「伺服器尚未設定 SMTP 郵件服務」，排程也寄不出報表與質押警示。設定方式見下方「寄信設定」。
+   - **網站網址（選填）**：`NEXT_PUBLIC_SITE_URL`，用於 sitemap 與分享預覽；未設定時自動使用 Vercel 專案的正式網域。
    - **排程**：`CRON_SECRET`（自行產生的隨機字串）。缺少時排程端點回 500、不會執行。
    - **共用報價快取（選填，建議）**：`UPSTASH_REDIS_REST_URL`、`UPSTASH_REDIS_REST_TOKEN`。Vercel 會同時開多個伺服器實例，記憶體快取各自獨立；設定 Redis 後所有實例共用報價、歷史股價、股息快取，同一代號 60 秒內全站只向 Yahoo 查一次。在 Vercel 專案 → Storage → Marketplace 加入 **Upstash for Redis**（免費方案即可），連結專案後會自動注入 `KV_REST_API_URL`、`KV_REST_API_TOKEN`，程式兩種名稱都認得。未設定時只用記憶體快取，功能照常。
 6. **每日排程（Vercel Cron，設定在 `vercel.json`）**：

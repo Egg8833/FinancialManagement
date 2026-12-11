@@ -18,6 +18,8 @@ import { ImportPromptModal } from './ImportPromptModal';
 import BottomTabBar from './BottomTabBar';
 import { SiteFooter } from './SiteFooter';
 import { AppShellSkeleton } from './AppShellSkeleton';
+import { PublicShell } from './tools/PublicShell';
+import { PledgeDraftPrompt } from './tools/PledgeDraftPrompt';
 
 /** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
 const LEGAL_PATHS = new Set(['/privacy', '/terms']);
@@ -172,7 +174,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
         {children}
       </main>
       <div className="no-print"><SiteFooter /></div>
-      {!isLegalPage && <OnboardingWizard />}
+      {!isLegalPage && <PledgeDraftPrompt fallback={<OnboardingWizard />} />}
       {!isLegalPage && <ImportPromptModal />}
       {!isLegalPage && <QuickEntryButton />}
       <BottomTabBar />
@@ -181,6 +183,10 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
 }
 
 export function ClientLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  // 公開工具頁:不需要登入狀態與個人資料,直接輸出內容(搜尋引擎與 AI 不執行 JS 也讀得到)
+  if (pathname.startsWith('/tools/')) return <PublicShell>{children}</PublicShell>;
+
   return (
     <SessionProvider>
       <ToastProvider>
