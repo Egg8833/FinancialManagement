@@ -1,10 +1,6 @@
 import type { DividendRecord } from '../types';
 
-/**
- * 綜合所得稅累進級距(114 年度,即 2025 年所得、2026 年 5 月申報)。
- * 財政部每年依物價指數調整,新年度公告後更新這裡即可。
- */
-export const TAX_BRACKET_YEAR = 114;
+/** 綜合所得稅累進級距:114、115 年度相同(2025、2026 年所得)。之後若調整,需改成依年度選用(見 incomeTax 的 RULES) */
 export const TAX_BRACKETS: { upTo: number; rate: number }[] = [
   { upTo: 610_000, rate: 0.05 },
   { upTo: 1_380_000, rate: 0.12 },

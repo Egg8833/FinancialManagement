@@ -62,7 +62,7 @@ export function StocksDividendTab() {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-blue-800">二代健保補充保費提醒（{currentYear} 年）</p>
             <p className="text-xs text-blue-700 mt-0.5">
-              本年度共 {nhi.count} 筆台股股利超過 NT${NHI_THRESHOLD.toLocaleString('en-US')}，
+              本年度共 {nhi.count} 筆台股股利單次達 NT${NHI_THRESHOLD.toLocaleString('en-US')}，
               預估須繳補充保費 <span className="font-bold">NT${f.num(nhi.premium)}</span>（費率 {(NHI_RATE * 100).toFixed(2)}%）。
               年度總股利：NT${f.num(nhi.totalTWD)}
             </p>

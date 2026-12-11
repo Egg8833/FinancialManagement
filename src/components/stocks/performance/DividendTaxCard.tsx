@@ -8,8 +8,9 @@ import { useStickyState } from '../../../hooks/useStickyState';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
 import { useTaxEstimate } from '../../../hooks/useTaxEstimate';
 import {
-  domesticDividends, TAX_BRACKET_YEAR, DIVIDEND_CREDIT_CAP, SEPARATE_RATE,
+  domesticDividends, DIVIDEND_CREDIT_CAP, SEPARATE_RATE,
 } from '../../../lib/dividendTax';
+import { taxRulesFor } from '../../../lib/incomeTax';
 
 /** 股利所得稅:合併計稅(8.5% 抵減)與分開計稅(28%)比較 */
 export function DividendTaxCard({ records, currentYear, month }: { records: DividendRecord[]; currentYear: number; month: number }) {
@@ -99,7 +100,7 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
           </p>
           </>)}
           <p className="text-[11px] text-gray-400 leading-relaxed">
-            依 {TAX_BRACKET_YEAR} 年度級距估算，只計台幣計價的股利（股票股利以面額計），美股等海外股利屬海外所得，不在此試算。
+            依 {taxRulesFor(year).rocYear} 年度規定估算，只計台幣計價的股利（股票股利以面額計），美股等海外股利屬海外所得，不在此試算。
             未計入二代健保補充保費、最低稅負制與其他抵減，實際稅額以財政部報稅系統為準。
           </p>
           <p className="text-xs">

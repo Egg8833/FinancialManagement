@@ -75,8 +75,8 @@ export function useTaxEstimate(year: number) {
     dependents: Number(profile.dependents) || 0,
     interestIncome, dividends: data.dividends, insurancePremiums: data.insurancePremiums, mortgageInterest,
     otherItemized: Number(profile.otherItemized) || 0,
-  }), [profile.salary, profile.spouseSalary, profile.married, profile.dependents, profile.otherItemized,
-      interestIncome, data, mortgageInterest]);
+  }, year), [profile.salary, profile.spouseSalary, profile.married, profile.dependents, profile.otherItemized,
+      interestIncome, data, mortgageInterest, year]);
 
   const setInterestOverride = (text: string) =>
     update('interestOverride', { ...profile.interestOverride, [String(year)]: text.replace(/[^0-9]/g, '') });

@@ -9,23 +9,18 @@ import { pledgeToolResult, type PledgeToolResult } from '../../lib/pledgeTool';
 import { savePledgeDraft } from '../../lib/pledgeDraft';
 import { pledgeStatusStyle } from '../debt/pledgeStatusStyle';
 import { PledgeRatioBar } from '../debt/PledgeRatioParts';
+import { FIELD, TW_CODE, money, num } from './toolFormat';
 
 type Lookup = 'idle' | 'loading' | 'found' | 'missing';
 type Row = { id: number; code: string; symbol: string; name: string; lots: string; price: string; lookup: Lookup };
 
 const MAX_ROWS = 8;
-/** 台股代號:4~6 碼數字,可接一個英文字母(例如 00679B) */
-const TW_CODE = /^\d{4,6}[A-Z]?$/;
 
 const emptyRow = (id: number): Row => ({ id, code: '', symbol: '', name: '', lots: '', price: '', lookup: 'idle' });
 /** 一開始就有結果可看:10 張 × 100 元、借 60 萬 */
 const EXAMPLE_ROW: Row = { ...emptyRow(1), lots: '10', price: '100' };
 
-const num = (s: string) => Math.max(0, Number(s) || 0);
-const money = (n: number) => Math.round(n).toLocaleString('zh-TW');
 const priceText = (n: number) => n.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
-
-const FIELD = 'mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-base tabular-nums bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 
 export function PledgeCalculator() {
   const router = useRouter();

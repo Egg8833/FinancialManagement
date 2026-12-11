@@ -66,17 +66,23 @@ export function mergeBySymbol(items: StockItem[]): StockItem[] {
   return [...bySymbol.values()];
 }
 
-// 二代健保補充保費:單筆台股現金股利超過門檻者,依費率計收
-export const NHI_THRESHOLD = 20000;
+// 二代健保補充保費:股利單次給付達 2 萬元時以全額計收,單次超過 1,000 萬元的部分不計
+export const NHI_THRESHOLD = 20_000;
+export const NHI_CAP = 10_000_000;
 export const NHI_RATE = 0.0211;
+
+/** 單次給付的補充保費 */
+export function nhiPremium(amount: number): number {
+  return amount >= NHI_THRESHOLD ? Math.min(amount, NHI_CAP) * NHI_RATE : 0;
+}
 
 export function nhiSummary(records: DividendRecord[], year: number) {
   const twdCash = records.filter(r =>
     r.currency === 'TWD' && r.type !== 'stock' && r.date.startsWith(`${year}-`));
-  const triggered = twdCash.filter(r => r.dividendPerShare * r.shares > NHI_THRESHOLD);
+  const premiums = twdCash.map(r => nhiPremium(r.dividendPerShare * r.shares)).filter(p => p > 0);
   return {
-    count: triggered.length,
-    premium: triggered.reduce((s, r) => s + r.dividendPerShare * r.shares * NHI_RATE, 0),
+    count: premiums.length,
+    premium: premiums.reduce((s, p) => s + p, 0),
     totalTWD: twdCash.reduce((s, r) => s + r.dividendPerShare * r.shares, 0),
   };
 }
