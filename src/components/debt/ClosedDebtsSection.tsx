@@ -6,6 +6,7 @@ import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { originalPrincipal } from '../../lib/debtRepayment';
+import { originalLoanAmount } from '../../lib/loanUtils';
 
 type Row = {
   key: string;
@@ -36,7 +37,7 @@ export function ClosedDebtsSection() {
       .filter(l => l.closedDate)
       .map(l => ({
         key: `l-${l.id}`, kind: 'loan' as const, id: l.id, name: l.name, sub: `信貸・${l.bank}`,
-        closedDate: l.closedDate!, principal: l.initialPrincipal ?? l.principal,
+        closedDate: l.closedDate!, principal: originalLoanAmount(l).amount,
       })),
   ].sort((a, b) => b.closedDate.localeCompare(a.closedDate)), [allLoans, allPledgeItems]);
 

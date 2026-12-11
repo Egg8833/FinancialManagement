@@ -69,6 +69,14 @@ describe('demo personas', () => {
     }
   });
 
+  it('已還過幾期的範例貸款,初始金額要大於目前餘額', () => {
+    for (const p of DEMO_PERSONAS) {
+      for (const loan of p.build(today).loans) {
+        if (loan.originalPeriods > loan.remainingPeriods) expect(loan.initialPrincipal!).toBeGreaterThan(loan.principal);
+      }
+    }
+  });
+
   it('股票 avgCost 為總成本（每股均價落在合理區間，避免誤填成每股價格）', () => {
     for (const p of DEMO_PERSONAS) {
       for (const st of p.build(today).stocks) {

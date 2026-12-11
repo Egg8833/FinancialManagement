@@ -65,8 +65,8 @@ describe('質押警示信的追繳價', () => {
     expect(build([{ ...base, callPrices: null }])).not.toContain('追繳價');
   });
 
-  it('有擔保品查不到報價時註明沒有計入', () => {
-    expect(build([{ ...base, unquoted: ['6488.TWO'] }])).toContain('6488 暫時查不到報價');
+  it('有擔保品查不到報價時註明是以成本估計', () => {
+    expect(build([{ ...base, unquoted: ['6488.TWO'] }])).toContain('6488 暫時查不到報價，先以買進成本估計');
   });
 });
 
@@ -83,12 +83,20 @@ describe('資產報表', () => {
     expect(text).toContain('2026年12月11日'); // UTC 12/10 17:00 = 台灣 12/11 01:00
   });
 
+  it('還沒設定擔保品的平台:標示「未設定」,不寫危險與追繳缺口', () => {
+    const text = report({ pledgeRatioData: [{
+      platform: '永豐', ratio: 0, totalBorrowValue: 300_000, totalCollateralValueTWD: 0, buffer: 0, shortage: 0, isRed: false, isYellow: false,
+    }] });
+    expect(text).toContain('未設定');
+    expect(text).not.toMatch(/危險|安全|追繳缺口/);
+  });
+
   it('查不到報價的持股現價與漲跌幅顯示「—」,不寫 0', () => {
     const text = report({ stockItems: [{
       symbol: '2330.TW', shares: 1000, avgCost: 500_000, currentPrice: 0, currency: 'TWD', changePercent: 0,
       marketValueTWD: 500_000, costBasis: 500_000, unrealizedPnL: 0, unrealizedPnLPct: 0,
     }] });
-    expect(text).toMatch(/1 張\s+— — NT\$ 500,000/);
+    expect(text).toMatch(/1 張\s+— — 500,000 —/);
   });
 });
 

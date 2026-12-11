@@ -1,3 +1,4 @@
+import { originalLoanAmount } from './loanUtils';
 import type {
   AssetCategory, AssetSnapshot, FinancialGoal, LiabilityItem, LoanItem, PledgeItem, StockItem, CashFlowItem,
 } from '../types';
@@ -105,9 +106,13 @@ function installment(
   input: { id: string; name: string; bank: string; principal: number; rate: number; originalPeriods: number; remainingPeriods: number; paymentDay: number },
 ): LoanItem {
   const monthlyPayment = annuityPayment(input.principal, input.rate, input.remainingPeriods);
+  const initialPrincipal = originalLoanAmount({
+    principal: input.principal, interestRate: input.rate, monthlyPayment,
+    originalPeriods: input.originalPeriods, remainingPeriods: input.remainingPeriods,
+  }).amount;
   return {
     id: input.id, name: input.name, bank: input.bank,
-    principal: input.principal, initialPrincipal: input.principal,
+    principal: input.principal, initialPrincipal,
     interestRate: input.rate, monthlyPayment, paymentDay: input.paymentDay,
     remainingPeriods: input.remainingPeriods, originalPeriods: input.originalPeriods,
     loanType: 'installment', nextPaymentDate: nextPaymentDateFrom(today, input.paymentDay),

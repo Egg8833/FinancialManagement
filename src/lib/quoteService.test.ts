@@ -69,6 +69,20 @@ describe('getQuotes', () => {
     expect(mockQuote).toHaveBeenCalledTimes(1);
   });
 
+  it('Yahoo 這次漏回某一檔時,沿用一天內的上次報價(市值才不會跳回成本),並標記 stale', async () => {
+    vi.useFakeTimers();
+    mockQuote.mockResolvedValueOnce({ FLAKY: { regularMarketPrice: 50, regularMarketChangePercent: 0, currency: 'USD' } });
+    await getQuotes(['FLAKY']);
+    vi.advanceTimersByTime(61_000);
+    mockQuote.mockResolvedValue({});
+    for (let i = 0; i < 2; i++) {
+      const { data, stale } = await getQuotes(['FLAKY']);
+      expect(data.FLAKY?.price).toBe(50);
+      expect(stale).toBe(true);
+    }
+    vi.useRealTimers();
+  });
+
   it('每個代號各自快取:不同組合只查尚未快取的代號', async () => {
     mockQuote.mockImplementation(async (syms: string[]) =>
       Object.fromEntries(syms.map(s => [s, { regularMarketPrice: 1, regularMarketChangePercent: 0, currency: 'USD' }])));

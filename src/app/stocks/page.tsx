@@ -112,10 +112,10 @@ export default function StocksPage() {
   return (
     <>
       <PlatformDatalist />
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">投資追蹤 (Stocks & Crypto)</h1>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center flex-wrap gap-2 mt-1">
             <p className="text-sm text-gray-500">即時同步市場報價與損益計算</p>
             {lastUpdated && (
               <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded flex items-center gap-1">
@@ -144,7 +144,7 @@ export default function StocksPage() {
         </div>
         <button
           onClick={() => setIsAdding(!isAdding)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm"
+          className="flex items-center justify-center gap-2 px-4 py-2 shrink-0 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm"
         >
           <Plus className="w-4 h-4" />
           新增追蹤標的
@@ -160,7 +160,7 @@ export default function StocksPage() {
           <>可記錄加碼、部分賣出、股利，在「績效與配置」分頁看 <Term k="含息報酬" />、<Term k="集中度" />、板塊配置與再平衡，「股利」分頁看配息日曆、健保補充保費與股利實際到手金額。</>,
           <>有做 <Term k="質押" /> 的話，填入擔保股數，系統會幫你盯 <Term k="維持率" />。</>,
         ]}
-        tip="按右上角「新增追蹤標的」加入第一檔股票，台股代號記得加上 .TW（例如 0050.TW）。"
+        tip="按「新增追蹤標的」加入第一檔股票，台股代號記得加上 .TW（例如 0050.TW）。"
       />
 
       <div className="flex gap-1 p-1 bg-gray-100 rounded-xl w-fit mb-6">

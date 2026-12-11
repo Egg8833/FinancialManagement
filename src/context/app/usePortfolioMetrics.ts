@@ -9,8 +9,6 @@ import { useAssetContext } from '../AssetContext';
 import { useAppStateContext } from '../AppStateContext';
 import { buildSnapshot } from '../../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../../lib/snapshotDetail';
-import { getMarket, normalizeCollateralShares } from '../../lib/stockUtils';
-import { toTWDRate } from '../../lib/stockCalc';
 import { computeMonthCashflow, computeAverageMonthlyCashflow } from '../../lib/cashflowCalc';
 import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
 import { useCashflowSources } from '../../hooks/useCashflowSources';
@@ -37,15 +35,6 @@ export function usePortfolioMetrics() {
   const assetsLoading = syncing && !(assetsDisplayable && (appState.ready || appState.cached));
 
   const netWorth = totalAssets - totalLiabilities;
-
-  const totalCollateralValueTWD = useMemo(() => stockItems.reduce((sum, item) => {
-    const collateral = normalizeCollateralShares(item.collateralShares ?? 0, item.shares, getMarket(item.symbol));
-    if (!collateral) return sum;
-    // 擔保品維持率需要市價:無報價者不計(保守),不以成本代替
-    const quote = stockQuotes[item.symbol];
-    if (!quote) return sum;
-    return sum + quote.price * collateral * toTWDRate(item.symbol, quote, usdToTwd);
-  }, 0), [stockItems, stockQuotes, usdToTwd]);
 
   // 本月收支:與收支頁同一個函式(本月尚無紀錄時沿用最近一個月)
   const monthCf = useMemo(() => computeMonthCashflow(cashflowSources, currentMonthKey), [cashflowSources, currentMonthKey]);
@@ -99,6 +88,6 @@ export function usePortfolioMetrics() {
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     monthlyPrincipalRepaid, monthlyDebtPayment,
     avgMonthlyIncome: avgMonthly.income, avgMonthlyExpense: avgMonthly.expense, avgMonthlyNetCashFlow: avgMonthly.net,
-    totalCollateralValueTWD, takeSnapshot,
+    takeSnapshot,
   };
 }
