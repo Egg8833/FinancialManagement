@@ -136,3 +136,46 @@ export function computeAverageMonthlyCashflow(src: CashflowSources, monthKey: st
   const expense = Math.round(cf.fixedExpense + cf.loanPayments + cf.borrowInterest + premiums + oneTimeExpense / 12);
   return { income, expense, net: income - expense };
 }
+
+/** 年度現金流追蹤的一列(某年某月) */
+export interface AnnualCashflowRow {
+  /** 未手動調整時的固定收支 */
+  defaultFixedInc: number;
+  defaultFixedExp: number;
+  fixedInc: number;
+  fixedExp: number;
+  dividend: number;
+  bonus: number;
+  otherInc: number;
+  oneTimeExp: number;
+  totalInc: number;
+  totalExp: number;
+  net: number;
+}
+
+/**
+ * 年度追蹤表的某個月:與收支頁同一套計算。固定收入含存款利息,固定支出含貸款、質押利息與保費;
+ * override 為使用者對該月的手動調整,優先於自動計算。
+ */
+export function annualCashflowRow(
+  src: CashflowSources,
+  monthKey: string,
+  override: { fixedIncome?: number; fixedExpense?: number } = {},
+): AnnualCashflowRow {
+  const cf = computeMonthCashflow(src, monthKey);
+  const year = Number(monthKey.slice(0, 4));
+  const month = Number(monthKey.slice(5, 7));
+  const totalOf = (cat: AnnualEntryCategory) =>
+    sumAmount(src.entries.filter(e => e.year === year && e.month === month && e.category === cat));
+  const defaultFixedInc = cf.fixedIncome + cf.interestIncome;
+  const defaultFixedExp = cf.fixedExpense + cf.autoExpense;
+  const fixedInc = override.fixedIncome ?? defaultFixedInc;
+  const fixedExp = override.fixedExpense ?? defaultFixedExp;
+  const totalInc = fixedInc + cf.oneTimeIncome;
+  const totalExp = fixedExp + cf.oneTimeExpense;
+  return {
+    defaultFixedInc, defaultFixedExp, fixedInc, fixedExp,
+    dividend: totalOf('dividend'), bonus: totalOf('bonus'), otherInc: totalOf('other_income'),
+    oneTimeExp: cf.oneTimeExpense, totalInc, totalExp, net: totalInc - totalExp,
+  };
+}

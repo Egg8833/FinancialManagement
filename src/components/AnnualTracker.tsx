@@ -2,12 +2,13 @@
 
 import { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCashFlowContext } from '../context/CashFlowContext';
+import { useCashFlowContext, MONTHLY_OVERRIDES_KEY } from '../context/CashFlowContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import type { AnnualEntryCategory } from '../types';
 import { useStickyState } from '../hooks/useStickyState';
 import { CellModal, EditableFixedCell, ClickableCell } from './annual/AnnualCells';
-import { useIncomeEntries } from '../hooks/useIncomeEntries';
+import { useCashflowSources } from '../hooks/useCashflowSources';
+import { annualCashflowRow, ONE_TIME_INCOME_CATEGORIES } from '../lib/cashflowCalc';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 type MonthlyOverrides = Record<string, { fixedIncome?: number; fixedExpense?: number }>;
@@ -16,10 +17,10 @@ type MonthlyOverrides = Record<string, { fixedIncome?: number; fixedExpense?: nu
 
 const MONTH_LABELS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 
-const ONE_TIME_INCOME_CATS: { key: AnnualEntryCategory; label: string; color: string }[] = [
-  { key: 'dividend',     label: '股利',   color: 'text-emerald-600' },
-  { key: 'bonus',        label: '獎金',   color: 'text-blue-600'    },
-  { key: 'other_income', label: '其他收入', color: 'text-violet-600' },
+const ONE_TIME_INCOME_CATS: { key: AnnualEntryCategory; rowKey: 'dividend' | 'bonus' | 'otherInc'; label: string; color: string }[] = [
+  { key: 'dividend',     rowKey: 'dividend', label: '股利',   color: 'text-emerald-600' },
+  { key: 'bonus',        rowKey: 'bonus',    label: '獎金',   color: 'text-blue-600'    },
+  { key: 'other_income', rowKey: 'otherInc', label: '其他收入', color: 'text-violet-600' },
 ];
 
 // ─── Cell Modal（一次性項目新增/刪除）─────────────────────────────────────────
@@ -27,22 +28,17 @@ const ONE_TIME_INCOME_CATS: { key: AnnualEntryCategory; label: string; color: st
 export function AnnualTracker() {
   const mf = useMoneyFormat();
   const { showValues } = useSettingsContext();
-  const { setAnnualEntries, cashflowTemplate } = useCashFlowContext();
+  const { setAnnualEntries } = useCashFlowContext();
+  // 與收支頁、年度回顧同一套計算來源
+  const sources = useCashflowSources();
 
-  const [monthlyOverrides, setMonthlyOverrides] = useStickyState<MonthlyOverrides>({}, 'app-monthly-overrides-v1');
+  const [monthlyOverrides, setMonthlyOverrides] = useStickyState<MonthlyOverrides>({}, MONTHLY_OVERRIDES_KEY);
 
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear);
   const [modal, setModal] = useState<{ month: number; cat: AnnualEntryCategory; label: string } | null>(null);
 
-  // 預設固定月收入 / 月支出
-  const defaultFixedIncome  = useMemo(() => cashflowTemplate.income.reduce( (s, i) => s + i.amount, 0), [cashflowTemplate.income]);
-  const defaultFixedExpense = useMemo(() => cashflowTemplate.expense.reduce((s, i) => s + i.amount, 0), [cashflowTemplate.expense]);
-
   const overrideKey = (month: number) => `${year}-${month}`;
-
-  const getFixedIncome  = (m: number) => monthlyOverrides[overrideKey(m)]?.fixedIncome  ?? defaultFixedIncome;
-  const getFixedExpense = (m: number) => monthlyOverrides[overrideKey(m)]?.fixedExpense ?? defaultFixedExpense;
 
   const saveOverride = (m: number, field: 'fixedIncome' | 'fixedExpense', val: number) => {
     setMonthlyOverrides(prev => ({
@@ -61,12 +57,10 @@ export function AnnualTracker() {
     });
   };
 
-  // one-time entries
-  // 含股票頁自動算出的股利收入
-  const incomeEntries = useIncomeEntries();
-  const yearEntries = useMemo(() => incomeEntries.filter(e => e.year === year), [incomeEntries, year]);
-  const getEntries = (m: number, cat: AnnualEntryCategory) => yearEntries.filter(e => e.month === m && e.category === cat);
-  const getTotal   = (m: number, cat: AnnualEntryCategory) => getEntries(m, cat).reduce((s, e) => s + e.amount, 0);
+  // 一次性項目,含股票頁自動算出的股利收入;「一次性支出」欄涵蓋旅遊、醫療、設備等所有支出類別
+  const yearEntries = useMemo(() => sources.entries.filter(e => e.year === year), [sources.entries, year]);
+  const getEntries = (m: number, cat: AnnualEntryCategory) => yearEntries.filter(e => e.month === m
+    && (cat === 'one_time_expense' ? !ONE_TIME_INCOME_CATEGORIES.has(e.category) : e.category === cat));
 
   const addEntry = (m: number, cat: AnnualEntryCategory, name: string, amount: number) => {
     setAnnualEntries(prev => [...prev, { id: Date.now().toString(), year, month: m, name, amount, category: cat }]);
@@ -75,16 +69,9 @@ export function AnnualTracker() {
 
   // 月資料(12 列純計算,不需 memo;避免依賴漏列造成過期資料)
   const rows = MONTH_LABELS.map((label, idx) => {
-    const m           = idx + 1;
-    const fixedInc    = getFixedIncome(m);
-    const fixedExp    = getFixedExpense(m);
-    const dividend    = getTotal(m, 'dividend');
-    const bonus       = getTotal(m, 'bonus');
-    const otherInc    = getTotal(m, 'other_income');
-    const oneTimeExp  = getTotal(m, 'one_time_expense');
-    const totalInc    = fixedInc + dividend + bonus + otherInc;
-    const totalExp    = fixedExp + oneTimeExp;
-    return { label, m, fixedInc, fixedExp, dividend, bonus, otherInc, oneTimeExp, totalInc, totalExp, net: totalInc - totalExp };
+    const m = idx + 1;
+    const key = `${year}-${String(m).padStart(2, '0')}`;
+    return { label, m, ...annualCashflowRow(sources, key, monthlyOverrides[overrideKey(m)]) };
   });
 
   // 全年合計
@@ -117,7 +104,7 @@ export function AnnualTracker() {
         <div>
           <h2 className="text-lg font-bold text-gray-900">年度現金流追蹤</h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            固定收支自動帶入每月，可按月調整 &bull; ✦ 欄可點擊新增一次性項目
+            固定收支依各月紀錄帶入（收入含存款利息，支出含貸款、質押利息與保費），可按月調整 &bull; ✦ 欄可點擊新增一次性項目
           </p>
         </div>
         <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
@@ -157,7 +144,7 @@ export function AnnualTracker() {
 
                   {/* 固定收入（可編輯） */}
                   <EditableFixedCell
-                    defaultValue={defaultFixedIncome}
+                    defaultValue={row.defaultFixedInc}
                     override={ov?.fixedIncome}
                     onSave={v => saveOverride(row.m, 'fixedIncome', v)}
                     onReset={() => resetOverride(row.m, 'fixedIncome')}
@@ -167,7 +154,7 @@ export function AnnualTracker() {
                   {ONE_TIME_INCOME_CATS.map(cat => (
                     <ClickableCell
                       key={cat.key}
-                      value={getTotal(row.m, cat.key)}
+                      value={row[cat.rowKey]}
                       showValues={showValues}
                       onClick={() => setModal({ month: row.m, cat: cat.key, label: cat.label })}
                     />
@@ -180,7 +167,7 @@ export function AnnualTracker() {
 
                   {/* 固定支出（可編輯） */}
                   <EditableFixedCell
-                    defaultValue={defaultFixedExpense}
+                    defaultValue={row.defaultFixedExp}
                     override={ov?.fixedExpense}
                     onSave={v => saveOverride(row.m, 'fixedExpense', v)}
                     onReset={() => resetOverride(row.m, 'fixedExpense')}

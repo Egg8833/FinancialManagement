@@ -1,4 +1,5 @@
 import type { LoanItem } from '../types';
+import { addMonthsToDateStr, localDateStr } from './dateUtils';
 
 export type ScheduleRow = {
   period: number;
@@ -11,11 +12,38 @@ export type ScheduleRow = {
   isPaid: boolean;
 };
 
+/**
+ * 繳款日往後(前)幾個月,月底自動夾到該月最後一天。
+ * 每月 31 號繳款的人,2/28 的下一期要回到 3/31,所以日期與 paymentDay 相符時以 paymentDay 為準。
+ */
+function shiftPaymentDate(date: string, months: number, paymentDay?: number): string {
+  const day = date.slice(0, 10);
+  if (paymentDay && paymentDay >= 1 && paymentDay <= 31) {
+    // 以同月 31 號為起點夾到月底,得知該月最後一天
+    const lastDay = Number(addMonthsToDateStr(`${day.slice(0, 8)}31`, 0).slice(8));
+    if (Number(day.slice(8)) === Math.min(paymentDay, lastDay)) {
+      return addMonthsToDateStr(`${day.slice(0, 8)}${String(paymentDay).padStart(2, '0')}`, months);
+    }
+  }
+  return addMonthsToDateStr(day, months);
+}
+
+/** 記錄繳了一期:扣掉還本金、期數減一、下次繳款日往後一個月 */
+export function recordPayment(loan: LoanItem): LoanItem {
+  if (loan.loanType !== 'installment' || loan.remainingPeriods <= 0) return loan;
+  const interest = Math.round(loan.principal * loan.interestRate / 100 / 12);
+  return {
+    ...loan,
+    principal: Math.max(0, Math.round(loan.principal - (loan.monthlyPayment - interest))),
+    remainingPeriods: loan.remainingPeriods - 1,
+    nextPaymentDate: loan.nextPaymentDate ? shiftPaymentDate(loan.nextPaymentDate, 1, loan.paymentDay) : undefined,
+  };
+}
+
 export function calcEndDate(nextPaymentDate: string | undefined, remainingPeriods: number): string {
   if (remainingPeriods <= 0) return '已到期';
-  const base = nextPaymentDate ? new Date(nextPaymentDate) : new Date();
-  base.setMonth(base.getMonth() + remainingPeriods - 1);
-  return `${base.getFullYear()}/${base.getMonth() + 1}/${base.getDate()}`;
+  const end = addMonthsToDateStr(nextPaymentDate?.slice(0, 10) || localDateStr(), remainingPeriods - 1);
+  return end.split('-').map(Number).join('/');
 }
 
 export function generateSchedule(loan: LoanItem): ScheduleRow[] {
@@ -25,12 +53,9 @@ export function generateSchedule(loan: LoanItem): ScheduleRow[] {
   let currentBalance = initP;
 
   for (let i = 0; i < loan.originalPeriods; i++) {
-    let dateStr = '—';
-    if (loan.nextPaymentDate) {
-      const d = new Date(loan.nextPaymentDate);
-      d.setMonth(d.getMonth() + (i - paidCount));
-      dateStr = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
-    }
+    const dateStr = loan.nextPaymentDate
+      ? shiftPaymentDate(loan.nextPaymentDate, i - paidCount, loan.paymentDay).replaceAll('-', '/')
+      : '—';
     const beginningBalance = currentBalance;
     const interest = Math.round(beginningBalance * loan.interestRate / 100 / 12);
     let principal = loan.monthlyPayment - interest;
@@ -54,9 +79,9 @@ export function generateSchedule(loan: LoanItem): ScheduleRow[] {
   return rows;
 }
 
-export function isPaymentDue(nextPaymentDate: string | undefined): boolean {
-  if (!nextPaymentDate) return false;
-  return new Date(nextPaymentDate) <= new Date();
+/** 繳款日到了沒(含當天)。以日期字串比較:轉成 Date 會變成 UTC 午夜,台灣早上 8 點前判斷不到當天 */
+export function isPaymentDue(nextPaymentDate: string | undefined, today: string = localDateStr()): boolean {
+  return !!nextPaymentDate && nextPaymentDate.slice(0, 10) <= today;
 }
 
 /**

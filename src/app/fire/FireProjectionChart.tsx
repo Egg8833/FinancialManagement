@@ -105,7 +105,7 @@ export function FireProjectionChart({ result, yearsToNeutralFire, extraMonthly, 
           </LineChart>
         </ResponsiveContainer>
         <p className="text-xs text-gray-400 mt-3 text-center">
-          紅色虛線為 FIRE 目標金額，曲線與目標線交叉點即為預計達成年份
+          紅色虛線為目標退休年的 FIRE 目標金額。所需金額每年隨通膨提高，因此達成年份以上方卡片為準，不一定是曲線與虛線的交叉點
         </p>
       </div>
     </>

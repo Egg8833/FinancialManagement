@@ -9,6 +9,9 @@ import { useStockContext } from '../../context/StockContext';
 import type { PledgeItem, LoanItem } from '../../types';
 import { PledgeAlertBanner } from '../../components/PledgeAlertBanner';
 import { removeById, restoreInto } from '../../lib/undo';
+import { daysBetween } from '../../lib/todaySummary';
+import { localDateStr } from '../../lib/dateUtils';
+import { dueText } from '../../lib/dueText';
 import { useToast } from '../../context/ToastContext';
 import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
@@ -66,15 +69,10 @@ export default function BorrowingPage() {
   }, [syncing]);
 
   const expiringItems = useMemo(() => {
-    const today = new Date();
+    const today = localDateStr();
     return pledges
       .filter(item => !!item.repayDate)
-      .map(item => {
-        const daysLeft = Math.ceil(
-          (new Date(item.repayDate!).getTime() - today.getTime()) / 86400000
-        );
-        return { ...item, daysLeft };
-      })
+      .map(item => ({ ...item, daysLeft: daysBetween(today, item.repayDate!) }))
       .filter(item => item.daysLeft <= 30)
       .sort((a, b) => a.daysLeft - b.daysLeft);
   }, [pledges]);
@@ -152,8 +150,8 @@ export default function BorrowingPage() {
               : <AlertTriangle className="w-5 h-5 shrink-0 text-yellow-600" />}
             <p className="flex-1 text-sm font-medium">
               {isDanger
-                ? `⚠️ 緊急：「${item.name}」（${item.protocol}）質押借款將於 ${item.daysLeft} 天後到期（${item.repayDate}），請立即安排還款`
-                : `⏰ 注意：「${item.name}」（${item.protocol}）質押借款將於 ${item.daysLeft} 天後到期（${item.repayDate}）`}
+                ? `⚠️ 緊急：「${item.name}」（${item.protocol}）質押借款${dueText(item.daysLeft)}（${item.repayDate}），請立即安排還款`
+                : `⏰ 注意：「${item.name}」（${item.protocol}）質押借款${dueText(item.daysLeft)}（${item.repayDate}）`}
             </p>
           </div>
         );

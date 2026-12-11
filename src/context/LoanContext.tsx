@@ -3,11 +3,10 @@
 import { createContext, useContext, ReactNode, useMemo, useCallback } from 'react';
 import { useSyncedState } from '../hooks/useSyncedState';
 import type { LoanItem, PledgeItem } from '../types';
-import { addMonthsToDateStr } from '../lib/dateUtils';
 import { buildDemoDataset } from '../lib/demoData';
 import { closeLoan, closePledge, isActive, reopenLoan, reopenPledge, repayPledge } from '../lib/debtRepayment';
 import { dropLegacyEarn } from '../lib/pledge';
-import { totalMonthlyLoanPayments } from '../lib/loanUtils';
+import { recordPayment, totalMonthlyLoanPayments } from '../lib/loanUtils';
 
 interface LoanContextType {
   /** 進行中的信貸(不含已還清);目前負債、每月還款都以此計算 */
@@ -28,7 +27,6 @@ interface LoanContextType {
   borrowingLimits: Record<string, number>;
   setBorrowingLimits: (v: Record<string, number> | ((p: Record<string, number>) => Record<string, number>)) => void;
   recordLoanPayment: (id: string) => void;
-  undoLoanPayment: (id: string) => void;
   totalLoanMonthlyPayments: number;
   pledgeMonthlyInterest: number;
   clearLoanData: () => void;
@@ -75,41 +73,7 @@ export function LoanProvider({ children }: { children: ReactNode }) {
   const pledgeMonthlyInterest    = useMemo(() => pledgeItems.reduce((s, i) => s + (i.value * i.apy / 100 / 12), 0), [pledgeItems]);
   const totalLoanMonthlyPayments = useMemo(() => totalMonthlyLoanPayments(loans), [loans]);
 
-  const recordLoanPayment = useCallback((id: string) => {
-    setLoans(prev => prev.map(loan => {
-      if (loan.id !== id || loan.loanType !== 'installment' || loan.remainingPeriods <= 0) return loan;
-      let nextDate: string | undefined;
-      if (loan.nextPaymentDate) {
-        nextDate = addMonthsToDateStr(loan.nextPaymentDate, 1);
-      }
-      const interest = Math.round(loan.principal * loan.interestRate / 100 / 12);
-      const principalReduction = loan.monthlyPayment - interest;
-      return {
-        ...loan,
-        principal: Math.max(0, Math.round(loan.principal - principalReduction)),
-        remainingPeriods: loan.remainingPeriods - 1,
-        nextPaymentDate: nextDate,
-      };
-    }));
-  }, [setLoans]);
-
-  const undoLoanPayment = useCallback((id: string) => {
-    setLoans(prev => prev.map(loan => {
-      if (loan.id !== id || loan.loanType !== 'installment') return loan;
-      let prevDate: string | undefined;
-      if (loan.nextPaymentDate) {
-        prevDate = addMonthsToDateStr(loan.nextPaymentDate, -1);
-      }
-      const interest = Math.round(loan.principal * loan.interestRate / 100 / 12);
-      const principalReduction = loan.monthlyPayment - interest;
-      return {
-        ...loan,
-        principal: Math.round(loan.principal + principalReduction),
-        remainingPeriods: loan.remainingPeriods + 1,
-        nextPaymentDate: prevDate,
-      };
-    }));
-  }, [setLoans]);
+  const recordLoanPayment = useCallback((id: string) => updateLoan(id, recordPayment), [updateLoan]);
 
   const clearLoanData = useCallback(() => {
     setLoans([]);
@@ -123,14 +87,14 @@ export function LoanProvider({ children }: { children: ReactNode }) {
     allLoans, allPledgeItems,
     repayPledgeItem, closePledgeItem, reopenPledgeItem, closeLoanItem, reopenLoanItem,
     borrowingLimits, setBorrowingLimits,
-    recordLoanPayment, undoLoanPayment,
+    recordLoanPayment,
     totalLoanMonthlyPayments,
     pledgeMonthlyInterest,
     clearLoanData,
   }), [loans, setLoans, pledgeItems, setPledgeItems, allLoans, allPledgeItems,
       repayPledgeItem, closePledgeItem, reopenPledgeItem, closeLoanItem, reopenLoanItem,
       borrowingLimits, setBorrowingLimits,
-      recordLoanPayment, undoLoanPayment, totalLoanMonthlyPayments,
+      recordLoanPayment, totalLoanMonthlyPayments,
       pledgeMonthlyInterest, clearLoanData]);
 
   return (

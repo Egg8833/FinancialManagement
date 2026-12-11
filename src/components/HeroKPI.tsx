@@ -33,8 +33,8 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
   const goalETA =
     monthsToGoal !== null
       ? (() => {
-          const d = new Date();
-          d.setMonth(d.getMonth() + monthsToGoal);
+          const now = new Date();
+          const d = new Date(now.getFullYear(), now.getMonth() + monthsToGoal, 1); // 用 1 號算,31 號時才不會多跳一個月
           return `${d.getFullYear()}年${d.getMonth() + 1}月`;
         })()
       : null;

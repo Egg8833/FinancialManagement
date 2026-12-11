@@ -28,11 +28,11 @@ const MonteCarloSection = dynamic(() => import('./MonteCarloSection').then(m => 
 });
 
 export default function FirePage() {
-  const { assetsLoading } = usePortfolioSummary();
+  const { syncing } = usePortfolioSummary();
 
-  // 雲端資料載入完成前不掛載計算機:計算機以 fireSettings 初始化本地 state,
-  // 若在載入前掛載,會以預設值初始化並被持久化 effect 寫回雲端,覆蓋使用者已儲存的設定。
-  if (assetsLoading) {
+  // 雲端資料確認前不掛載計算機:計算機以 fireSettings 初始化本地 state,
+  // 若在確認前掛載(含只有上次本機快取時),調整任一欄位就會把舊值整組寫回雲端,覆蓋其他裝置改過的設定。
+  if (syncing) {
     return (
       <>
         <div className="mb-6">
@@ -123,10 +123,10 @@ function FireCalculator() {
   // Coast FIRE: today's lump sum that grows to fireNumber by targetRetirementAge without further contributions
   const coastFireNumber = useMemo(() => {
     const years = Math.max(0, targetRetirementAge - currentAge);
-    const rate = annualReturnRate / 100;
+    const rate = annualReturnRate / 100 * (1 - taxRate / 100);
     if (years === 0) return result.fireNumber;
     return result.fireNumber / Math.pow(1 + rate, years);
-  }, [result.fireNumber, targetRetirementAge, currentAge, annualReturnRate]);
+  }, [result.fireNumber, targetRetirementAge, currentAge, annualReturnRate, taxRate]);
 
   const coastFireProgress = coastFireNumber > 0
     ? Math.min(100, (currentNetWorth / coastFireNumber) * 100)
@@ -145,10 +145,12 @@ function FireCalculator() {
     annualReturnRate: annualReturnRate / 100,
     inflationRate: inflationRate / 100,
     safeWithdrawalRate: swr / 100,
+    taxRate: taxRate / 100,
+    targetRetirementAge,
     volatility: volatility / 100,
     simulations: 500,
     maxYears: 50,
-  }), [advancedOpen, currentAge, currentNetWorth, monthlyInvestment, extraMonthly, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, volatility]);
+  }), [advancedOpen, currentAge, targetRetirementAge, taxRate, currentNetWorth, monthlyInvestment, extraMonthly, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, volatility]);
 
   return (
     <>
