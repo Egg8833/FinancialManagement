@@ -46,7 +46,7 @@ export function MonthTrendChart({ data, showValues }: Props) {
           {/* 與本頁其他地方一致:收入紅、支出綠 */}
           <Bar dataKey="income"  name="收入"   fill="#f43f5e" radius={[3, 3, 0, 0]} />
           <Bar dataKey="expense" name="支出"   fill="#10b981" radius={[3, 3, 0, 0]} />
-          <Bar dataKey="net"     name="淨盈餘" fill="#6366f1" radius={[3, 3, 0, 0]} />
+          <Bar dataKey="net"     name="結餘"   fill="#3b82f6" radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

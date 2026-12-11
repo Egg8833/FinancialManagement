@@ -69,7 +69,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         onError: () => toast('儲存失敗，變更已還原', 'error'),
         // 401:確認登入前先開始載入,但其實已登出(登入過期);稍後會退回訪客模式,不需提示
         onLoadError: e => {
-          if (!(e instanceof ApiError && e.status === 401)) toast('載入雲端資料失敗，請重新整理頁面', 'error');
+          if (!(e instanceof ApiError && e.status === 401)) toast('載入雲端資料失敗，請重新整理頁面', 'error', { sticky: true });
         },
       }),
     };

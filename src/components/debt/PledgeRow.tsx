@@ -1,6 +1,6 @@
 "use client";
 import { useState, memo } from 'react';
-import { Trash2, Check, X, Pencil, HandCoins } from 'lucide-react';
+import { Trash2, Pencil, HandCoins } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import type { PledgeItem } from '../../types';
 import { PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
@@ -9,7 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { AmountInput } from '../ui/AmountInput';
-import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { Field, inputClass, FormActions } from '../ui/Field';
 import { hasErrors, validatePledge } from '../../lib/formValidation';
 
 export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
@@ -68,10 +68,7 @@ export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
         <Field label="最後償還日" error={errors.repayDate}><input type="date" value={eRepayDate} onChange={e => setERepayDate(e.target.value)} className={inputClass(errors.repayDate)} /></Field>
         <Field label="數量（加密貨幣才填）"><input type="number" value={eAmount} onChange={e => setEAmount(e.target.value)} className={inputClass()} /></Field>
       </div>
-      <div className="mt-3 flex gap-2">
-        <button onClick={handleSave} className={primaryButton}><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={() => setIsEditing(false)} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel="儲存" onSubmit={handleSave} onCancel={() => setIsEditing(false)} />
     </div>
   );
 

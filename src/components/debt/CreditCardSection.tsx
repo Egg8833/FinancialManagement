@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Check, Pencil, Trash2, CreditCard as CardIcon, CheckCircle2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, CreditCard as CardIcon, CheckCircle2 } from 'lucide-react';
 import type { CreditCard } from '../../types';
 import { useBillsContext } from '../../context/BillsContext';
 import { useToast } from '../../context/ToastContext';
@@ -10,7 +10,7 @@ import { cardDueStatus, type CardDueStatus } from '../../lib/creditCard';
 import { localDateStr } from '../../lib/dateUtils';
 import { removeById, restoreInto } from '../../lib/undo';
 import { AmountInput } from '../ui/AmountInput';
-import { Field, focusFirstError, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { SectionHeader } from './SectionHeader';
 
 type Draft = { name: string; bank: string; statementDay: string; dueDay: string; billAmount: string; autopay: boolean; creditLimit: string };
@@ -59,10 +59,7 @@ function CardForm({ initial, onSubmit, onCancel, submitLabel }: {
         <input type="checkbox" checked={d.autopay} onChange={e => set('autopay', e.target.checked)} className="w-4 h-4 accent-sky-600" />
         已設定自動扣繳
       </label>
-      <div className="mt-4 flex gap-2">
-        <button onClick={submit} className={primaryButton}><Check className="w-4 h-4" /> {submitLabel}</button>
-        <button onClick={onCancel} className={secondaryButton}>取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel={submitLabel} onSubmit={submit} onCancel={onCancel} />
     </div>
   );
 }
@@ -130,7 +127,7 @@ export function CreditCardSection() {
   return (
     <div>
       <SectionHeader title="信用卡帳單" color="bg-sky-500">
-        <button onClick={() => { setAdding(v => !v); setEditingId(null); }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-sky-50 text-sky-700 hover:bg-sky-100">
+        <button onClick={() => { setAdding(v => !v); setEditingId(null); }} className={addButton}>
           <Plus className="w-3.5 h-3.5" /> 新增信用卡
         </button>
       </SectionHeader>
@@ -140,7 +137,7 @@ export function CreditCardSection() {
 
       {adding && (
         <div className="mb-4">
-          <CardForm initial={emptyDraft} onSubmit={handleAdd} onCancel={() => setAdding(false)} submitLabel="確認新增" />
+          <CardForm initial={emptyDraft} onSubmit={handleAdd} onCancel={() => setAdding(false)} submitLabel="新增" />
         </div>
       )}
 

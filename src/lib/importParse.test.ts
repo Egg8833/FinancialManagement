@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   parseStocks, parseAssets, parseCashflow, CSV_TEMPLATES,
   validRowsOf, mergeImportedStocks, appendImportedAssets, splitImportedCashflow,
+  addFixedToMonth,
 } from './importParse';
 import type { AssetCategory, StockItem } from '../types';
 
@@ -259,5 +260,23 @@ describe('依標題列匯入資產', () => {
     const categories = [{ id: 'liquid', title: '流動資金', items: [] }] as unknown as AssetCategory[];
     const r = parseAssets([['名稱', '餘額', '分類'], ['活存', '1,000', '流動資金']], categories);
     expect(validRowsOf(r)[0]).toMatchObject({ categoryId: 'liquid', item: { name: '活存', amount: 1000 } });
+  });
+});
+
+describe('addFixedToMonth(匯入的每月固定項目)', () => {
+  const item = { name: '房租', amount: 15000, category: 'General', isRecurring: true };
+  const template = { income: [], expense: [{ ...item, id: 't1', name: '範本項目' }] };
+  let n = 0;
+  const genId = () => `g${++n}`;
+
+  it('本月已有紀錄時加進本月,不動其他月份', () => {
+    const records = { '2026-11': { income: [], expense: [] }, '2026-12': { income: [], expense: [{ ...item, id: 'a', name: '伙食' }] } };
+    const next = addFixedToMonth(records, '2026-12', template, 'expense', [item], genId);
+    expect(next['2026-12'].expense.map(i => i.name)).toEqual(['伙食', '房租']);
+    expect(next['2026-11'].expense).toEqual([]);
+  });
+  it('本月還沒有紀錄時,以沿用的項目加上匯入的項目建立', () => {
+    const next = addFixedToMonth({}, '2026-12', template, 'expense', [item], genId);
+    expect(next['2026-12'].expense.map(i => i.name)).toEqual(['範本項目', '房租']);
   });
 });

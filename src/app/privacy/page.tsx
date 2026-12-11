@@ -18,7 +18,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="一、兩種使用模式">
         <LegalList items={[
-          <><strong>本機模式（未登入）</strong>：您輸入的財務資料只儲存在您目前使用的瀏覽器（localStorage），不會上傳到我們的資料庫。清除瀏覽器資料或更換裝置後資料就會消失，請自行定期匯出備份。</>,
+          <><strong>本機模式（未登入）</strong>：您輸入的財務資料只儲存在您目前使用的瀏覽器（localStorage），不會上傳到我們的資料庫。清除瀏覽器資料或更換裝置後資料就會消失，請自行定期下載備份。</>,
           <><strong>雲端模式（以 Google 帳號登入）</strong>：您的財務資料會儲存在我們的雲端資料庫，以便跨裝置同步、寄送您設定的報表與提醒。</>,
         ]} />
       </LegalSection>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateLoan, loanHint, validateHolding, validatePledge, hasErrors, type LoanDraft } from './formValidation';
+import { validateLoan, loanHint, validateHolding, validatePledge, validateEntry, hasErrors, type LoanDraft } from './formValidation';
 
 const loan: LoanDraft = {
   name: '信貸', principal: '300000', initialPrincipal: '500000', rate: '2.5', payment: '10000',
@@ -67,5 +67,18 @@ describe('validatePledge', () => {
     expect(e).toEqual({ name: '請填寫名稱', value: '請填寫借款金額', repayDate: '不能早於借款日' });
     expect(hasErrors(e)).toBe(true);
     expect(hasErrors({})).toBe(false);
+  });
+});
+
+describe('validateEntry(收支、資產、負債的名稱與金額)', () => {
+  it('名稱與金額必填', () => {
+    expect(validateEntry({ name: ' ', amount: '' })).toEqual({ name: '請輸入名稱', amount: '請輸入金額' });
+  });
+  it('新增時金額要大於 0;允許 0 時(這個月沒有這筆)可以存 0', () => {
+    expect(validateEntry({ name: '房租', amount: '0' })).toEqual({ amount: '金額要大於 0' });
+    expect(validateEntry({ name: '房租', amount: '0' }, { allowZero: true })).toEqual({});
+  });
+  it('不接受負數', () => {
+    expect(validateEntry({ name: '房租', amount: '-5' }, { allowZero: true })).toEqual({ amount: '不能是負數' });
   });
 });

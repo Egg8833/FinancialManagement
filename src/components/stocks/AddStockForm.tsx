@@ -5,7 +5,7 @@ import { lookupSymbolName, useNameLookup } from '../../hooks/useNameLookup';
 import { MarketSelector } from './MarketSelector';
 import { ShareInput } from './ShareInput';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { Field, focusFirstError, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { hasErrors, validateHolding } from '../../lib/formValidation';
 import { type Market, toSymbol } from '../../lib/stockUtils';
 import { PLATFORM_DATALIST_ID } from './PlatformDatalist';
@@ -107,10 +107,7 @@ export function AddStockForm({ onAdd, onCancel }: {
           <input type="date" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} className={inputClass()} />
         </Field>
       </div>
-      <div className="mt-4 flex gap-2">
-        <button onClick={() => { void handleAdd(); }} disabled={checking} className={primaryButton}>{checking ? '查詢代號中…' : '確認新增'}</button>
-        <button onClick={onCancel} className={secondaryButton}>取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel={checking ? '查詢代號中…' : '新增'} onSubmit={() => { void handleAdd(); }} onCancel={onCancel} disabled={checking} />
       {notFound && (
         <ConfirmDialog
           message={`找不到「${symbol}」的報價，可能是代號或市場選錯了。仍要加入的話，市值會先顯示為「—」。`}

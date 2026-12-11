@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { signIn, useSession } from 'next-auth/react';
 import { Trash2, Settings, Cloud, LogOut, CalendarRange } from 'lucide-react';
 import { signOutAndClear } from '../../lib/signOutAndClear';
+import { useEscape } from '../../hooks/useEscape';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { GoogleIcon } from '../icons/GoogleIcon';
 import { SignInConsentNote } from '../SignInConsentNote';
@@ -13,6 +14,7 @@ import { SignInConsentNote } from '../SignInConsentNote';
 export function UserMenu({ onRequestClear }: { onRequestClear: () => void }) {
   const [assetMenuOpen, setAssetMenuOpen] = useState(false);
   const assetMenuRef = useRef<HTMLDivElement>(null);
+  useEscape(() => setAssetMenuOpen(false), assetMenuOpen);
   const { userName } = useSettingsContext();
   const { data: session, status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated' && !!session;
@@ -67,7 +69,7 @@ export function UserMenu({ onRequestClear }: { onRequestClear: () => void }) {
             className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
           >
             <Settings className="w-4 h-4" />
-            個人資訊設定
+            設定
           </Link>
           <Link
             href="/review"
@@ -83,7 +85,7 @@ export function UserMenu({ onRequestClear }: { onRequestClear: () => void }) {
             className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
-            一鍵清除資料
+            清除所有資料
           </button>
           <div className="border-t border-gray-100 my-1"></div>
           {isGoogleLinked ? (

@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from 'react';
-import { Plus, Check } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import type { PledgeItem } from '../../types';
@@ -10,7 +10,7 @@ import { getMarket, maxCollateralUnits } from '../../lib/stockUtils';
 import { hasErrors, validatePledge } from '../../lib/formValidation';
 import { useToast } from '../../context/ToastContext';
 import { AmountInput } from '../ui/AmountInput';
-import { Field, focusFirstError, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { SectionHeader } from './SectionHeader';
 import { PledgeRow } from './PledgeRow';
 import { QuotaBar } from './QuotaBar';
@@ -78,7 +78,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
     <div>
       <PlatformDatalist />
       <SectionHeader title="質押借款" color="bg-indigo-500">
-        <button onClick={openAddForm} className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-medium hover:bg-indigo-100 transition-colors">
+        <button onClick={openAddForm} className={addButton}>
           <Plus className="w-3.5 h-3.5" /> 新增質押
         </button>
       </SectionHeader>
@@ -103,10 +103,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
               ))}
             </p>
           )}
-          <div className="mt-4 flex gap-2">
-            <button onClick={handleAdd} className={primaryButton}><Check className="w-4 h-4" /> 確認新增</button>
-            <button onClick={() => setIsAdding(false)} className={secondaryButton}>取消</button>
-          </div>
+          <FormActions className="mt-4" submitLabel="新增" onSubmit={handleAdd} onCancel={() => setIsAdding(false)} />
         </div>
       )}
 

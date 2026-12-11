@@ -59,6 +59,12 @@ export function NumberInput({ label, value, onChange, prefix, sensitive = false 
   );
 }
 
+/** 退休年齡沒有大於目前年齡時的提醒(此時試算結果沒有意義) */
+export function RetirementAgeNote({ currentAge, targetRetirementAge }: { currentAge: number; targetRetirementAge: number }) {
+  if (targetRetirementAge > currentAge) return null;
+  return <p role="alert" className="text-xs text-rose-600">目標退休年齡要大於目前年齡，試算才有意義。</p>;
+}
+
 /** 依隱藏金額開關的 formatTWD(圖表座標、提示框等沒有 formatAmount 可用的地方) */
 export function useFormatTWD(): (v: number) => string {
   const f = useMoneyFormat();

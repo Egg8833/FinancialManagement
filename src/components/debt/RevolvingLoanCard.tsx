@@ -1,13 +1,13 @@
 "use client";
 import { useState, memo } from 'react';
-import { CreditCard, Pencil, Trash2, Check, X, HandCoins } from 'lucide-react';
+import { CreditCard, Pencil, Trash2, HandCoins } from 'lucide-react';
 import type { LoanItem } from '../../types';
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { AmountInput } from '../ui/AmountInput';
-import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { Field, inputClass, FormActions } from '../ui/Field';
 import { hasErrors, validateLoan } from '../../lib/formValidation';
 
 export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelete, onUpdate }: {
@@ -49,10 +49,7 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
         <Field label="年利率 (%)" error={errors.rate}><input type="number" step="0.01" value={er} onChange={e => setEr(e.target.value)} className={inputClass(errors.rate)} /></Field>
         <Field label="每月扣息" error={errors.payment}><AmountInput label="每月扣息" value={em} onChange={setEm} className={inputClass(errors.payment)} /></Field>
       </div>
-      <div className="mt-4 flex gap-2">
-        <button onClick={handleSave} className={primaryButton}><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={() => setIsEditing(false)} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel="儲存" onSubmit={handleSave} onCancel={() => setIsEditing(false)} />
     </div>
   );
 

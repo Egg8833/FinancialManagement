@@ -1,13 +1,13 @@
 "use client";
 import { useState } from 'react';
-import { Trash2, Check, X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { StockItem } from '../../types';
 import { useNameLookup } from '../../hooks/useNameLookup';
 import { MarketSelector } from './MarketSelector';
 import { type Market, getMarket, toSymbol, sharesToUnit, unitToShares, maxCollateralUnits, normalizeCollateralShares } from '../../lib/stockUtils';
 import { PLATFORM_DATALIST_ID } from './PlatformDatalist';
 import { ShareInput } from './ShareInput';
-import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { Field, inputClass, FormActions } from '../ui/Field';
 import { hasErrors, validateHolding } from '../../lib/formValidation';
 
 const SYMBOL_PLACEHOLDER: Record<Market, string> = {
@@ -139,10 +139,7 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
           )}
         </div>
       </div>
-      <div className="mt-4 flex gap-2">
-        <button onClick={handleSave} className={primaryButton}><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={onCancel} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel="儲存" onSubmit={handleSave} onCancel={onCancel} />
     </div>
   );
 }

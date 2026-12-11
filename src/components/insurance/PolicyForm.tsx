@@ -1,11 +1,10 @@
 "use client";
 
 import { useRef, useState } from 'react';
-import { Check } from 'lucide-react';
 import type { InsurancePolicy, InsuranceType, PremiumFrequency } from '../../types';
 import { INSURANCE_TYPE_LABELS, FREQUENCY_LABELS } from '../../lib/insurance';
 import { AmountInput } from '../ui/AmountInput';
-import { Field, focusFirstError, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 
 export type PolicyInput = Omit<InsurancePolicy, 'id'>;
 
@@ -56,7 +55,7 @@ export function PolicyForm({ initial, onSubmit, onCancel, submitLabel }: {
   };
 
   return (
-    <div ref={formRef} className="rounded-2xl border p-4 sm:p-5 bg-teal-50/50 border-teal-100">
+    <div ref={formRef} className="rounded-2xl border p-4 sm:p-5 bg-indigo-50/50 border-indigo-100">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
         <Field label="保單名稱" error={shown.name} className="col-span-2"><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="例：新終身醫療" className={inputClass(shown.name)} /></Field>
         <Field label="保險公司"><input type="text" value={d.insurer} onChange={e => set('insurer', e.target.value)} placeholder="國泰人壽" className={input} /></Field>
@@ -79,10 +78,7 @@ export function PolicyForm({ initial, onSubmit, onCancel, submitLabel }: {
         <Field label="備註（選填）" className="col-span-2"><input type="text" value={d.notes} onChange={e => set('notes', e.target.value)} placeholder="附約、理賠聯絡人等" className={input} /></Field>
       </div>
       <p className="mt-2 text-xs text-gray-400">繳費日以契約生效日推算（例如 3/15 生效、季繳 → 每年 3/15、6/15、9/15、12/15）。</p>
-      <div className="mt-4 flex gap-2">
-        <button onClick={submit} className={primaryButton}><Check className="w-4 h-4" /> {submitLabel}</button>
-        <button onClick={onCancel} className={secondaryButton}>取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel={submitLabel} onSubmit={submit} onCancel={onCancel} />
     </div>
   );
 }

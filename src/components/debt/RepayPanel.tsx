@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from 'react';
-import { Check, X } from 'lucide-react';
 import { localDateStr } from '../../lib/dateUtils';
+import { AmountInput } from '../ui/AmountInput';
+import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
 
 /**
  * 還款表單:部分還款(可選)與全部還清。
@@ -20,42 +21,36 @@ export function RepayPanel({ maxAmount, allowPartial = true, onPartial, onClose,
   const [amount, setAmount] = useState('');
   const n = Number(amount);
   const partialOk = n > 0 && (maxAmount === undefined || n < maxAmount);
+  const error = amount !== '' && !partialOk && (n > 0 ? '已達或超過剩餘本金，請改按「全部還清」' : '金額要大於 0');
 
   return (
-    <div className="px-5 py-4 bg-amber-50/60 border-b border-amber-100 flex flex-wrap items-end gap-3 text-sm">
-      <div>
-        <label className="block text-xs text-gray-500 mb-1">還款日</label>
-        <input type="date" value={date} max={localDateStr()} onChange={e => setDate(e.target.value)}
-          className="border rounded-lg p-2 text-sm bg-white" />
-      </div>
-      {allowPartial && onPartial && (
-        <>
-          <div>
-            <label className="block text-xs text-gray-500 mb-1">還款金額</label>
-            <input type="number" min="0" inputMode="decimal" placeholder={maxAmount ? `最多 ${Math.round(maxAmount).toLocaleString('en-US')}` : ''}
-              value={amount} onChange={e => setAmount(e.target.value)}
-              className="w-40 border rounded-lg p-2 text-sm bg-white" />
-          </div>
-          <button
-            disabled={!partialOk || !date}
-            onClick={() => onPartial(date, n)}
-            className="px-3 py-2 rounded-lg bg-indigo-600 text-white disabled:opacity-40 flex items-center gap-1"
+    <div className="px-5 py-4 bg-amber-50/60 border-b border-amber-100 space-y-3 text-sm" onKeyDown={e => { if (e.key === 'Escape') onCancel(); }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+        <Field label="還款日">
+          <input type="date" value={date} max={localDateStr()} onChange={e => setDate(e.target.value)} className={inputClass()} />
+        </Field>
+        {allowPartial && onPartial && (
+          <Field
+            label="部分還款金額"
+            error={error}
+            hint={maxAmount ? `剩餘本金 ${Math.round(maxAmount).toLocaleString('en-US')} 元` : undefined}
           >
-            <Check className="w-4 h-4" /> 部分還款
+            <AmountInput scale="large" label="部分還款金額" value={amount} onChange={setAmount} className={inputClass(error)} />
+          </Field>
+        )}
+      </div>
+      <div className="flex flex-wrap justify-end gap-2 max-w-xl">
+        <button type="button" onClick={onCancel} className={secondaryButton}>取消</button>
+        {allowPartial && onPartial && (
+          <button type="button" disabled={!partialOk || !date} onClick={() => onPartial(date, n)} className={primaryButton}>
+            部分還款
           </button>
-        </>
-      )}
-      <button
-        disabled={!date}
-        onClick={() => onClose(date)}
-        className="px-3 py-2 rounded-lg bg-emerald-600 text-white disabled:opacity-40 flex items-center gap-1"
-      >
-        <Check className="w-4 h-4" /> 全部還清
-      </button>
-      <button onClick={onCancel} className="px-3 py-2 rounded-lg bg-gray-200 text-gray-700 flex items-center gap-1">
-        <X className="w-4 h-4" /> 取消
-      </button>
-      <p className="w-full text-[11px] text-gray-500">
+        )}
+        <button type="button" disabled={!date} onClick={() => onClose(date)} className="inline-flex items-center justify-center min-h-10 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors disabled:opacity-40">
+          全部還清
+        </button>
+      </div>
+      <p className="text-xs text-gray-500">
         還清後會移到下方「已還清」，不再計入目前負債與維持率；還清前付的利息仍會算進「年度借款成本」。
       </p>
     </div>

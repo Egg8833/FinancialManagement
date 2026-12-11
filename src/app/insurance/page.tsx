@@ -13,6 +13,7 @@ import {
   INSURANCE_TYPE_LABELS, FREQUENCY_LABELS, annualPremium, isPaidUp, payEndDate, nextPremiumDate,
   premiumsByMonth, summaryByType, daysBetween, premiumDates,
 } from '../../lib/insurance';
+import { primaryButton } from '../../components/ui/Field';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { PolicyForm, type PolicyInput } from '../../components/insurance/PolicyForm';
 
@@ -75,7 +76,7 @@ export default function InsurancePage() {
         </div>
         <button
           onClick={() => { setAdding(v => !v); setEditingId(null); }}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-teal-600 text-white hover:bg-teal-700"
+          className={primaryButton}
         >
           <Plus className="w-4 h-4" /> 新增保單
         </button>
@@ -95,7 +96,7 @@ export default function InsurancePage() {
 
       {adding && (
         <div className="mb-6">
-          <PolicyForm onSubmit={handleAdd} onCancel={() => setAdding(false)} submitLabel="確認新增" />
+          <PolicyForm onSubmit={handleAdd} onCancel={() => setAdding(false)} submitLabel="新增" />
         </div>
       )}
 

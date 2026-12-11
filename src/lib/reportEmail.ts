@@ -142,7 +142,7 @@ function reportCashflow(data: ReportPayload): string {
           <td style="padding:4px 0;text-align:right;font-weight:600;color:#dc2626;">${emailMoney(data.totalMonthlyExpense)}</td>
         </tr>
         <tr style="border-top:1px solid #e5e7eb;">
-          <td style="padding:8px 0 0;font-weight:700;color:#374151;">月淨現金流</td>
+          <td style="padding:8px 0 0;font-weight:700;color:#374151;">本月結餘</td>
           <td style="padding:8px 0 0;text-align:right;font-weight:700;color:${netColor};">${emailMoney(data.monthlyNetCashFlow)}</td>
         </tr>
       </table>${reportBudgets(data.budgetAlerts ?? [])}

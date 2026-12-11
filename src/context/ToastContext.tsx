@@ -14,6 +14,8 @@ interface ToastOptions {
   action?: ToastAction;
   /** 顯示毫秒數,預設 3000;帶 action 時預設 6000 */
   duration?: number;
+  /** 留在畫面上直到使用者關掉(例如雲端載入失敗);相同訊息只顯示一則 */
+  sticky?: boolean;
 }
 
 interface Toast {
@@ -21,6 +23,7 @@ interface Toast {
   message: string;
   type: ToastType;
   action?: ToastAction;
+  sticky?: boolean;
 }
 
 interface ToastContextType {
@@ -61,8 +64,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((message: string, type: ToastType = 'success', options?: ToastOptions) => {
     const id = ++_id;
     // 動作成功後,先前的錯誤(例如「請輸入金額」)已經解決,不再留在畫面上
-    setToasts(prev => [...(type === 'error' ? prev : prev.filter(t => t.type !== 'error')), { id, message, type, action: options?.action }]);
-    setTimeout(() => dismiss(id), options?.duration ?? (options?.action ? 6000 : 3000));
+    const sticky = options?.sticky;
+    setToasts(prev => {
+      if (sticky && prev.some(t => t.sticky && t.message === message)) return prev;
+      const kept = type === 'error' ? prev : prev.filter(t => t.type !== 'error' || t.sticky);
+      return [...kept, { id, message, type, action: options?.action, sticky }];
+    });
+    if (!sticky) setTimeout(() => dismiss(id), options?.duration ?? (options?.action ? 6000 : 3000));
   }, [dismiss]);
 
   const undoToast = useCallback((message: string, onUndo: () => void) => {

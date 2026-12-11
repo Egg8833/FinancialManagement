@@ -17,10 +17,10 @@ type MonthlyOverrides = Record<string, { fixedIncome?: number; fixedExpense?: nu
 
 const MONTH_LABELS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 
-const ONE_TIME_INCOME_CATS: { key: AnnualEntryCategory; rowKey: 'dividend' | 'bonus' | 'otherInc'; label: string; color: string }[] = [
-  { key: 'dividend',     rowKey: 'dividend', label: '股利',   color: 'text-emerald-600' },
-  { key: 'bonus',        rowKey: 'bonus',    label: '獎金',   color: 'text-blue-600'    },
-  { key: 'other_income', rowKey: 'otherInc', label: '其他收入', color: 'text-violet-600' },
+const ONE_TIME_INCOME_CATS: { key: AnnualEntryCategory; rowKey: 'dividend' | 'bonus' | 'otherInc'; label: string }[] = [
+  { key: 'dividend',     rowKey: 'dividend', label: '股利' },
+  { key: 'bonus',        rowKey: 'bonus',    label: '獎金' },
+  { key: 'other_income', rowKey: 'otherInc', label: '其他收入' },
 ];
 
 // ─── Cell Modal（一次性項目新增/刪除）─────────────────────────────────────────
@@ -87,14 +87,14 @@ export function AnnualTracker() {
     net:        rows.reduce((s, r) => s + r.net,        0),
   }), [rows]);
 
-  const fmt = (n: number) => (mf.dec(n));
-  const fmtOpt = (n: number) => n === 0 ? (showValues ? '—' : '—') : fmt(n);
+  const fmt = mf.num;
+  const fmtOpt = (n: number) => n === 0 ? '—' : fmt(n);
   const netCell = (n: number) => {
     if (!showValues) return <span className="text-gray-400">****</span>;
     if (n === 0) return <span className="text-gray-400">—</span>;
     return n > 0
-      ? <span className="font-bold text-emerald-600">+{n.toLocaleString('en-US')}</span>
-      : <span className="font-bold text-rose-600">{n.toLocaleString('en-US')}</span>;
+      ? <span className="font-bold text-blue-700">{mf.signed(n)}</span>
+      : <span className="font-bold text-red-600">{mf.signed(n)}</span>;
   };
 
   return (
@@ -104,7 +104,7 @@ export function AnnualTracker() {
         <div>
           <h2 className="text-lg font-bold text-gray-900">年度現金流追蹤</h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            固定收支依各月紀錄帶入（收入含存款利息，支出含貸款、質押利息與保費），可按月調整 &bull; ✦ 欄可點擊新增一次性項目
+            固定收支依各月紀錄帶入（收入含存款利息，支出含貸款、質押利息與保費），可按月調整 &bull; ✎ 欄點數字可修改；✦ 欄點一下可新增一次性項目
           </p>
         </div>
         <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
@@ -124,13 +124,13 @@ export function AnnualTracker() {
             <tr className="bg-gray-50 border-b border-gray-100 text-xs text-gray-500">
               <th className="px-4 py-3 text-left font-semibold text-gray-700">月份</th>
               <th className="px-3 py-3 text-right font-semibold">固定收入 ✎</th>
-              <th className="px-3 py-3 text-right font-semibold text-emerald-600">股利 ✦</th>
-              <th className="px-3 py-3 text-right font-semibold text-blue-600">獎金 ✦</th>
-              <th className="px-3 py-3 text-right font-semibold text-violet-600">其他收入 ✦</th>
-              <th className="px-3 py-3 text-right font-semibold text-gray-700 bg-emerald-50/40">收入小計</th>
+              <th className="px-3 py-3 text-right font-semibold">股利 ✦</th>
+              <th className="px-3 py-3 text-right font-semibold">獎金 ✦</th>
+              <th className="px-3 py-3 text-right font-semibold">其他收入 ✦</th>
+              <th className="px-3 py-3 text-right font-semibold text-rose-700 bg-rose-50/40">收入小計</th>
               <th className="px-3 py-3 text-right font-semibold">固定支出 ✎</th>
-              <th className="px-3 py-3 text-right font-semibold text-rose-600">一次性支出 ✦</th>
-              <th className="px-3 py-3 text-right font-semibold text-gray-700 bg-rose-50/40">支出小計</th>
+              <th className="px-3 py-3 text-right font-semibold ">一次性支出 ✦</th>
+              <th className="px-3 py-3 text-right font-semibold text-emerald-700 bg-emerald-50/40">支出小計</th>
               <th className="px-3 py-3 text-right font-semibold text-gray-700 bg-indigo-50/40">月淨結餘</th>
             </tr>
           </thead>
@@ -161,7 +161,7 @@ export function AnnualTracker() {
                   ))}
 
                   {/* 收入小計 */}
-                  <td className="px-3 py-2.5 text-right font-bold text-emerald-700 bg-emerald-50/20">
+                  <td className="px-3 py-2.5 text-right font-bold text-rose-700 bg-rose-50/20">
                     {fmt(row.totalInc)}
                   </td>
 
@@ -181,7 +181,7 @@ export function AnnualTracker() {
                   />
 
                   {/* 支出小計 */}
-                  <td className="px-3 py-2.5 text-right font-bold text-rose-700 bg-rose-50/20">
+                  <td className="px-3 py-2.5 text-right font-bold text-emerald-700 bg-emerald-50/20">
                     {fmt(row.totalExp)}
                   </td>
 
@@ -199,13 +199,13 @@ export function AnnualTracker() {
             <tr className="border-t-2 border-gray-200 bg-gray-50 text-sm font-bold">
               <td className="px-4 py-3 text-gray-900 text-xs uppercase tracking-wider">全年合計</td>
               <td className="px-3 py-3 text-right text-gray-700">{fmt(totals.fixedInc)}</td>
-              <td className="px-3 py-3 text-right text-emerald-700">{fmtOpt(totals.dividend)}</td>
-              <td className="px-3 py-3 text-right text-blue-700">{fmtOpt(totals.bonus)}</td>
-              <td className="px-3 py-3 text-right text-violet-700">{fmtOpt(totals.otherInc)}</td>
-              <td className="px-3 py-3 text-right text-emerald-800 bg-emerald-50">{fmt(totals.totalInc)}</td>
+              <td className="px-3 py-3 text-right text-gray-700">{fmtOpt(totals.dividend)}</td>
+              <td className="px-3 py-3 text-right text-gray-700">{fmtOpt(totals.bonus)}</td>
+              <td className="px-3 py-3 text-right text-gray-700">{fmtOpt(totals.otherInc)}</td>
+              <td className="px-3 py-3 text-right text-rose-800 bg-rose-50">{fmt(totals.totalInc)}</td>
               <td className="px-3 py-3 text-right text-gray-700">{fmt(totals.fixedExp)}</td>
-              <td className="px-3 py-3 text-right text-rose-700">{fmtOpt(totals.oneTimeExp)}</td>
-              <td className="px-3 py-3 text-right text-rose-800 bg-rose-50">{fmt(totals.totalExp)}</td>
+              <td className="px-3 py-3 text-right text-gray-700">{fmtOpt(totals.oneTimeExp)}</td>
+              <td className="px-3 py-3 text-right text-emerald-800 bg-emerald-50">{fmt(totals.totalExp)}</td>
               <td className="px-3 py-3 text-right bg-indigo-50">{netCell(totals.net)}</td>
             </tr>
           </tfoot>

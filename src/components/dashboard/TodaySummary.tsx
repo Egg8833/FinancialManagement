@@ -73,7 +73,7 @@ const PAY_KIND_LABEL: Record<UpcomingPaymentKind, string> = {
 };
 
 /** 首頁頂部「今天有沒有事」:淨資產變化、持股今日損益、下一筆扣款、即將配息 */
-export function TodaySummary() {
+export function TodaySummary({ showReview = true }: { /** 沒有任何資料時不顯示年度回顧入口 */ showReview?: boolean }) {
   const { showValues, usdToTwd } = useSettingsContext();
   const { snapshots } = useAssetContext();
   const { netWorth, assetsLoading } = usePortfolioSummary();
@@ -112,14 +112,14 @@ export function TodaySummary() {
         <h2 className="text-sm font-bold text-gray-700">今日變化</h2>
         <span className="text-xs text-gray-400">{shortDate(today)}</span>
       </div>
-      {reviewYear && (
+      {reviewYear && showReview && (
         <Link
           href="/review"
           className="keep-white mb-3 flex items-center gap-3 rounded-2xl px-4 py-3 text-white shadow-sm hover:brightness-110 transition"
           style={{ background: 'linear-gradient(90deg, #4f46e5, #7c3aed)' }}
         >
           <CalendarRange className="w-5 h-5 shrink-0" />
-          <span className="text-sm font-semibold flex-1">{reviewYear} 年度回顧出爐了:淨資產成長、最賺的持股、全年股利一次看</span>
+          <span className="text-sm font-semibold flex-1">{reviewYear} 年度回顧出爐了：淨資產成長、最賺的持股、全年股利一次看</span>
           <ChevronRight className="w-4 h-4 shrink-0" />
         </Link>
       )}

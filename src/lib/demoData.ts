@@ -1,6 +1,6 @@
 import { originalLoanAmount } from './loanUtils';
 import type {
-  AssetCategory, AssetSnapshot, FinancialGoal, LiabilityItem, LoanItem, PledgeItem, StockItem, CashFlowItem,
+  AssetCategory, AssetSnapshot, CreditCard, FinancialGoal, InsurancePolicy, LiabilityItem, LoanItem, PledgeItem, StockItem, CashFlowItem,
 } from '../types';
 
 /**
@@ -119,6 +119,16 @@ function installment(
   };
 }
 
+/** 繳款截止日固定落在約兩週後,範例一進站才不會跳出繳款提醒 */
+function demoCreditCard(today: Date): CreditCard {
+  const due = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 14);
+  const statement = new Date(due.getFullYear(), due.getMonth(), due.getDate() - 16);
+  return {
+    id: 'demo-card-1', name: '現金回饋卡', bank: '玉山銀行',
+    statementDay: Math.min(statement.getDate(), 28), dueDay: Math.min(due.getDate(), 28), billAmount: 18500,
+  };
+}
+
 const cat = (
   tpl: (typeof ASSET_CATEGORY_TEMPLATES)[number],
   items: AssetCategory['items'],
@@ -144,6 +154,8 @@ export interface DemoDataset {
   pledges: PledgeItem[];
   cashflow: { income: CashFlowItem[]; expense: CashFlowItem[] };
   goals: FinancialGoal[];
+  policies: InsurancePolicy[];
+  creditCards: CreditCard[];
 }
 
 export interface DemoPersona {
@@ -223,6 +235,8 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       goals: [
         { id: 'demo-goal-emergency', name: '緊急預備金', targetAmount: 180000, currentAmount: 0, color: '#10b981', icon: 'emergency', linkedAssetItemIds: ['l2'] },
       ],
+      policies: [],
+      creditCards: [],
     }),
   },
   {
@@ -248,7 +262,6 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         expense: [
           exp('food', '家庭伙食', 18000, '餐飲'),
           exp('transport', '油錢與停車', 5000, '交通'),
-          exp('insurance', '保險費', 6000, '其他'),
           exp('kids', '育兒與教育', 8000, '其他'),
           exp('utility', '水電瓦斯網路', 3500, '其他'),
           exp('fun', '家庭娛樂', 4000, '娛樂'),
@@ -257,6 +270,18 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       goals: [
         { id: 'demo-goal-emergency', name: '緊急預備金', targetAmount: 300000, currentAmount: 0, color: '#10b981', icon: 'emergency', linkedAssetItemIds: ['l3'] },
       ],
+      // 保費由保單自動列入收支,上面的固定支出就不另外列保險費
+      policies: [
+        {
+          id: 'demo-policy-medical', name: '實支實付醫療險', insurer: '國泰人壽', type: 'medical', insured: '本人',
+          premium: 28000, frequency: 'annual', startDate: monthsAgo(today, 12 * 6 + 5), payYears: 20, coverage: 2000,
+        },
+        {
+          id: 'demo-policy-life', name: '定期壽險', insurer: '富邦人壽', type: 'life', insured: '本人',
+          premium: 21000, frequency: 'annual', startDate: monthsAgo(today, 12 * 3 + 8), payYears: 20, coverage: 5000000,
+        },
+      ],
+      creditCards: [demoCreditCard(today)],
     }),
   },
   {
@@ -304,6 +329,8 @@ export const DEMO_PERSONAS: DemoPersona[] = [
       goals: [
         { id: 'demo-goal-fire', name: '提早退休基金', targetAmount: 20000000, currentAmount: 3500000, color: '#6366f1', icon: 'retirement' },
       ],
+      policies: [],
+      creditCards: [],
     }),
   },
 ];

@@ -1,12 +1,12 @@
 "use client";
 import { useRef, useState } from 'react';
-import { Plus, Check } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { LoanItem, LoanType } from '../../types';
 import { SectionHeader } from './SectionHeader';
 import { InstallmentLoanCard } from './InstallmentLoanCard';
 import { RevolvingLoanCard } from './RevolvingLoanCard';
 import { AmountInput } from '../ui/AmountInput';
-import { Field, focusFirstError, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { useToast } from '../../context/ToastContext';
 import { hasErrors, loanHint, validateLoan, type LoanDraft } from '../../lib/formValidation';
 
@@ -67,7 +67,7 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
   return (
     <div>
       <SectionHeader title="貸款" color="bg-rose-500">
-        <button onClick={() => setIsAdding(v => !v)} className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 transition-colors">
+        <button onClick={() => setIsAdding(v => !v)} className={addButton}>
           <Plus className="w-3.5 h-3.5" /> 新增貸款
         </button>
       </SectionHeader>
@@ -96,10 +96,7 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
             </>}
           </div>
           {hint && <p className="mt-3 text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">{hint}</p>}
-          <div className="mt-4 flex gap-2">
-            <button onClick={handleAdd} className={primaryButton}><Check className="w-4 h-4" /> 確認新增</button>
-            <button onClick={() => { resetForm(); setIsAdding(false); }} className={secondaryButton}>取消</button>
-          </div>
+          <FormActions className="mt-4" submitLabel="新增" onSubmit={handleAdd} onCancel={() => { resetForm(); setIsAdding(false); }} />
         </div>
       )}
 

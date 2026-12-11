@@ -11,6 +11,25 @@ export function inputClass(error?: string | false, extra = ''): string {
 export const primaryButton = 'inline-flex items-center justify-center gap-1.5 min-h-10 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 export const secondaryButton = 'inline-flex items-center justify-center gap-1.5 min-h-10 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors';
 
+/** 區塊標題旁的「＋ 新增」 */
+export const addButton = 'inline-flex items-center gap-1 min-h-9 px-3 rounded-lg text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors';
+
+/** 表單底部:靠右,取消在左、主要動作在右。省略 onSubmit 時按鈕送出所在的 <form> */
+export function FormActions({ submitLabel, onSubmit, onCancel, disabled, className = '' }: {
+  submitLabel: string;
+  onSubmit?: () => void;
+  onCancel: () => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`flex justify-end gap-2 ${className}`}>
+      <button type="button" onClick={onCancel} className={secondaryButton}>取消</button>
+      <button type={onSubmit ? 'button' : 'submit'} onClick={onSubmit} disabled={disabled} className={primaryButton}>{submitLabel}</button>
+    </div>
+  );
+}
+
 /** 欄位:標題、輸入框、下方的錯誤或說明。錯誤優先於說明 */
 export function Field({ label, error, hint, className = '', children }: {
   label: ReactNode;

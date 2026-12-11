@@ -10,7 +10,7 @@ import { useBillsContext } from '../BillsContext';
 import { useToast } from '../ToastContext';
 import type { AssetCategory, FinancialGoal, LiabilityItem } from '../../types';
 import {
-  buildDemoDataset, ASSET_CATEGORY_TEMPLATES, type DemoPersonaKey,
+  buildDemoDataset, isDemoId, ASSET_CATEGORY_TEMPLATES, type DemoPersonaKey,
 } from '../../lib/demoData';
 
 type SetGoals = (v: FinancialGoal[]) => void;
@@ -22,7 +22,7 @@ export function useDataActionHandlers(setGoals: SetGoals, syncing: boolean) {
   const { setCashflowTemplate, setMonthlyRecords, clearCashFlowData } = useCashFlowContext();
   const { setStockItems, setDividendRecords, clearStockData } = useStockContext();
   const { resetAssetData } = useAssetContext();
-  const { clearBillsData } = useBillsContext();
+  const { setInsurancePolicies, setCreditCards, clearBillsData } = useBillsContext();
   const { toast } = useToast();
 
   /**
@@ -69,9 +69,13 @@ export function useDataActionHandlers(setGoals: SetGoals, syncing: boolean) {
       setCashflowTemplate(d.cashflow);
       setMonthlyRecords({});
       setGoals(d.goals);
+      // 保單與信用卡只有範例會換掉;已經填了自己的就保留
+      setInsurancePolicies(prev => (prev.every(p => isDemoId(p.id)) ? d.policies : prev));
+      setCreditCards(prev => (prev.every(c => isDemoId(c.id)) ? d.creditCards : prev));
     }, '載入範例失敗，請稍後再試');
   }, [resetAll, setStockItems, setDividendRecords,
-      setLoans, setPledgeItems, setCashflowTemplate, setMonthlyRecords, setGoals]);
+      setLoans, setPledgeItems, setCashflowTemplate, setMonthlyRecords, setGoals,
+      setInsurancePolicies, setCreditCards]);
 
   /** 與 clearAllData 相同但保留個人設定(姓名/信箱/匯率);keepCategories 時保留四個常用的空白資產類別 */
   const clearDemoData = useCallback((opts?: { keepCategories?: boolean }) => {

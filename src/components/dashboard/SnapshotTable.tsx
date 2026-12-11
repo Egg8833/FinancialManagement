@@ -124,7 +124,8 @@ export function SnapshotTable({
 
       {toDelete && (
         <ConfirmDialog
-          message={`確定刪除 ${snapshots.find(s => s.id === toDelete)?.date} 的快照？`}
+          message={`確定刪除 ${snapshots.find(s => s.id === toDelete)?.date} 的紀錄？刪除後走勢圖會少這一天。`}
+          confirmLabel="刪除這筆紀錄"
           onConfirm={() => { onDelete(toDelete); setToDelete(null); }}
           onCancel={() => setToDelete(null)}
         />

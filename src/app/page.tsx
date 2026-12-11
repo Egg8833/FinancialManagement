@@ -99,7 +99,7 @@ export default function DashboardPage() {
   };
 
   const liquidAssets = useMemo(() => liquidAssetsOf(assets), [assets]);
-  // 現金彈藥看平均月支出(繳保費的月份不會突然變短)
+  // 緊急預備金看平均月支出(繳保費的月份不會突然變短)
   const runwayMonths = avgMonthlyExpense > 0 ? liquidAssets / avgMonthlyExpense : null;
 
   // 本月各類別支出 vs 月預算(與收支頁「類別分析」同一份本月紀錄)
@@ -118,6 +118,7 @@ export default function DashboardPage() {
   const handleAddCategory = (title: string, description: string) => {
     const color = CATEGORY_COLORS[assets.length % CATEGORY_COLORS.length];
     addCategory({ title, description, colorClass: color.colorClass, bgClass: color.bgClass });
+    toast(`已新增「${title}」類別`);
   };
   const handleUpdateAsset = (categoryId: string, itemId: string, draft: AssetDraft) =>
     updateAssetItem(categoryId, itemId, draft);
@@ -145,6 +146,12 @@ export default function DashboardPage() {
   };
   const handleAddLiability = (name: string, amount: number) => addLiability({ name, amount });
 
+  const handleSnapshot = () => {
+    if (totalAssets === 0 && netWorth === 0) { toast('還沒有資料可以記錄，請先新增資產', 'error'); return; }
+    takeSnapshot();
+    toast('已記錄今天的資產');
+  };
+
   return (
     <div className="pb-4">
       <div className="mb-8 flex items-center justify-between gap-4">
@@ -158,7 +165,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <button
-          onClick={takeSnapshot}
+          onClick={handleSnapshot}
           title="把今天的資產數字存成一筆紀錄，用來畫出淨值趨勢（系統每天也會自動記錄一次）"
           className="shrink-0 flex items-center gap-1.5 px-3 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200"
         >
@@ -204,7 +211,7 @@ export default function DashboardPage() {
       />
       </div>
 
-      <TodaySummary />
+      <TodaySummary showReview={snapshots.length >= 2 || totalAssets > 0} />
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-10">
         <div className="min-w-0 lg:col-span-6">
@@ -230,7 +237,7 @@ export default function DashboardPage() {
               className="ml-auto flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200"
             >
               <Plus className="w-4 h-4" />
-              新增大類
+              新增類別
             </button>
           </div>
 
@@ -300,7 +307,7 @@ export default function DashboardPage() {
         <SnapshotTable
           snapshots={snapshots}
           showValues={showValues}
-          takeSnapshot={takeSnapshot}
+          takeSnapshot={handleSnapshot}
           onDelete={removeSnapshot}
           loading={assetsLoading}
         />

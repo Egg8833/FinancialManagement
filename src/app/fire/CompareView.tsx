@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { calculateFire } from '../../lib/fireCalc';
-import { SliderInput, NumberInput, formatTWD } from './shared';
+import { SliderInput, NumberInput, RetirementAgeNote, formatTWD } from './shared';
 
 type ScenarioParams = {
   currentAge: number;
@@ -57,9 +57,9 @@ function ScenarioPanel({
         {onSync && (
           <button
             onClick={onSync}
-            className="text-[10px] bg-gray-50 text-gray-500 px-2 py-1 rounded-lg font-bold hover:bg-gray-100 transition-colors"
+            className="text-xs bg-gray-100 text-gray-600 px-3 py-2 rounded-lg font-bold hover:bg-gray-100 transition-colors"
           >
-            從總覽同步
+            帶入最新數字
           </button>
         )}
       </div>
@@ -67,6 +67,7 @@ function ScenarioPanel({
         <NumberInput label="當前年齡" value={params.currentAge} onChange={v => set('currentAge', v)} />
         <NumberInput label="目標退休年齡" value={params.targetRetirementAge} onChange={v => set('targetRetirementAge', v)} />
       </div>
+      <RetirementAgeNote currentAge={params.currentAge} targetRetirementAge={params.targetRetirementAge} />
       <NumberInput label="現有可投資淨資產（TWD）" value={params.currentNetWorth} onChange={v => set('currentNetWorth', v)} prefix="$" sensitive />
       <NumberInput label="每月可投入金額（TWD）" value={params.monthlyInvestment} onChange={v => set('monthlyInvestment', v)} prefix="$" sensitive />
       <NumberInput label="退休後預計月支出（TWD）" value={params.retirementMonthlyExpense} onChange={v => set('retirementMonthlyExpense', v)} prefix="$" sensitive />
@@ -86,25 +87,14 @@ function yearDiff(a: number | null, b: number | null): ReactNode {
   return <span className="text-amber-600">B 早 {Math.abs(diff)} 年</span>;
 }
 
-export function CompareView() {
+/** base = 單一情境目前的設定;兩個情境都從這裡開始,改其中一個就能看出差別 */
+export function CompareView({ base }: { base: ScenarioParams }) {
   const { showValues } = useSettingsContext();
   // FIRE 試算用平均每月結餘與支出(不受單月繳保費、年終影響)
   const { netWorth, avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
 
-  const defaultParams: ScenarioParams = {
-    currentAge: 30,
-    targetRetirementAge: 55,
-    currentNetWorth: Math.max(0, netWorth),
-    monthlyInvestment: Math.max(0, monthlyNetCashFlow),
-    retirementMonthlyExpense: totalMonthlyExpense,
-    annualReturnRate: 6,
-    inflationRate: 2,
-    swr: 4,
-    taxRate: 0,
-  };
-
-  const [scenarioA, setScenarioA] = useState<ScenarioParams>(defaultParams);
-  const [scenarioB, setScenarioB] = useState<ScenarioParams>(defaultParams);
+  const [scenarioA, setScenarioA] = useState<ScenarioParams>(base);
+  const [scenarioB, setScenarioB] = useState<ScenarioParams>(base);
 
   const resultA = useMemo(() => calculateFire(toFireInput(scenarioA)), [scenarioA]);
   const resultB = useMemo(() => calculateFire(toFireInput(scenarioB)), [scenarioB]);
@@ -132,6 +122,7 @@ export function CompareView() {
 
   return (
     <div className="space-y-6">
+      <p className="text-sm text-gray-500">兩邊一開始都是你在「單一情境」的設定，改其中一邊，下面就會列出差別。</p>
       {/* 雙欄輸入面板 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <ScenarioPanel

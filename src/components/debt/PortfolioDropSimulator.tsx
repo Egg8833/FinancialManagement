@@ -191,7 +191,7 @@ export function PortfolioDropSimulator({ accounts }: { accounts: PledgeAccount[]
                         onChange={e => setRepay(a.platform, e.target.value)}
                         placeholder="還款"
                         aria-label={`${a.platform} 手動還款試算`}
-                        className="w-24 border border-sky-200 rounded-lg px-2 py-1 text-xs tabular-nums text-right bg-white placeholder:text-sky-300"
+                        className="w-28 border border-sky-200 rounded-lg px-2 py-2 text-sm tabular-nums text-right bg-white placeholder:text-sky-300"
                       />
                       <input
                         type="number" min={0} inputMode="numeric"
@@ -200,12 +200,12 @@ export function PortfolioDropSimulator({ accounts }: { accounts: PledgeAccount[]
                         placeholder="補繳"
                         aria-label={`${a.platform} 補繳擔保品試算`}
                         title="補繳的擔保品視為跌幅發生後才匯入，不隨跌幅縮水"
-                        className="w-24 border border-emerald-200 rounded-lg px-2 py-1 text-xs tabular-nums text-right bg-white placeholder:text-emerald-300"
+                        className="w-28 border border-emerald-200 rounded-lg px-2 py-2 text-sm tabular-nums text-right bg-white placeholder:text-emerald-300"
                       />
                       {a.after.status === 'danger' && !a.after.isCleared && (
                         <button
                           onClick={() => setRepay(a.platform, String(repay + repaymentForTargetRatio(a.after.collateralValue, a.after.borrowValue, PLEDGE_CALL_RATIO)))}
-                          className="px-1.5 py-1 text-[10px] font-bold rounded bg-sky-100 text-sky-600 hover:bg-sky-200 transition-colors whitespace-nowrap"
+                          className="min-h-9 px-3 text-xs font-bold rounded-lg bg-sky-100 text-sky-600 hover:bg-sky-200 transition-colors whitespace-nowrap"
                           title={`自動填入回到 ${PLEDGE_CALL_RATIO}% 所需的還款金額`}
                         >
                           還款補到 {PLEDGE_CALL_RATIO}%

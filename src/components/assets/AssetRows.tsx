@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from 'react';
-import { Pencil, Trash2, Check, X, Plus, GripVertical } from 'lucide-react';
+import { Pencil, Trash2, Plus, GripVertical } from 'lucide-react';
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { AssetItem, AssetCurrency } from '../../types';
+import type { AssetItem } from '../../types';
 import { useToast } from '../../context/ToastContext';
-import { AmountInput } from '../ui/AmountInput';
 import { CURRENCY_LABELS } from '../../lib/fx';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
-import { useBuildDraft, CurrencySelect, ApyInput, NO_RATE_MSG, type AssetDraft } from './assetForm';
+import type { AssetDraft } from './assetForm';
+import { AssetItemForm } from './AssetItemForm';
 
 interface EditableAssetRowProps {
   item: AssetItem;
@@ -26,70 +26,23 @@ interface EditableAssetRowProps {
 export function EditableAssetRow({ item, staleMonths, onConfirm, onUpdate, onDelete, dragHandle }: EditableAssetRowProps) {
   const mf = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
-  const [editName, setEditName] = useState(item.name);
   const isForeign = !!item.currency && item.currency !== 'TWD' && typeof item.foreignAmount === 'number';
-  const [editCurrency, setEditCurrency] = useState<AssetCurrency>(isForeign ? item.currency! : 'TWD');
-  const [editAmount, setEditAmount] = useState((isForeign ? item.foreignAmount! : item.amount).toString());
-  const [editApy, setEditApy] = useState(item.apy ? String(item.apy) : '');
   const { toast } = useToast();
-  const buildDraft = useBuildDraft();
-
-  // 每次開始編輯都以目前資料為準(其他裝置同步或匯入後不會沿用舊值)
-  const startEdit = () => {
-    setEditName(item.name);
-    setEditCurrency(isForeign ? item.currency! : 'TWD');
-    setEditAmount((isForeign ? item.foreignAmount! : item.amount).toString());
-    setEditApy(item.apy ? String(item.apy) : '');
-    setIsEditing(true);
-  };
-
-  const handleSave = () => {
-    const draft = buildDraft(editName, editCurrency, Number(editAmount) || 0, editApy);
-    if (!draft) { toast(NO_RATE_MSG, 'error'); return; }
-    onUpdate(draft);
-    setIsEditing(false);
-    toast('已更新資產項目');
-  };
-
-  const handleDelete = () => {
-    onDelete();
-  };
 
   if (isEditing) {
+    // 每次開啟都重新掛載,以目前資料為準(其他裝置同步或匯入後不會沿用舊值)
     return (
-      <div className="flex flex-wrap items-start gap-2 py-2">
-        <div className="basis-full">
-          <label className="block text-xs text-gray-500 mb-1">名稱</label>
-          <input 
-            type="text" 
-            value={editName} 
-            onChange={e => setEditName(e.target.value)} 
-            className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500" 
-            placeholder="項目名稱"
-          />
-        </div>
-        <div className="w-[4.5rem] shrink-0">
-          <label className="block text-xs text-gray-500 mb-1">幣別</label>
-          <CurrencySelect value={editCurrency} onChange={setEditCurrency} />
-        </div>
-        <div className="flex-1 min-w-[7rem]">
-          <label className="block text-xs text-gray-500 mb-1">金額</label>
-          <AmountInput
-            value={editAmount}
-            onChange={setEditAmount}
-            onEnter={handleSave}
-            className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
-          />
-        </div>
-        <div className="w-[4.5rem] shrink-0">
-          <label className="block text-xs text-gray-500 mb-1">年利率 %</label>
-          <ApyInput value={editApy} onChange={setEditApy} onEnter={handleSave} />
-        </div>
-        <div className="flex gap-1 mt-5">
-          <button aria-label="儲存" title="儲存" onClick={handleSave} className="p-1 text-green-600 hover:bg-green-50 rounded"><Check className="w-4 h-4" /></button>
-          <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
-        </div>
-      </div>
+      <AssetItemForm
+        label={`編輯「${item.name}」`}
+        submitLabel="儲存"
+        initial={{
+          name: item.name, currency: isForeign ? item.currency! : 'TWD',
+          amount: (isForeign ? item.foreignAmount! : item.amount).toString(), apy: item.apy ? String(item.apy) : '',
+        }}
+        allowZero
+        onSubmit={draft => { onUpdate(draft); setIsEditing(false); toast('已更新資產項目'); }}
+        onCancel={() => setIsEditing(false)}
+      />
     );
   }
 
@@ -126,13 +79,13 @@ export function EditableAssetRow({ item, staleMonths, onConfirm, onUpdate, onDel
           </button>
         )}
         {item.id.startsWith('auto-') && (
-          <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded uppercase tracking-wider animate-pulse">Live</span>
+          <span className="px-1.5 py-0.5 bg-indigo-100 text-indigo-600 text-[10px] font-bold rounded" title="由其他頁的資料自動帶入">自動</span>
         )}
       </div>
-      <span className="font-medium text-gray-900 mx-4">{mf.dec(item.amount)}</span>
+      <span className="font-medium text-gray-900 mx-4">{mf.num(item.amount)}</span>
       <div className={`flex gap-1 ${item.id.startsWith('auto-') ? 'invisible' : 'reveal-on-hover'}`}>
-        <button aria-label="編輯項目" title="編輯項目" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
-        <button aria-label="刪除項目" title="刪除項目" onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+        <button aria-label="編輯項目" title="編輯項目" onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
+        <button aria-label="刪除項目" title="刪除項目" onClick={onDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
     </div>
   );
@@ -161,30 +114,13 @@ interface AddAssetRowProps {
 
 export function AddAssetRow({ onAdd }: AddAssetRowProps) {
   const [isAdding, setIsAdding] = useState(false);
-  const [name, setName] = useState('');
-  const [currency, setCurrency] = useState<AssetCurrency>('TWD');
-  const [amount, setAmount] = useState('');
-  const [apy, setApy] = useState('');
   const { toast } = useToast();
-  const buildDraft = useBuildDraft();
-
-  const handleAdd = () => {
-    if (!name.trim() || !amount) return;
-    const draft = buildDraft(name, currency, Number(amount), apy);
-    if (!draft) { toast(NO_RATE_MSG, 'error'); return; }
-    onAdd(draft);
-    setName('');
-    setAmount('');
-    setApy('');
-    setCurrency('TWD');
-    setIsAdding(false);
-  };
 
   if (!isAdding) {
     return (
       <button 
         onClick={() => setIsAdding(true)}
-        className="w-full mt-2 py-2 flex items-center justify-center gap-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors border border-dashed border-indigo-200"
+        className="w-full mt-2 min-h-10 py-2 flex items-center justify-center gap-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors border border-dashed border-indigo-200"
       >
         <Plus className="w-3 h-3" /> 新增項目
       </button>
@@ -192,39 +128,11 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
   }
 
   return (
-    <div className="flex flex-wrap items-start gap-2 py-2 mt-2 bg-indigo-50/50 p-2 rounded-lg -mx-2">
-      <div className="basis-full">
-        <label className="block text-xs text-gray-500 mb-1">名稱</label>
-        <input 
-          type="text" 
-          value={name} 
-          onChange={e => setName(e.target.value)} 
-          className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500" 
-          placeholder="項目名稱"
-          autoFocus
-        />
-      </div>
-      <div className="w-[4.5rem] shrink-0">
-        <label className="block text-xs text-gray-500 mb-1">幣別</label>
-        <CurrencySelect value={currency} onChange={setCurrency} />
-      </div>
-      <div className="flex-1 min-w-[7rem]">
-        <label className="block text-xs text-gray-500 mb-1">金額</label>
-        <AmountInput
-          value={amount}
-          onChange={setAmount}
-          onEnter={handleAdd}
-          className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
-        />
-      </div>
-      <div className="w-[4.5rem] shrink-0">
-        <label className="block text-xs text-gray-500 mb-1">年利率 %</label>
-        <ApyInput value={apy} onChange={setApy} onEnter={handleAdd} />
-      </div>
-      <div className="flex gap-1 mt-5">
-        <button aria-label="新增項目" title="新增項目" onClick={handleAdd} className="p-1 text-indigo-600 hover:bg-indigo-100 rounded"><Plus className="w-4 h-4" /></button>
-        <button aria-label="取消" title="取消" onClick={() => setIsAdding(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
-      </div>
-    </div>
+    <AssetItemForm
+      label="新增資產項目"
+      submitLabel="新增"
+      onSubmit={draft => { onAdd(draft); setIsAdding(false); toast(`已新增「${draft.name}」`); }}
+      onCancel={() => setIsAdding(false)}
+    />
   );
 }

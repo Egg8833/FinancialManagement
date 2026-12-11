@@ -70,6 +70,19 @@ export function HealthScoreCard() {
     monthlyPrincipalRepaid, monthlyDebtPayment,
   });
 
+  if (result.missing.length > 0) {
+    return (
+      <div className="flex-1 min-w-50 h-full bg-white border border-gray-100 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+        <div>
+          <p className="text-xs text-gray-500 font-medium">財務健康</p>
+          <p className="mt-1 text-sm font-bold text-gray-900">填完資料就有分數</p>
+          <p className="text-xs text-gray-500">還缺{result.missing.join('、')}</p>
+        </div>
+        <Link href="/health" className="text-sm font-semibold text-indigo-600 hover:underline whitespace-nowrap">去填寫</Link>
+      </div>
+    );
+  }
+
   const color = GRADE_COLOR[result.grade];
 
   return (
@@ -77,7 +90,7 @@ export function HealthScoreCard() {
       <div className="flex items-center gap-2">
         <MiniGauge score={result.totalScore} color={color} />
         <div>
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">財務健康</p>
+          <p className="text-xs text-gray-500 font-medium">財務健康</p>
           <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-bold ${GRADE_BADGE[result.grade]}`}>{result.grade}</span>
         </div>
       </div>

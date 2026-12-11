@@ -144,7 +144,7 @@ export function LoanRefinanceCalc() {
                 <div className="col-span-2 sm:col-span-1">
                   <p className="text-xs text-gray-500 mb-0.5">總利息節省</p>
                   <p className={`text-2xl font-black ${result.totalInterestSaving > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {result.totalInterestSaving >= 0 ? '+' : ''}NT${f.num(result.totalInterestSaving)}
+                    {f.signedMoney(result.totalInterestSaving)}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
                     {result.totalInterestSaving > 0

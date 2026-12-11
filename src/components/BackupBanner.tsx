@@ -38,7 +38,7 @@ export function BackupBanner() {
   if (days < REMIND_DAYS || daysSince(dismissedAt) < REMIND_DAYS) return null;
 
   const handleExportNow = () => {
-    void exportBackup().then(() => toast('資料已匯出備份'));
+    void exportBackup().then(() => toast('備份已下載'));
   };
 
   return (

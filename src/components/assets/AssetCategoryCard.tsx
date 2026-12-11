@@ -17,6 +17,7 @@ import { STALE_ASSET_MONTHS } from '../../lib/dateUtils';
 import { itemStaleMonths, staleItemsOf } from '../../lib/assetFreshness';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { EditableAssetRow, SortableAssetRow, AddAssetRow } from './AssetRows';
+import { inputClass, primaryButton, secondaryButton } from '../ui/Field';
 import type { AssetDraft } from './assetForm';
 
 const CARD_COLOR_OPTIONS = [
@@ -119,7 +120,7 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
               type="text"
               value={editTitle}
               onChange={e => setEditTitle(e.target.value)}
-              className="w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500"
+              className={inputClass()}
               autoFocus
             />
           </div>
@@ -129,7 +130,7 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
               type="text"
               value={editDesc}
               onChange={e => setEditDesc(e.target.value)}
-              className="w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500"
+              className={inputClass()}
               placeholder="簡短描述此類別"
             />
           </div>
@@ -146,10 +147,10 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
             </div>
           </div>
           <div className="flex gap-2 pt-1">
-            <button onClick={handleSaveCard} className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700">
+            <button onClick={handleSaveCard} className={primaryButton}>
               <Check className="w-3.5 h-3.5" /> 儲存
             </button>
-            <button onClick={handleCancelEdit} className="flex items-center gap-1 px-3 py-1.5 bg-white text-gray-500 border border-gray-200 rounded-lg text-xs hover:bg-gray-50">
+            <button onClick={handleCancelEdit} className={secondaryButton}>
               <X className="w-3.5 h-3.5" /> 取消
             </button>
           </div>
@@ -247,7 +248,8 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
 
       {confirmDeleteCard && (
         <ConfirmDialog
-          message={`確定要刪除「${category.title}」整個類別及其所有項目嗎？`}
+          message={`會刪除「${category.title}」類別和裡面的 ${category.items.length} 個項目，無法復原。`}
+          confirmLabel="刪除類別"
           onConfirm={handleDeleteCard}
           onCancel={() => setConfirmDeleteCard(false)}
         />

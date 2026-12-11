@@ -1,22 +1,10 @@
 "use client";
 import { memo } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { AnnualEntry, AnnualEntryCategory } from '../../types';
+import type { AnnualEntry } from '../../types';
 import { isAutoEntry } from '../../lib/dividendIncome';
+import { INCOME_ENTRY_CATS, EXPENSE_ENTRY_CATS } from './entryCategories';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
-
-const INCOME_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [
-  { key: 'other_income', label: '其他收入' },
-  { key: 'bonus',        label: '業績獎金' },
-  { key: 'dividend',     label: '股利收入' },
-];
-
-const EXPENSE_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] = [
-  { key: 'one_time_expense', label: '其他支出' },
-  { key: 'travel',           label: '旅遊'     },
-  { key: 'medical',          label: '醫療/健康' },
-  { key: 'equipment',        label: '設備購置' },
-];
 
 interface Props {
   entry: AnnualEntry;
@@ -50,7 +38,7 @@ export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete }
         {isAutoEntry(entry) ? <span className="w-[26px]" aria-hidden /> : (
         <div className="reveal-on-hover">
           <button
-            aria-label="刪除"
+            aria-label={`刪除「${entry.name}」`}
             onClick={onDelete}
             className="p-1.5 rounded text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
           >

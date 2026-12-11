@@ -1,4 +1,6 @@
 "use client";
+import { amountHint } from '../../lib/amountUnit';
+import { inputClass } from '../ui/Field';
 import { useState } from 'react';
 import { Wallet, PackagePlus, RotateCcw, Settings2 } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
@@ -194,24 +196,26 @@ export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollatera
         {/* 手動還款 + 補繳擔保品 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div className={`rounded-xl border p-3 transition-colors ${repayAmount > 0 ? 'border-sky-200 bg-sky-50/60' : 'border-gray-100 bg-gray-50'}`}>
-            <label className="text-[11px] font-medium text-gray-500 mb-1.5 flex items-center gap-1">
-              <Wallet className="w-3.5 h-3.5 text-sky-500" /> 手動還款 (TWD)
+            <label className="text-xs font-medium text-gray-500 mb-1.5 flex items-center gap-1">
+              <Wallet className="w-3.5 h-3.5 text-sky-500" /> 還款（元）
             </label>
             <input
               type="number" min={0} inputMode="numeric" value={repayInput}
               onChange={e => setRepayInput(e.target.value)}
               placeholder="0"
-              className="w-full border rounded-lg p-2 text-sm tabular-nums bg-white"
+              aria-label="還款（元）"
+              className={inputClass()}
             />
+            <p className="mt-1 text-xs text-right text-gray-500">{amountHint(repayInput, '元')}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {[100000, 300000, 500000].map(v => (
-                <button key={v} onClick={() => setRepayInput(String(repayAmount + v))} className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 text-sky-600 hover:bg-sky-200 transition-colors">
+                <button key={v} onClick={() => setRepayInput(String(repayAmount + v))} className="min-h-9 px-3 text-xs font-bold rounded-lg bg-sky-100 text-sky-600 hover:bg-sky-200 transition-colors">
                   +{v / 10000}萬
                 </button>
               ))}
-              <button onClick={() => setRepayInput(String(Math.round(totalBorrowValue)))} className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 text-sky-600 hover:bg-sky-200 transition-colors">全部還清</button>
+              <button onClick={() => setRepayInput(String(Math.round(totalBorrowValue)))} className="min-h-9 px-3 text-xs font-bold rounded-lg bg-sky-100 text-sky-600 hover:bg-sky-200 transition-colors">全部還清</button>
               {repayInput !== '' && (
-                <button onClick={() => setRepayInput('')} className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-gray-100 text-gray-400 hover:bg-gray-200 transition-colors">清空</button>
+                <button onClick={() => setRepayInput('')} className="min-h-9 px-3 text-xs font-bold rounded-lg bg-gray-100 text-gray-400 hover:bg-gray-200 transition-colors">清空</button>
               )}
             </div>
             {repayAmount > totalBorrowValue && (
@@ -220,23 +224,25 @@ export function PledgeRatioCard({ platformName, totalBorrowValue, totalCollatera
           </div>
 
           <div className={`rounded-xl border p-3 transition-colors ${addCollateral > 0 ? 'border-emerald-200 bg-emerald-50/60' : 'border-gray-100 bg-gray-50'}`}>
-            <label className="text-[11px] font-medium text-gray-500 mb-1.5 flex items-center gap-1">
-              <PackagePlus className="w-3.5 h-3.5 text-emerald-500" /> 補繳擔保品市值 (TWD)
+            <label className="text-xs font-medium text-gray-500 mb-1.5 flex items-center gap-1">
+              <PackagePlus className="w-3.5 h-3.5 text-emerald-500" /> 補繳擔保品市值（元）
             </label>
             <input
               type="number" min={0} inputMode="numeric" value={addInput}
               onChange={e => setAddInput(e.target.value)}
               placeholder="0"
-              className="w-full border rounded-lg p-2 text-sm tabular-nums bg-white"
+              aria-label="補繳擔保品市值（元）"
+              className={inputClass()}
             />
+            <p className="mt-1 text-xs text-right text-gray-500">{amountHint(addInput, '元')}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {[100000, 300000, 500000].map(v => (
-                <button key={v} onClick={() => setAddInput(String(addCollateral + v))} className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition-colors">
+                <button key={v} onClick={() => setAddInput(String(addCollateral + v))} className="min-h-9 px-3 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition-colors">
                   +{v / 10000}萬
                 </button>
               ))}
               {addInput !== '' && (
-                <button onClick={() => setAddInput('')} className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-gray-100 text-gray-400 hover:bg-gray-200 transition-colors">清空</button>
+                <button onClick={() => setAddInput('')} className="min-h-9 px-3 text-xs font-bold rounded-lg bg-gray-100 text-gray-400 hover:bg-gray-200 transition-colors">清空</button>
               )}
             </div>
             <p className="mt-2 text-[10px] text-gray-400">補繳的擔保品視為跌幅發生後才匯入，不隨跌幅縮水。</p>

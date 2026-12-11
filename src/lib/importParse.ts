@@ -2,7 +2,8 @@
  * CSV / Excel 匯入的解析邏輯(純函式,與 UI 無關,便於測試)。
  * 輸入為 xlsx sheet_to_json({ header: 1 }) 的二維字串陣列,第一列為表頭。
  */
-import type { StockItem, StockSector, CashFlowItem, AssetCategory, AssetItem, AnnualEntry, AnnualEntryCategory } from '../types';
+import type { StockItem, StockSector, CashFlowItem, CashflowTemplate, MonthRecord, AssetCategory, AssetItem, AnnualEntry, AnnualEntryCategory } from '../types';
+import { resolveMonthRecord } from './cashflowCalc';
 import { platformOf } from './stockPortfolio';
 import { isValidSymbol } from './symbolValidation';
 
@@ -358,4 +359,17 @@ export function splitImportedCashflow(rows: ParsedCashflow[], type: 'income' | '
     });
   }
   return { fixed, oneTime };
+}
+
+/** 匯入的每月固定項目加進指定月份;該月還沒有紀錄時,以沿用的項目為基礎建立,匯入後馬上看得到 */
+export function addFixedToMonth(
+  records: Record<string, MonthRecord>,
+  monthKey: string,
+  template: CashflowTemplate,
+  type: 'income' | 'expense',
+  items: Omit<CashFlowItem, 'id'>[],
+  genId: () => string,
+): Record<string, MonthRecord> {
+  const rec = resolveMonthRecord(records, monthKey, template);
+  return { ...records, [monthKey]: { ...rec, [type]: [...rec[type], ...items.map(i => ({ ...i, id: genId() }))] } };
 }

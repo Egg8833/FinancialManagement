@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import type { AssetCategory } from '../types';
 
-const COLORS = ['#6366f1', '#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316'];
+/** 類別卡上方的色條 class(bg-emerald-400)→ 同一個顏色的 CSS 變數,圖表與卡片才會同色 */
+const colorOf = (colorClass: string) => `var(--color-${colorClass.replace(/^bg-/, '')})`;
 
 interface AssetAllocationChartProps {
   combinedAssets: AssetCategory[];
@@ -17,6 +18,7 @@ export function AssetAllocationChart({ combinedAssets, totalAssets, showValues }
     combinedAssets
       .map(cat => ({
         name: cat.title,
+        color: colorOf(cat.colorClass),
         value: cat.items.reduce((s, i) => s + i.amount, 0),
       }))
       .filter(d => d.value > 0),
@@ -61,8 +63,8 @@ export function AssetAllocationChart({ combinedAssets, totalAssets, showValues }
                   paddingAngle={2}
                   dataKey="value"
                 >
-                  {data.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                  {data.map(d => (
+                    <Cell key={d.name} fill={d.color} />
                   ))}
                 </Pie>
                 <Tooltip
@@ -77,19 +79,19 @@ export function AssetAllocationChart({ combinedAssets, totalAssets, showValues }
           </div>
 
           <div className="flex-1 space-y-2.5 w-full">
-            {data.map((item, i) => {
+            {data.map(item => {
               const pct = totalAssets > 0 ? ((item.value / totalAssets) * 100) : 0;
               return (
                 <div key={item.name} className="flex items-center gap-3">
                   <span
                     className="w-3 h-3 rounded-sm shrink-0"
-                    style={{ backgroundColor: COLORS[i % COLORS.length] }}
+                    style={{ backgroundColor: item.color }}
                   />
                   <span className="text-sm text-gray-700 w-20 shrink-0">{item.name}</span>
                   <div className="flex-1 bg-gray-100 rounded-full h-1.5 overflow-hidden">
                     <div
                       className="h-1.5 rounded-full transition-all duration-500"
-                      style={{ width: `${pct.toFixed(1)}%`, backgroundColor: COLORS[i % COLORS.length] }}
+                      style={{ width: `${pct.toFixed(1)}%`, backgroundColor: item.color }}
                     />
                   </div>
                   <span className="text-sm font-semibold text-gray-800 w-10 text-right tabular-nums">

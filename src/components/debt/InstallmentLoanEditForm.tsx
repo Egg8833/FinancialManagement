@@ -1,9 +1,9 @@
 "use client";
 import { useRef, useState } from 'react';
-import { Check, X, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { LoanItem } from '../../types';
 import { AmountInput } from '../ui/AmountInput';
-import { Field, focusFirstError, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { hasErrors, loanHint, validateLoan, type LoanDraft } from '../../lib/formValidation';
 
 /** 以目前貸款資料建立表單初值(每次開啟編輯都重新建立,不會沿用記錄還款前的舊值) */
@@ -77,10 +77,7 @@ export function InstallmentLoanEditForm({ loan, onSave, onCancel, onDelete }: {
         <Field label="下次還款日"><input type="date" value={nextDate} onChange={e => setNextDate(e.target.value)} className={inputClass()} /></Field>
       </div>
       {hint && <p className="mt-3 text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">{hint}</p>}
-      <div className="mt-4 flex gap-2">
-        <button onClick={handleSave} className={primaryButton}><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={onCancel} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel="儲存" onSubmit={handleSave} onCancel={onCancel} />
     </div>
   );
 }

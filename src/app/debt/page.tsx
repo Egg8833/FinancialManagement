@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo, useEffect, useEffectEvent } from 'react';
+import { useState, useMemo, useEffect, useEffectEvent, type ReactNode } from 'react';
 import { AlertTriangle, AlertOctagon } from 'lucide-react';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
+import { useBillsContext } from '../../context/BillsContext';
 import { useStockContext } from '../../context/StockContext';
 import type { PledgeItem, LoanItem } from '../../types';
 import { PledgeAlertBanner } from '../../components/PledgeAlertBanner';
@@ -37,11 +38,15 @@ import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
+type DebtSection = 'loan' | 'card' | 'pledge';
+const DEBT_SECTIONS: DebtSection[] = ['loan', 'card', 'pledge'];
+
 export default function BorrowingPage() {
   const mf = useMoneyFormat();
   const { usdToTwd } = useSettingsContext();
   const { stockItems, stockQuotes } = useStockContext();
   const { loans, setLoans, recordLoanPayment, pledgeItems, setPledgeItems, allLoans, allPledgeItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
+  const { creditCards } = useBillsContext();
   const { syncing } = usePortfolioSummary();
   const { toast, undoToast } = useToast();
 
@@ -60,12 +65,19 @@ export default function BorrowingPage() {
   const openDueDialog = useEffectEvent(() => {
     if (dueLoans.length > 0) setShowPaymentDialog(true);
   });
+  // 有資料的區塊排前面。只在載入完成時排一次,新增第一筆時畫面才不會突然跳動
+  const [order, setOrder] = useState<DebtSection[]>(DEBT_SECTIONS);
+  const sortSections = useEffectEvent(() => {
+    const filled: Record<DebtSection, boolean> = { loan: loans.length > 0, card: creditCards.length > 0, pledge: pledges.length > 0 };
+    setOrder([...DEBT_SECTIONS.filter(k => filled[k]), ...DEBT_SECTIONS.filter(k => !filled[k])]);
+  });
   useEffect(() => {
     // 雲端資料載入完成前，loans 可能仍是示範資料；等載入完成再檢查一次到期提醒，
     // 避免對已刪除或尚未真正到期的示範貸款彈出還款提醒（且此彈窗只會 mount 時判斷一次，
     // 若在示範資料上誤觸發不會自動收回）
     if (syncing) return;
     openDueDialog();
+    sortSections();
   }, [syncing]);
 
   const expiringItems = useMemo(() => {
@@ -130,6 +142,36 @@ export default function BorrowingPage() {
     setPledgeItems(prev => prev.map(i => i.id === id ? { ...i, ...data } : i));
   const handleAddPledge = (item: Omit<PledgeItem, 'id'>) =>
     setPledgeItems(prev => [...prev, { ...item, id: Date.now().toString() }]);
+
+  const sections: Record<DebtSection, ReactNode> = {
+    loan: (
+      <>
+        <LoanSection
+          installmentLoans={installmentLoans}
+          revolvingLoans={revolvingLoans}
+          onRecord={recordLoanPayment}
+          onDelete={handleDeleteLoan}
+          onUpdate={handleUpdateLoan}
+          onAdd={handleAddLoan}
+        />
+        <ErrorBoundary><LoanPayoffTimeline /></ErrorBoundary>
+        <ErrorBoundary><LoanRefinanceCalc /></ErrorBoundary>
+      </>
+    ),
+    card: <CreditCardSection />,
+    pledge: (
+      <BorrowSection
+        pledgePlatforms={pledgePlatforms}
+        borrowByPlatform={borrowByPlatform}
+        collateralByPlatform={collateralByPlatform}
+        borrowingLimits={borrowingLimits}
+        setBorrowingLimits={setBorrowingLimits}
+        onAdd={handleAddPledge}
+        onUpdate={handleUpdatePledge}
+        onDelete={handleDeletePledge}
+      />
+    ),
+  };
 
   return (
     <>
@@ -198,34 +240,12 @@ export default function BorrowingPage() {
 
       <ErrorBoundary><AnnualDebtCostCard /></ErrorBoundary>
 
-      <LoanSection
-        installmentLoans={installmentLoans}
-        revolvingLoans={revolvingLoans}
-        onRecord={recordLoanPayment}
-        onDelete={handleDeleteLoan}
-        onUpdate={handleUpdateLoan}
-        onAdd={handleAddLoan}
-      />
-
-      <ErrorBoundary><LoanPayoffTimeline /></ErrorBoundary>
-      <ErrorBoundary><LoanRefinanceCalc /></ErrorBoundary>
-
-      <div className="my-8 border-t border-gray-100" />
-
-      <CreditCardSection />
-
-      <div className="my-8 border-t border-gray-100" />
-
-      <BorrowSection
-        pledgePlatforms={pledgePlatforms}
-        borrowByPlatform={borrowByPlatform}
-        collateralByPlatform={collateralByPlatform}
-        borrowingLimits={borrowingLimits}
-        setBorrowingLimits={setBorrowingLimits}
-        onAdd={handleAddPledge}
-        onUpdate={handleUpdatePledge}
-        onDelete={handleDeletePledge}
-      />
+      {order.map((key, i) => (
+        <div key={key}>
+          {i > 0 && <div className="my-8 border-t border-gray-100" />}
+          {sections[key]}
+        </div>
+      ))}
 
       <ClosedDebtsSection />
 

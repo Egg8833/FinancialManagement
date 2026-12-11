@@ -73,3 +73,14 @@ export function validatePledge(d: { name: string; value: string; apy: string; bo
     repayDate: !!d.borrowDate && !!d.repayDate && d.repayDate < d.borrowDate && '不能早於借款日',
   });
 }
+
+// ─── 收支、資產、負債項目 ──────────────────────────────────────────────────────
+
+/** allowZero:修改既有項目時可以存 0(例如這個月沒有這筆支出) */
+export function validateEntry(d: { name: string; amount: string }, { allowZero = false } = {}): FieldErrors<'name' | 'amount'> {
+  const amount = Number(d.amount);
+  return clean({
+    name: blank(d.name) && '請輸入名稱',
+    amount: blank(d.amount) ? '請輸入金額' : amount < 0 ? '不能是負數' : !allowZero && !(amount > 0) && '金額要大於 0',
+  });
+}

@@ -15,6 +15,8 @@ export type MoneyFormat = {
   money: (n: number, currency?: 'TWD' | 'USD' | string) => string;
   /** 帶正負號:+1,234 / −1,234 */
   signed: (n: number) => string;
+  /** 帶正負號與幣別:+NT$1,234 / −$50 */
+  signedMoney: (n: number, currency?: 'TWD' | 'USD' | string) => string;
   /** 以「萬」為單位(窄欄用) */
   wan: (n: number, digits?: number) => string;
   /** 股數(可能有小數,美股零股) */
@@ -28,6 +30,9 @@ export function formatMoney(n: number, currency: 'TWD' | 'USD' | string = 'TWD')
   return `${n < 0 ? '−' : ''}${currency === 'USD' ? '$' : 'NT$'}${int(Math.abs(n))}`;
 }
 
+/** 每股價格、每股股利:最多 4 位小數,去掉 7.000001 這類浮點數誤差 */
+export const perShareText = (n: number): string => n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+
 export function makeMoneyFormat(show: boolean): MoneyFormat {
   const guard = <A extends unknown[]>(f: (...a: A) => string) => (...a: A) => (show ? f(...a) : MASK);
   return {
@@ -36,6 +41,7 @@ export function makeMoneyFormat(show: boolean): MoneyFormat {
     dec: guard((n: number, maxDigits = 3) => n.toLocaleString('en-US', { maximumFractionDigits: maxDigits })),
     money: guard(formatMoney),
     signed: guard((n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${int(Math.abs(n))}`),
+    signedMoney: guard((n: number, currency?: string) => `${n > 0 ? '+' : ''}${formatMoney(n, currency)}`),
     wan: guard((n: number, digits = 1) =>
       `${(n / 10_000).toLocaleString('en-US', { maximumFractionDigits: digits })}萬`),
     qty: guard((n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 })),

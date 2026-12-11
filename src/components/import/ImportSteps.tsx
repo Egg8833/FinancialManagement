@@ -7,6 +7,7 @@ import {
   type ImportType, type ParsedStock, type ParsedAsset, type ParsedCashflow,
   type ValidRow, type ParsedRow, type ParseResult,
 } from '../../lib/importParse';
+import { secondaryButton } from '../ui/Field';
 import { readSheetRows } from '../../lib/importFile';
 import { useAssetContext } from '../../context/AssetContext';
 
@@ -29,8 +30,8 @@ function downloadTemplate(type: ImportType) {
 const TYPE_OPTIONS: { value: ImportType; label: string; desc: string }[] = [
   { value: 'stocks',  label: '股票庫存', desc: '代號、股數、每股平均成本' },
   { value: 'assets',  label: '資產項目', desc: '類別、名稱、金額' },
-  { value: 'income',  label: '收入項目', desc: '名稱、金額、類別' },
-  { value: 'expense', label: '支出項目', desc: '名稱、金額、類別、預算' },
+  { value: 'income',  label: '收入項目', desc: '名稱、金額、類別、日期' },
+  { value: 'expense', label: '支出項目', desc: '名稱、金額、類別、日期' },
 ];
 
 export function Step1TypeSelect({
@@ -115,14 +116,15 @@ export function Step2Upload({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">上傳 CSV 或 Excel (.xlsx) 檔案</p>
-        <button
-          onClick={() => downloadTemplate(importType)}
-          className="flex items-center gap-1 text-xs text-indigo-600 hover:underline"
-        >
-          <Download className="w-3 h-3" />
-          下載模板
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
+        <p className="flex-1 min-w-52 text-sm text-gray-600">
+          {importType === 'income' || importType === 'expense'
+            ? '第一列寫欄位名稱（名稱、金額…），記帳 App 匯出的檔案通常可以直接用。有日期的記在那個月，沒有日期的當成每月固定。'
+            : '第一列寫欄位名稱。不確定格式的話，先下載範本照著填。'}
+        </p>
+        <button type="button" onClick={() => downloadTemplate(importType)} className={secondaryButton}>
+          <Download className="w-4 h-4" />
+          下載範本
         </button>
       </div>
       <div
@@ -135,7 +137,7 @@ export function Step2Upload({
         }`}
       >
         {parsing ? (
-          <p className="text-sm text-gray-400">解析中...</p>
+          <p className="text-sm text-gray-400">讀取中…</p>
         ) : (
           <>
             <Upload className="w-8 h-8 text-gray-300 mx-auto mb-2" />
@@ -160,15 +162,19 @@ export function Step2Upload({
 const PREVIEW_HEADERS: Record<ImportType, string[]> = {
   stocks:  ['代號', '股數', '每股成本', '總成本', '平台'],
   assets:  ['類別', '名稱', '金額'],
-  income:  ['名稱', '金額', '類別', '週期性'],
-  expense: ['名稱', '金額', '類別', '週期性'],
+  income:  ['名稱', '金額', '類別', '時間'],
+  expense: ['名稱', '金額', '類別', '時間'],
 };
 
 function getRowCells(
   row: ParsedRow<ParsedStock | ParsedAsset | ParsedCashflow>,
   importType: ImportType,
 ): string[] {
-  if (!row.valid) return Object.values(row.data).map(String);
+  if (!row.valid) {
+    // 錯誤列的欄位可能比較少,補到與標題同數,狀態欄才不會跑位
+    const cells = Object.values(row.data).map(String);
+    return PREVIEW_HEADERS[importType].map((_, i) => cells[i] || '—');
+  }
   if (importType === 'stocks') {
     const d = (row as ValidRow<ParsedStock>).data;
     const perShare = d.shares > 0 ? d.avgCost / d.shares : 0;
@@ -182,7 +188,7 @@ function getRowCells(
     return [d.categoryTitle, d.item.name, d.item.amount.toLocaleString()];
   }
   const d = (row as ValidRow<ParsedCashflow>).data;
-  return [d.name, d.amount.toLocaleString(), d.category, d.isRecurring ? '是' : '否'];
+  return [d.name, d.amount.toLocaleString(), d.category, d.date ?? '每月固定'];
 }
 
 export function Step3Preview({
@@ -206,48 +212,46 @@ export function Step3Preview({
         {result.invalidCount > 0
           ? <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           : <CheckCircle className="w-4 h-4 flex-shrink-0" />}
-        共解析 {result.rows.length} 筆
-        {result.invalidCount > 0 && (
-          <span className="font-bold text-red-600">，{result.invalidCount} 筆有誤</span>
-        )}
-        ，將匯入 <span className="font-bold ml-1">{result.validCount} 筆</span>有效資料
+        <p>
+          讀到 {result.rows.length} 筆{result.invalidCount > 0 && (
+            <>，<span className="font-bold text-red-600">{result.invalidCount} 筆有誤</span></>
+          )}，將匯入 <span className="font-bold">{result.validCount} 筆</span>有效資料
+        </p>
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto max-h-72 overflow-y-auto rounded-xl border border-gray-100">
-        <table className="w-full text-xs">
+        <table className="w-full text-xs whitespace-nowrap">
           <thead className="bg-gray-50 sticky top-0">
             <tr>
               <th className="px-3 py-2 text-left text-gray-500 font-medium w-8">#</th>
+              <th className="px-3 py-2 text-left text-gray-500 font-medium">狀態</th>
               {PREVIEW_HEADERS[importType].map(h => (
                 <th key={h} className="px-3 py-2 text-left text-gray-500 font-medium">{h}</th>
               ))}
-              <th className="px-3 py-2 text-left text-gray-500 font-medium">狀態</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
             {shown.map((row, i) => (
               <tr key={i} className={row.valid ? '' : 'bg-red-50'}>
                 <td className="px-3 py-2 text-gray-400">{i + 1}</td>
+                <td className="px-3 py-2">
+                  {row.valid
+                    ? <span className="text-emerald-600 font-bold" aria-label="可匯入">✓</span>
+                    : <span className="text-red-600 font-medium">{row.reason}</span>}
+                </td>
                 {getRowCells(row, importType).map((cell, j) => (
                   <td key={j} className={`px-3 py-2 ${row.valid ? 'text-gray-700' : 'text-red-600'}`}>
                     {cell}
                   </td>
                 ))}
-                <td className="px-3 py-2">
-                  {row.valid
-                    ? <span className="text-emerald-600 font-bold">✓</span>
-                    : <span className="text-red-500 text-[10px] font-bold" title={row.reason}>
-                        ⚠ {row.reason}
-                      </span>}
-                </td>
               </tr>
             ))}
           </tbody>
         </table>
         {result.rows.length > DISPLAY_LIMIT && (
           <p className="text-center text-xs text-gray-400 py-2">
-            ...以及 {result.rows.length - DISPLAY_LIMIT} 筆更多
+            還有 {result.rows.length - DISPLAY_LIMIT} 筆沒有列出
           </p>
         )}
       </div>

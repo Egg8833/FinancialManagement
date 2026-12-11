@@ -1,6 +1,6 @@
 "use client";
 import { useState } from 'react';
-import { Check, X, PlusCircle, MinusCircle } from 'lucide-react';
+import { PlusCircle, MinusCircle } from 'lucide-react';
 import type { StockItem } from '../../types';
 import { getMarket } from '../../lib/stockUtils';
 import {
@@ -8,9 +8,9 @@ import {
   type SellInput, type BuyInput,
 } from '../../lib/stockCalc';
 import { localDateStr } from '../../lib/dateUtils';
-import { money, signed, tone } from './stockFormat';
+import { money, tone } from './stockFormat';
 import { ShareInput } from './ShareInput';
-import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { Field, inputClass, FormActions } from '../ui/Field';
 
 /** 數字輸入：使用者手動改過就不再被自動估算覆蓋 */
 function useAutoNumber(auto: number) {
@@ -76,17 +76,12 @@ export function SellPanel({ item, price, currencySymbol, onConfirm, onCancel }: 
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
         <span className="text-gray-500">分攤成本 <b className="text-gray-800 tabular-nums">{currencySymbol}{money(soldCost)}</b></span>
         <span className="text-gray-500">實收 <b className="text-gray-800 tabular-nums">{currencySymbol}{money(s * p - fee.num - tax.num)}</b></span>
-        <span className="text-gray-500">已實現損益 <b className={`tabular-nums ${tone(pnl)}`}>{currencySymbol}{signed(pnl)}</b></span>
+        <span className="text-gray-500">已實現損益 <b className={`tabular-nums ${tone(pnl)}`}>{pnl > 0 ? '+' : pnl < 0 ? '−' : ''}{currencySymbol}{money(Math.abs(pnl))}</b></span>
         {s < item.shares && s > 0 && (
           <span className="text-xs text-gray-400">賣出後剩 {formatQty(item.shares - s, market)}</span>
         )}
       </div>
-      <div className="mt-4 flex gap-2">
-        <button disabled={!valid} onClick={() => onConfirm({ shares: s, price: p, fee: fee.num, tax: tax.num, date })} className={primaryButton}>
-          <Check className="w-4 h-4" /> 確認賣出
-        </button>
-        <button onClick={onCancel} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel="確認賣出" onSubmit={() => onConfirm({ shares: s, price: p, fee: fee.num, tax: tax.num, date })} onCancel={onCancel} disabled={!valid} />
     </div>
   );
 }
@@ -132,12 +127,7 @@ export function BuyPanel({ item, price, currencySymbol, onConfirm, onCancel }: {
           均價 <b className="text-gray-800 tabular-nums">{currencySymbol}{money(newCost / newShares, 2)}</b>
         </p>
       )}
-      <div className="mt-4 flex gap-2">
-        <button disabled={!valid} onClick={() => onConfirm({ shares: s, price: p, fee: fee.num, date })} className={primaryButton}>
-          <Check className="w-4 h-4" /> 確認加碼
-        </button>
-        <button onClick={onCancel} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel="確認加碼" onSubmit={() => onConfirm({ shares: s, price: p, fee: fee.num, date })} onCancel={onCancel} disabled={!valid} />
     </div>
   );
 }
