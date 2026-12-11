@@ -2,19 +2,19 @@
 
 ## 定期維護
 
-- [ ] **每年 12 月更新稅務數字**：財政部公告下一年度免稅額、扣除額後，在 `src/lib/incomeTax.ts` 的 `RULES` 加一筆；級距若有調整要一併改 `dividendTax.ts`。同時確認補充保費是否改為年度結算（影響 `performanceCalc.ts` 與 `/tools/dividend-tax` 說明）。
+- [ ] **每年 12 月更新稅務數字**：財政部公告下一年度免稅額、扣除額後，在 `src/lib/incomeTax.ts` 的 `RULES` 加一筆；級距若有調整要一併改 `dividendTax.ts`。同時確認補充保費是否改為年度結算（影響 `performanceCalc.ts`）。
 - [ ] **next-auth 正式版**:目前鎖定 `5.0.0-beta.32`(不用 `^`,避免自動升到下一個 beta)。v5 正式版發布後再升級並重跑 `npm test`、`npm run test:e2e`;若遲遲未發布,評估改用其他驗證套件。
 
 - [ ] **TypeScript 7**:2026-12-09 試升 7.0.2,`tsc` 檢查通過(約 3.1 秒 → 1.9 秒),但 typescript-eslint 8.75 只支援 `<6.1.0`(lint 直接報錯 "typescript-eslint does not support TS 7.0")。等 typescript-eslint 支援 TS 7 後再升。
 
-## 公開工具頁（累積使用者）
+## 累積使用者
 
-免登入、伺服器直接輸出內容，讓搜尋引擎與 AI 找得到。已完成：`/tools/pledge`（質押維持率）、`/tools/dividend-tax`（股利稅費）。
+免登入的試算工具集中在咻好工具站（shohao.com），資產羅盤只做長期記錄與追蹤。原本的 `/tools/pledge`、`/tools/dividend-tax` 已於 2026-12-11 移除，並在 `next.config` 轉址。
 
-- [ ] 上線後到 Google Search Console 提交 `/sitemap.xml`
-- [ ] 確認股票質押的追繳線是否跟著融資降到 120%（融資自 2026-11-24 起）；確認後更新 `/tools/pledge` 的常見問題
-- [ ] 下一批候選：貸款再融資、FIRE
-- [ ] 匿名使用統計（開啟工具、存入資料、7 天後回訪），需同步修改隱私權政策
+- [ ] 在咻好工具站的理財頁加上資產羅盤連結
+- [ ] 設定 `compass.shohao.com`（先保留舊網址），完成後再到 Google Search Console 提交 `/sitemap.xml`
+- [ ] 確認股票質押的追繳線是否跟著融資降到 120%（融資自 2026-11-24 起）；確認後檢討 `pledgeCalc.ts` 的門檻
+- [ ] 匿名使用統計（存入資料、7 天後回訪），需同步修改隱私權政策
 
 ## LINE 推播／記帳
 

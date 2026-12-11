@@ -56,6 +56,16 @@ export function TaxHelperCard({ year }: { year: number }) {
               受扶養人數
               <input type="number" min={0} max={20} value={saved.dependents} onChange={e => set('dependents', e.target.value)} className={`mt-1 ${input}`} />
             </label>
+            {rules.minorChildBonus && Number(saved.dependents) > 0 && (
+              <label className="text-xs text-gray-500">
+                其中未成年子女
+                <input type="number" min={0} max={20} value={saved.minorChildren} onChange={e => set('minorChildren', e.target.value)} className={`mt-1 ${input}`} />
+              </label>
+            )}
+            <label className="text-xs text-gray-500">
+              滿 70 歲人數（含本人）
+              <input type="number" min={0} max={20} value={saved.seniors} onChange={e => set('seniors', e.target.value)} className={`mt-1 ${input}`} />
+            </label>
             <label className="text-xs text-gray-500">
               本人全年薪資
               <input type={amountType} inputMode="numeric" value={saved.salary} onChange={e => set('salary', e.target.value.replace(/[^0-9]/g, ''))} placeholder="例：900000" className={`mt-1 ${input}`} />
@@ -145,8 +155,8 @@ export function TaxHelperCard({ year }: { year: number }) {
           )}
 
           <p className="text-[11px] text-gray-400 leading-relaxed">
-            依 {rules.rocYear} 年度規定粗估：免稅額每人 {f.money(rules.exemption)}、薪資特別扣除每人 {f.money(rules.salaryDeduction)}、
-            儲蓄投資特別扣除 {f.money(rules.savingsDeduction)}。未計入基本生活費差額、幼兒學前／長照／身障等特別扣除、70 歲以上免稅額、
+            依 {rules.rocYear} 年度規定粗估：免稅額每人 {f.money(rules.exemption)}（{rules.minorChildBonus && '受扶養未成年子女、'}年滿 70 歲者 {f.money(rules.exemption * 1.5)}）、薪資特別扣除每人 {f.money(rules.salaryDeduction)}、
+            儲蓄投資特別扣除 {f.money(rules.savingsDeduction)}。未計入基本生活費差額、幼兒學前／長照／身障等特別扣除、
             海外所得與最低稅負制；保費以全部保單計，實際須為本人、配偶或受扶養親屬的保單。實際稅額以財政部報稅系統為準。
           </p>
         </div>

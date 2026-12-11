@@ -35,6 +35,13 @@ const nextConfig = {
   reactCompiler: true,
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
+  // 公開試算頁已移到咻好工具站(2026-12-11);用暫時轉址,日後要恢復時瀏覽器不會記住舊轉址
+  async redirects() {
+    return [
+      { source: '/tools/pledge', destination: 'https://shohao.com/zh-tw/tools/pledge-maintenance/', permanent: false },
+      { source: '/tools/dividend-tax', destination: 'https://shohao.com/zh-tw/tools/income-tax/', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

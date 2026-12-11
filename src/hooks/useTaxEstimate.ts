@@ -16,6 +16,10 @@ import { estimateIncomeTax, looksLikeMortgage } from '../lib/incomeTax';
 export interface TaxProfile {
   married: boolean;
   dependents: string;
+  /** 受扶養親屬中的未成年子女人數 */
+  minorChildren: string;
+  /** 年滿 70 歲人數(本人、配偶、受扶養的父母或祖父母) */
+  seniors: string;
   salary: string;
   spouseSalary: string;
   otherItemized: string;
@@ -26,7 +30,7 @@ export interface TaxProfile {
 }
 
 const EMPTY: TaxProfile = {
-  married: false, dependents: '0', salary: '', spouseSalary: '', otherItemized: '',
+  married: false, dependents: '0', minorChildren: '0', seniors: '0', salary: '', spouseSalary: '', otherItemized: '',
   mortgageIds: null, interestOverride: {},
 };
 
@@ -73,9 +77,11 @@ export function useTaxEstimate(year: number) {
     spouseSalary: Number(profile.spouseSalary) || 0,
     married: profile.married,
     dependents: Number(profile.dependents) || 0,
+    minorChildren: Number(profile.minorChildren) || 0,
+    seniors: Number(profile.seniors) || 0,
     interestIncome, dividends: data.dividends, insurancePremiums: data.insurancePremiums, mortgageInterest,
     otherItemized: Number(profile.otherItemized) || 0,
-  }, year), [profile.salary, profile.spouseSalary, profile.married, profile.dependents, profile.otherItemized,
+  }, year), [profile.salary, profile.spouseSalary, profile.married, profile.dependents, profile.minorChildren, profile.seniors, profile.otherItemized,
       interestIncome, data, mortgageInterest, year]);
 
   const setInterestOverride = (text: string) =>
