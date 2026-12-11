@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const LISTED = 'https://openapi.twse.com.tw/v1/opendata/t187ap03_L';
-const OTC = 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes';
+const DAILY = 'https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL';
 
 /** 每個測試重新載入模組,清掉記憶體快取 */
 async function load() {
@@ -11,10 +11,9 @@ async function load() {
 
 const payloads: Record<string, unknown> = {
   [LISTED]: [{ 公司代號: '2330', 公司簡稱: '台積電' }],
-  [OTC]: [
-    { SecuritiesCompanyCode: '6488', CompanyName: '環球晶' },
-    { SecuritiesCompanyCode: '00679B', CompanyName: '元大美債20年' },
-    { SecuritiesCompanyCode: '700001', CompanyName: '某某權證' },
+  [DAILY]: [
+    { Code: '0050', Name: '元大台灣50' },
+    { Code: '700001', Name: '某某權證' },
   ],
 };
 let down: boolean;
@@ -35,9 +34,24 @@ describe('getStockNameMap', () => {
   it('涵蓋上市、上櫃股票與上櫃 ETF,不收權證', async () => {
     const map = await (await load()).getStockNameMap();
     expect(map.get('2330')).toBe('台積電');
+    expect(map.get('0050')).toBe('元大台灣50');
     expect(map.get('6488')).toBe('環球晶');
     expect(map.get('00679B')).toBe('元大美債20年');
     expect(map.has('700001')).toBe(false);
+  });
+
+  it('不即時連線櫃買中心(正式站的海外主機連不上,會讓報價卡到逾時);證交所停機時上櫃名稱照常', async () => {
+    down = true;
+    const map = await (await load()).getStockNameMap();
+    expect(map.get('6488')).toBe('環球晶');
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('tpex'))).toBe(false);
+  });
+
+  it('上櫃轉上市後,以證交所的最新名稱為準', async () => {
+    payloads[LISTED] = [{ 公司代號: '2330', 公司簡稱: '台積電' }, { 公司代號: '6488', 公司簡稱: '新名稱' }];
+    const map = await (await load()).getStockNameMap();
+    payloads[LISTED] = [{ 公司代號: '2330', 公司簡稱: '台積電' }];
+    expect(map.get('6488')).toBe('新名稱');
   });
 
   it('每個請求都有逾時,不會拖住報價', async () => {
@@ -61,7 +75,7 @@ describe('getStockNameMap', () => {
     vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
     const { getStockNameMap } = await load();
     down = true;
-    expect((await getStockNameMap()).size).toBe(0);
+    expect((await getStockNameMap()).has('2330')).toBe(false);
     down = false;
     vi.setSystemTime(new Date('2026-12-01T00:06:00Z'));
     expect((await getStockNameMap()).get('2330')).toBe('台積電');
