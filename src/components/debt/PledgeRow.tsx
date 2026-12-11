@@ -8,6 +8,9 @@ import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { AmountInput } from '../ui/AmountInput';
+import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { hasErrors, validatePledge } from '../../lib/formValidation';
 
 export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
   item: PledgeItem;
@@ -42,7 +45,10 @@ export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
     setIsEditing(true);
   };
 
+  const errors = validatePledge({ name: eName, value: eValue, apy: eApy, borrowDate: eBorrowDate, repayDate: eRepayDate });
+
   const handleSave = () => {
+    if (hasErrors(errors)) return;
     onUpdate({ name: eName, protocol: eProtocol, amount: Number(eAmount) || 0, value: Number(eValue) || 0, apy: Number(eApy) || 0, borrowDate: eBorrowDate, repayDate: eRepayDate });
     setIsEditing(false);
   };
@@ -53,18 +59,18 @@ export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
         <span className="text-sm font-bold text-gray-700">編輯</span>
         <button aria-label="刪除" title="刪除" onClick={onDelete} className="p-1 text-rose-500 hover:bg-rose-50 rounded"><Trash2 className="w-4 h-4" /></button>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-        <div className="col-span-2 lg:col-span-1"><label className="block text-xs text-gray-500 mb-1">名稱</label><input type="text" value={eName} onChange={e => setEName(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">平台</label><input type="text" list={PLATFORM_DATALIST_ID} value={eProtocol} onChange={e => setEProtocol(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">數量（選填）</label><input type="number" value={eAmount} onChange={e => setEAmount(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">借款金額</label><input type="number" value={eValue} onChange={e => setEValue(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">借款利率 (%)</label><input type="number" value={eApy} onChange={e => setEApy(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">借款日</label><input type="date" value={eBorrowDate} onChange={e => setEBorrowDate(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">償還日</label><input type="date" value={eRepayDate} onChange={e => setERepayDate(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Field label="名稱" error={errors.name} className="col-span-2 lg:col-span-1"><input type="text" value={eName} onChange={e => setEName(e.target.value)} className={inputClass(errors.name)} /></Field>
+        <Field label="平台（券商）"><input type="text" list={PLATFORM_DATALIST_ID} value={eProtocol} onChange={e => setEProtocol(e.target.value)} className={inputClass()} /></Field>
+        <Field label="借款金額" error={errors.value}><AmountInput scale="large" label="借款金額" value={eValue} onChange={setEValue} className={inputClass(errors.value)} /></Field>
+        <Field label="借款年利率 (%)" error={errors.apy}><input type="number" step="0.01" value={eApy} onChange={e => setEApy(e.target.value)} className={inputClass(errors.apy)} /></Field>
+        <Field label="借款日"><input type="date" value={eBorrowDate} onChange={e => setEBorrowDate(e.target.value)} className={inputClass()} /></Field>
+        <Field label="最後償還日" error={errors.repayDate}><input type="date" value={eRepayDate} onChange={e => setERepayDate(e.target.value)} className={inputClass(errors.repayDate)} /></Field>
+        <Field label="數量（加密貨幣才填）"><input type="number" value={eAmount} onChange={e => setEAmount(e.target.value)} className={inputClass()} /></Field>
       </div>
       <div className="mt-3 flex gap-2">
-        <button onClick={handleSave} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 flex items-center gap-1"><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={() => setIsEditing(false)} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm flex items-center gap-1"><X className="w-4 h-4" /> 取消</button>
+        <button onClick={handleSave} className={primaryButton}><Check className="w-4 h-4" /> 儲存</button>
+        <button onClick={() => setIsEditing(false)} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
       </div>
     </div>
   );
@@ -72,14 +78,14 @@ export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
   return (
     <>
     <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0">
-      <div className="flex items-start gap-3 mb-3 xl:mb-0">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0 $bg-indigo-100 text-indigo-600`}>
+      <div className="flex items-start gap-3">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0 bg-indigo-100 text-indigo-600`}>
           {item.name.charAt(0)}
         </div>
         <div>
           <div className="flex items-center gap-2">
             <span className="font-bold text-gray-900">{item.name}</span>
-            <span className="text-xs text-gray-400">via {item.protocol}</span>
+            <span className="text-xs text-gray-400">{item.protocol}</span>
           </div>
           {(item.borrowDate || item.repayDate) && (
             <div className="flex gap-3 mt-0.5 text-xs text-gray-400">
@@ -94,20 +100,20 @@ export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-0 shrink-0">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-y-3 -mx-2 sm:mx-0 sm:shrink-0">
         {/* 「數量」只在加密貨幣等確實有數量時顯示(一般存款、股票質押的數量等於金額,沒有意義) */}
         {item.amount > 0 && item.amount !== item.value && (
           <div className="w-16 px-2"><p className="text-xs text-gray-500">數量</p><p className="font-medium tabular-nums">{showValues ? item.amount.toLocaleString('en-US', { maximumFractionDigits: 8 }) : '****'}</p></div>
         )}
-        <div className="w-28 px-2"><p className="text-xs text-gray-500">借款金額</p><p className="font-medium tabular-nums">{showValues ? `${(item.value / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬` : '****'}</p></div>
-        <div className="w-20 px-2"><p className="text-xs text-gray-500">借款利率</p><p className={`font-bold $text-rose-600`}>{item.apy}%</p></div>
-        <div className="w-24 px-2"><p className="text-xs text-gray-500">月利息支出</p><p className={`font-bold tabular-nums $text-rose-600`}>{mf.dec(monthly)}</p></div>
-        <div className="px-2 flex gap-2">
+        <div className="flex-1 sm:flex-none sm:w-28 px-2"><p className="text-xs text-gray-500">借款金額</p><p className="font-medium tabular-nums">{showValues ? `${(item.value / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬` : '****'}</p></div>
+        <div className="flex-1 sm:flex-none sm:w-20 px-2"><p className="text-xs text-gray-500">借款利率</p><p className={`font-bold text-rose-600`}>{item.apy}%</p></div>
+        <div className="flex-1 sm:flex-none sm:w-24 px-2"><p className="text-xs text-gray-500">月利息支出</p><p className={`font-bold tabular-nums text-rose-600`}>{mf.dec(monthly)}</p></div>
+        <div className="px-2 flex gap-2 w-full sm:w-auto [&>button]:flex-1 [&>button]:min-h-10 [&>button]:justify-center [&>button]:whitespace-nowrap">
           <button onClick={() => setIsRepaying(v => !v)} className="px-3 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg text-sm hover:bg-emerald-50 flex items-center gap-1">
             <HandCoins className="w-3.5 h-3.5" /> 還款
           </button>
           <button onClick={startEdit} className="px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg text-sm hover:bg-indigo-50 flex items-center gap-1">
-            <Pencil className="w-3.5 h-3.5" /> 管理
+            <Pencil className="w-3.5 h-3.5" /> 編輯
           </button>
         </div>
       </div>

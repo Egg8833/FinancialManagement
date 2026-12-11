@@ -158,3 +158,16 @@ describe('淨資產趨勢的建議文字', () => {
     expect(growth([100, 110, 120]).advice).toBe('');
   });
 });
+
+describe('資料不足時不評分', () => {
+  it('收入、支出、資產都沒填時列出缺少的項目', () => {
+    const r = calculateHealthScore({
+      totalMonthlyIncome: 0, totalMonthlyExpense: 0, monthlyNetCashFlow: 0,
+      totalAssets: 0, totalLiabilities: 0, liquidAssets: 0, investmentAssets: 0, snapshots: [],
+    });
+    expect(r.missing).toEqual(['資產', '每月收入', '每月支出']);
+  });
+  it('三項都有資料時可以評分', () => {
+    expect(calculateHealthScore(base).missing).toEqual([]);
+  });
+});

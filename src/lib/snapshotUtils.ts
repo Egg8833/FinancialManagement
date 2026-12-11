@@ -56,7 +56,8 @@ export function buildSnapshot(params: BuildSnapshotParams): AssetSnapshot {
     totalAssets,
     totalLiabilities,
     netWorth,
-    healthScore: healthResult.totalScore,
+    // 資料不足時不記分數,趨勢圖才不會從沒有意義的低分開始
+    ...(healthResult.missing.length === 0 ? { healthScore: healthResult.totalScore } : {}),
     liquid: liquidAmt,
     investment: investmentAmt,
     fixed: fixedAmt,

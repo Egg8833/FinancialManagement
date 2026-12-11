@@ -23,6 +23,19 @@
   --color-liability: #cbd5e1;
 }
 
+/* Tailwind 4 的 border 預設跟文字同色(近黑),沒有指定顏色的輸入框會變成粗黑框;統一為淺灰 */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-gray-300); }
+}
+
+/* 觸控裝置:輸入框至少 16px(iPhone 才不會自動放大畫面),列表的圖示按鈕放大可點範圍 */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+  input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
+  input[type="range"] { min-height: 32px; }
+  .reveal-on-hover button { min-width: 36px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+}
+
 body {
   background-color: var(--color-bg-light);
   font-family: var(--font-sans);

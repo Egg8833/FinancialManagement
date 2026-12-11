@@ -28,6 +28,8 @@ export type HealthScoreResult = {
   totalScore: number;
   grade: '優秀' | '良好' | '普通' | '警示' | '危險';
   metrics: MetricResult[];
+  /** 評分還缺的資料;不是空陣列時分數沒有意義,畫面應改為引導填寫 */
+  missing: string[];
 };
 
 function clamp(v: number): number {
@@ -169,5 +171,10 @@ export function calculateHealthScore(input: HealthScoreInput): HealthScoreResult
   const totalScore = Math.round(
     metrics.reduce((sum, m) => sum + m.score * WEIGHTS[m.key], 0)
   );
-  return { totalScore, grade: toGrade(totalScore), metrics };
+  const missing = [
+    input.totalAssets > 0 ? '' : '資產',
+    input.totalMonthlyIncome > 0 ? '' : '每月收入',
+    input.totalMonthlyExpense > 0 ? '' : '每月支出',
+  ].filter(Boolean);
+  return { totalScore, grade: toGrade(totalScore), metrics, missing };
 }

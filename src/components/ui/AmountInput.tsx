@@ -3,14 +3,25 @@
 import { useState } from 'react';
 import { useStickyState } from '../../hooks/useStickyState';
 import {
-  amountHint, sanitizeAmountText, unitTextToYuan, yuanToUnitText, type AmountUnit,
+  amountHint, isUnusuallyLarge, sanitizeAmountText, unitTextToYuan, yuanToUnitText, type AmountUnit,
 } from '../../lib/amountUnit';
+
+/** daily = 日常收支、保費、月付(預設元,金額過大時提醒);large = 房產、貸款本金、保額(預設萬) */
+export type AmountScale = 'daily' | 'large';
+
+const SCALE: Record<AmountScale, { unit: AmountUnit; key: string }> = {
+  daily: { unit: '元', key: 'compass-amount-unit-daily' },
+  large: { unit: '萬', key: 'compass-amount-unit-large' },
+};
 
 interface AmountInputProps {
   /** 金額（元），字串形式以便表示「尚未輸入」 */
   value: string;
   /** 回傳金額（元）字串；清空時為 '' */
   onChange: (yuan: string) => void;
+  scale?: AmountScale;
+  /** 欄位名稱,給螢幕報讀用 */
+  label?: string;
   className?: string;
   placeholder?: string;
   autoFocus?: boolean;
@@ -21,11 +32,13 @@ interface AmountInputProps {
 }
 
 /**
- * 金額輸入框：預設以「萬」輸入（可打小數，例如 3.2 萬），右側可切換成「元」，
- * 下方即時顯示換算後的完整金額，避免多打或少打一個 0。單位選擇會記住。
+ * 金額輸入框：日常金額預設「元」、大筆金額預設「萬」，右側「元｜萬」看得出目前單位，
+ * 下方即時顯示換算後的金額。兩種金額各自記住上次選的單位，不互相影響。
  */
-export function AmountInput({ value, onChange, className = '', placeholder, autoFocus, onEnter, onEscape, floatingHint }: AmountInputProps) {
-  const [unit, setUnit] = useStickyState<AmountUnit>('萬', 'compass-amount-unit');
+export function AmountInput({
+  value, onChange, scale = 'daily', label = '金額', className = '', placeholder, autoFocus, onEnter, onEscape, floatingHint,
+}: AmountInputProps) {
+  const [unit, setUnit] = useStickyState<AmountUnit>(SCALE[scale].unit, SCALE[scale].key);
   const [text, setText] = useState(() => yuanToUnitText(value, unit));
 
   const handleText = (raw: string) => {
@@ -34,13 +47,13 @@ export function AmountInput({ value, onChange, className = '', placeholder, auto
     onChange(unitTextToYuan(next, unit));
   };
 
-  const toggleUnit = () => {
-    const nextUnit: AmountUnit = unit === '萬' ? '元' : '萬';
-    setUnit(nextUnit);
-    setText(yuanToUnitText(value, nextUnit));
+  const switchUnit = (next: AmountUnit) => {
+    setUnit(next);
+    setText(yuanToUnitText(value, next));
   };
 
-  const hint = amountHint(value, unit);
+  const large = scale === 'daily' && isUnusuallyLarge(value);
+  const hint = large ? `金額很大，確定是 ${amountHint(value, '元').slice(2)}元嗎？` : amountHint(value, unit);
 
   return (
     <div className={floatingHint ? 'relative' : undefined}>
@@ -54,22 +67,28 @@ export function AmountInput({ value, onChange, className = '', placeholder, auto
             if (e.key === 'Enter') onEnter?.();
             else if (e.key === 'Escape') onEscape?.();
           }}
-          placeholder={placeholder ?? (unit === '萬' ? '例：3.5' : '例：35000')}
+          placeholder={placeholder ?? (unit === '萬' ? '例：3.5' : '例：1500')}
           autoFocus={autoFocus}
-          className={`${className} pr-9`}
-          aria-label={`金額（單位：${unit}）`}
+          className={`${className} pr-17`}
+          aria-label={`${label}（單位：${unit}）`}
         />
-        <button
-          type="button"
-          onClick={toggleUnit}
-          title={`目前單位：${unit}，點擊切換為${unit === '萬' ? '元' : '萬'}`}
-          className="absolute right-1 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
-        >
-          {unit}
-        </button>
+        <span role="group" aria-label="金額單位" className="absolute right-1 top-1/2 -translate-y-1/2 flex rounded-md bg-gray-100 p-0.5">
+          {(['元', '萬'] as const).map(u => (
+            <button
+              key={u}
+              type="button"
+              onClick={() => switchUnit(u)}
+              aria-pressed={unit === u}
+              className={`w-7 py-1 text-xs font-semibold rounded leading-none ${unit === u ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500'}`}
+            >
+              {u}
+            </button>
+          ))}
+        </span>
       </div>
       {hint && (
-        <p className={`text-[10px] text-gray-400 text-right tabular-nums ${floatingHint ? 'absolute right-0 top-full mt-0.5 whitespace-nowrap pointer-events-none' : 'mt-0.5'}`}>
+        <p className={`text-xs text-right tabular-nums ${large ? 'text-amber-700 font-medium' : 'text-gray-500'} ${
+          floatingHint ? 'absolute right-0 top-full mt-0.5 whitespace-nowrap pointer-events-none' : 'mt-1'}`}>
           {hint}
         </p>
       )}

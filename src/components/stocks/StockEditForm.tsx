@@ -6,11 +6,14 @@ import { useNameLookup } from '../../hooks/useNameLookup';
 import { MarketSelector } from './MarketSelector';
 import { type Market, getMarket, toSymbol, sharesToUnit, unitToShares, maxCollateralUnits, normalizeCollateralShares } from '../../lib/stockUtils';
 import { PLATFORM_DATALIST_ID } from './PlatformDatalist';
+import { ShareInput } from './ShareInput';
+import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
+import { hasErrors, validateHolding } from '../../lib/formValidation';
 
 const SYMBOL_PLACEHOLDER: Record<Market, string> = {
-  '台股': '如: 0050, 2330',
-  '美股': '如: AAPL, TSLA',
-  '其他': '如: BTC-USD',
+  '台股': '例：0050, 2330',
+  '美股': '例：AAPL, TSLA',
+  '其他': '例：BTC-USD',
 };
 
 /**
@@ -40,7 +43,10 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
   const editSymbolFull = toSymbol(editSymbolRaw, editMarket);
   const editNamePreview = useNameLookup(editSymbolRaw ? editSymbolFull : '');
 
+  const errors = validateHolding({ symbol: editSymbolFull, shares: editShares, cost: editAvgCost });
+
   const handleSave = () => {
+    if (hasErrors(errors)) return;
     const totalShares = Number(editShares) || 0;
     const collateral = normalizeCollateralShares(unitToShares(Number(editCollateralShares) || 0, editMarket), totalShares, editMarket);
     onSave({
@@ -55,7 +61,7 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
   };
 
   return (
-    <div className="p-6 bg-gray-50">
+    <div className="p-4 sm:p-6 bg-gray-50">
       <div className="flex items-center justify-between mb-4">
         <h4 className="text-sm font-bold text-gray-700">編輯標的</h4>
         <button onClick={onDelete} className="p-1.5 text-rose-600 hover:bg-rose-100 rounded transition-colors" title="直接移除（不計稅費，移至歷史持有）">
@@ -71,46 +77,42 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
           <label className="block text-xs text-gray-500 mb-1">代號</label>
           <input
             type="text"
+            aria-label="代號"
             placeholder={SYMBOL_PLACEHOLDER[editMarket]}
             value={editSymbolRaw}
             onChange={e => setEditSymbolRaw(e.target.value)}
-            className="w-full border rounded p-2 text-sm"
+            className={inputClass()}
           />
-          {editSymbolRaw && (
-            <p className="text-[10px] mt-1 text-indigo-500 font-medium">
+          {errors.symbol && <p role="alert" className="mt-1 text-xs text-rose-600">{errors.symbol}</p>}
+          {editSymbolRaw && !errors.symbol && (
+            <p className="text-xs mt-1 text-indigo-600 font-medium">
               {editSymbolFull}{editNamePreview ? ` · ${editNamePreview}` : ''}
             </p>
           )}
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">平台</label>
-          <input type="text" list={PLATFORM_DATALIST_ID} placeholder="如: 元大、永豐、複委託（可點選帶入）" value={editPlatform} onChange={e => setEditPlatform(e.target.value)} className="w-full border rounded p-2 text-sm" />
+          <label className="block text-xs text-gray-500 mb-1">證券戶</label>
+          <input type="text" list={PLATFORM_DATALIST_ID} placeholder="例：元大、永豐" value={editPlatform} onChange={e => setEditPlatform(e.target.value)} className={inputClass()} />
         </div>
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">股數（以「股」計）</label>
-          <input type="number" value={editShares} onChange={e => setEditShares(e.target.value)} className="w-full border rounded p-2 text-sm" />
-          {editMarket === '台股' && Number(editShares) > 0 && (
-            <p className="text-[10px] mt-1 text-gray-400 tabular-nums">= {(Number(editShares) / 1000).toLocaleString()} 張</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">總成本（全部買入金額）</label>
-          <input type="number" value={editAvgCost} onChange={e => setEditAvgCost(e.target.value)} className="w-full border rounded p-2 text-sm" />
-          {Number(editShares) > 0 && Number(editAvgCost) > 0 && (
-            <p className="text-[10px] mt-1 text-gray-400 tabular-nums">
-              平均每股 {(Number(editAvgCost) / Number(editShares)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
-            </p>
-          )}
-        </div>
+        <Field label="數量" error={errors.shares}>
+          <ShareInput market={editMarket} shares={editShares} onChange={setEditShares} className={inputClass(errors.shares)} />
+        </Field>
+        <Field
+          label="總成本（全部買入金額）"
+          error={errors.cost}
+          hint={Number(editShares) > 0 && Number(editAvgCost) > 0 && `平均每股 ${(Number(editAvgCost) / Number(editShares)).toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+        >
+          <input type="number" step="any" value={editAvgCost} onChange={e => setEditAvgCost(e.target.value)} className={inputClass(errors.cost)} />
+        </Field>
         <div>
           <label className="block text-xs text-gray-500 mb-1">購買日期</label>
-          <input type="date" value={editPurchaseDate} onChange={e => setEditPurchaseDate(e.target.value)} className="w-full border rounded p-2 text-sm" />
+          <input type="date" value={editPurchaseDate} onChange={e => setEditPurchaseDate(e.target.value)} className={inputClass()} />
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <div>
           <label className="block text-xs text-gray-500 mb-1">備註</label>
-          <input type="text" placeholder="如: 長期持有, 定期定額" value={editNotes} onChange={e => setEditNotes(e.target.value)} className="w-full border rounded p-2 text-sm" />
+          <input type="text" placeholder="例：長期持有, 定期定額" value={editNotes} onChange={e => setEditNotes(e.target.value)} className={inputClass()} />
         </div>
         <div>
           <label className="block text-xs text-gray-500 mb-1">
@@ -128,18 +130,18 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
               const val = Math.max(0, Math.min(Math.floor(Number(e.target.value) || 0), max));
               setEditCollateralShares(val.toString());
             }}
-            className="w-full border rounded p-2 text-sm"
+            className={inputClass()}
           />
           {editMarket === '台股' && (
-            <p className="text-[10px] text-gray-400 mt-1">
+            <p className="text-xs text-gray-500 mt-1">
               台股質押只能整張（1 張 = 1,000 股），目前持股最多可設 {maxCollateralUnits(Number(editShares) || 0, editMarket)} 張
             </p>
           )}
         </div>
       </div>
       <div className="mt-4 flex gap-2">
-        <button onClick={handleSave} className="px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700 flex items-center gap-1"><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={onCancel} className="px-4 py-2 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300 flex items-center gap-1"><X className="w-4 h-4" /> 取消</button>
+        <button onClick={handleSave} className={primaryButton}><Check className="w-4 h-4" /> 儲存</button>
+        <button onClick={onCancel} className={secondaryButton}><X className="w-4 h-4" /> 取消</button>
       </div>
     </div>
   );

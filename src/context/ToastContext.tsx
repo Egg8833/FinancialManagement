@@ -60,7 +60,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((message: string, type: ToastType = 'success', options?: ToastOptions) => {
     const id = ++_id;
-    setToasts(prev => [...prev, { id, message, type, action: options?.action }]);
+    // 動作成功後,先前的錯誤(例如「請輸入金額」)已經解決,不再留在畫面上
+    setToasts(prev => [...(type === 'error' ? prev : prev.filter(t => t.type !== 'error')), { id, message, type, action: options?.action }]);
     setTimeout(() => dismiss(id), options?.duration ?? (options?.action ? 6000 : 3000));
   }, [dismiss]);
 
