@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Heart, PiggyBank, ShieldCheck, CreditCard, TrendingUp, BarChart2, Target, ArrowRight, type LucideIcon } from 'lucide-react';
+import { Heart, PiggyBank, ShieldCheck, CreditCard, TrendingUp, PieChart, BarChart2, Target, ArrowRight, type LucideIcon } from 'lucide-react';
 import type { HealthScoreResult, MetricResult } from '../../lib/healthScore';
 import { primaryButton, secondaryButton } from '../ui/Field';
 import type { HealthAction } from '../../lib/healthActions';
@@ -19,6 +19,7 @@ const METRIC_ICON: Record<string, LucideIcon> = {
   liquidity: ShieldCheck,
   debt: CreditCard,
   investment: TrendingUp,
+  concentration: PieChart,
   growth: BarChart2,
 };
 
@@ -95,7 +96,7 @@ export function MetricCard({ metric }: { metric: MetricResult }) {
           />
         </div>
         <div className="flex justify-between text-xs mb-1">
-          <span className="text-gray-400">當前：{displayValue}</span>
+          <span className="text-gray-400">當前：{displayValue}{metric.detail && `・${metric.detail}`}</span>
           <span className={`font-semibold ${scoreColor}`}>{metric.score} / 100</span>
         </div>
         {metric.advice && (

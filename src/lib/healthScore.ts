@@ -1,3 +1,6 @@
+import { CONCENTRATION_PCT } from './brokerageSummary';
+import type { TopStock } from './stockCalc';
+
 type Snapshot = { netWorth: number; date?: string };
 
 export type HealthScoreInput = {
@@ -13,6 +16,8 @@ export type HealthScoreInput = {
   monthlyPrincipalRepaid?: number;
   /** 每月債務支出(貸款月付 + 質押利息),用於還款負擔率;省略時負債只看負債比 */
   monthlyDebtPayment?: number;
+  /** 市值最大的單一個股(largestSingleStock);沒有個股時為 null,省略時不評集中度 */
+  topStock?: TopStock | null;
 };
 
 export type MetricResult = {
@@ -22,6 +27,8 @@ export type MetricResult = {
   rawValue: number;
   benchmark: string;
   advice: string;
+  /** 「當前」數值後面的補充說明 */
+  detail?: string;
 };
 
 export type HealthScoreResult = {
@@ -109,15 +116,47 @@ export function idleCash(input: Pick<HealthScoreInput, 'liquidAssets' | 'totalMo
   return Math.max(0, input.liquidAssets - 6 * input.totalMonthlyExpense);
 }
 
+/** 投資占總資產:40%~80% 滿分;低於 40% 依比例遞減,高於 80% 開始扣,100% 剩 50 分 */
+export const INVEST_RATIO_MIN = 0.4;
+export const INVEST_RATIO_MAX = 0.8;
+const INVEST_RATIO_ZERO = 1.2;
+/** 單一個股占投資:≤ 30% 滿分(與股票頁的集中警示相同)、≥ 80% 0 分 */
+export const STOCK_SHARE_GOOD = CONCENTRATION_PCT / 100;
+export const STOCK_SHARE_BAD = 0.8;
+
+/** 投資配置的兩個面向;總分取較低者,兩個問題同時存在時不重複扣 */
+export function investmentBreakdown(
+  { totalAssets, investmentAssets, topStock }: Pick<HealthScoreInput, 'totalAssets' | 'investmentAssets' | 'topStock'>,
+) {
+  const ratio = totalAssets > 0 ? investmentAssets / totalAssets : 0;
+  const ratioScore = ratio > INVEST_RATIO_MAX
+    ? toScore(ratio, INVEST_RATIO_ZERO, INVEST_RATIO_MAX)
+    : toScore(ratio, 0, INVEST_RATIO_MIN);
+  const stockShare = topStock && investmentAssets > 0 ? topStock.valueTWD / investmentAssets : 0;
+  const stockScore = toScore(stockShare, STOCK_SHARE_BAD, STOCK_SHARE_GOOD);
+  return { ratio, ratioScore, stockShare, stockScore, score: Math.min(ratioScore, stockScore) };
+}
+
+const pct0 = (v: number) => `${(v * 100).toFixed(0)}%`;
+
 function calcInvestment(input: HealthScoreInput): MetricResult {
-  const ratio = input.totalAssets > 0 ? input.investmentAssets / input.totalAssets : 0;
-  const score = toScore(ratio, 0, 0.4);
-  return {
-    key: 'investment', label: '投資比率', score, rawValue: ratio,
-    benchmark: '建議 ≥ 40%',
-    advice: score >= 60 ? '' : idleCash(input) > 0
+  const { ratio, stockShare, score } = investmentBreakdown(input);
+  const advice: string[] = [];
+  if (stockShare > STOCK_SHARE_GOOD) {
+    advice.push(`${input.topStock!.name}占投資 ${pct0(stockShare)}，一檔大跌就會影響整體資產，建議分散到 ${pct0(STOCK_SHARE_GOOD)} 以內`);
+  }
+  if (ratio > INVEST_RATIO_MAX) {
+    advice.push(`投資占總資產 ${pct0(ratio)}，建議保留一部分現金或較穩定的資產`);
+  } else if (toScore(ratio, 0, INVEST_RATIO_MIN) < 60) {
+    advice.push(idleCash(input) > 0
       ? '可將閒置現金配置至長期投資，提升資產增值效率'
-      : '先留足 6 個月備用金，再從每月結餘逐步增加長期投資',
+      : '先留足 6 個月備用金，再從每月結餘逐步增加長期投資');
+  }
+  return {
+    key: 'investment', label: '投資配置', score, rawValue: ratio,
+    benchmark: `占資產 ${pct0(INVEST_RATIO_MIN)}～${pct0(INVEST_RATIO_MAX)}、單一個股 ≤ ${pct0(STOCK_SHARE_GOOD)}`,
+    advice: advice.join('；'),
+    ...(stockShare > 0 ? { detail: `最大個股占投資 ${pct0(stockShare)}` } : {}),
   };
 }
 

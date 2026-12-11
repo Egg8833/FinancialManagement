@@ -50,7 +50,7 @@ export function sameQuotes(a: Record<string, StockQuote>, b: Record<string, Stoc
   return ak.every(k => {
     const x = a[k], y = b[k];
     return !!y && x.price === y.price && x.changePercent === y.changePercent && x.change === y.change
-      && x.currency === y.currency && x.shortName === y.shortName;
+      && x.currency === y.currency && x.shortName === y.shortName && x.isFund === y.isFund;
   });
 }
 

@@ -18,7 +18,7 @@ import { useLoanContext, LoanProvider } from './LoanContext';
 import { CashFlowProvider } from './CashFlowContext';
 import { AssetProvider } from './AssetContext';
 import { BillsProvider } from './BillsContext';
-import { totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
+import { totalStockValueTWD as calcTotalStockValueTWD, type TopStock } from '../lib/stockCalc';
 import { buildDemoDataset, type DemoPersonaKey } from '../lib/demoData';
 import { usePortfolioMetrics } from './app/usePortfolioMetrics';
 import { useDataActionHandlers } from './app/useDataActionHandlers';
@@ -51,6 +51,8 @@ interface PortfolioSummary {
   monthlyPrincipalRepaid: number;
   /** 每月債務支出:貸款月付 + 質押利息(健康分數算還款負擔) */
   monthlyDebtPayment: number;
+  /** 市值最大的單一個股(健康分數算集中度);沒有個股時為 null */
+  topStock: TopStock | null;
   takeSnapshot: () => void;
 }
 
@@ -97,7 +99,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   const {
     assetsLoading, syncing, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    monthlyPrincipalRepaid, monthlyDebtPayment,
+    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
     avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
     takeSnapshot,
   } = usePortfolioMetrics();
@@ -110,11 +112,11 @@ function AppContextBridge({ children }: { children: ReactNode }) {
   const summary = useMemo<PortfolioSummary>(() => ({
     assetsLoading, syncing, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    monthlyPrincipalRepaid, monthlyDebtPayment,
+    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
     avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
     takeSnapshot,
   }), [assetsLoading, syncing, netWorth, momDelta, totalMonthlyIncome, totalMonthlyExpense,
-      monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment,
+      monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
       avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow, takeSnapshot]);
 
   const goalsValue = useMemo(() => ({ goals, setGoals }), [goals, setGoals]);

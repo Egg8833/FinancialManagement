@@ -71,3 +71,34 @@ describe('投資比率的行動文字', () => {
     expect(a).toMatchObject({ key: 'investment', action: '逐步增加投資，還差' });
   });
 });
+
+describe('buildHealthActions:投資過度集中', () => {
+  const topStock = (valueTWD: number) => ({ name: '台積電', valueTWD });
+
+  it('單一個股超過投資 30%:列出要分散的金額', () => {
+    const items = buildHealthActions({ ...healthy, topStock: topStock(220_000) }); // 55% → 50 分
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ key: 'concentration', current: '台積電占投資 55%', amount: 100_000, isMonthly: false, priority: '中', href: '/stocks' });
+    expect(items[0].scoreGain).toBe(Math.round(50 * 0.15));
+  });
+
+  it('投資占總資產超過 80%:列出要移到現金或穩定資產的金額', () => {
+    const items = buildHealthActions({ ...healthy, liquidAssets: 420_000, totalAssets: 4_200_000, investmentAssets: 3_780_000 }); // 90%
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ key: 'investment', target: '≤ 80%', amount: 420_000, priority: '低' });
+    expect(items[0].scoreGain).toBe(Math.round(25 * 0.15));
+  });
+
+  it('只修好其中一項不會加分時,不列出那一項', () => {
+    const items = buildHealthActions({
+      ...healthy, totalAssets: 4_200_000, investmentAssets: 3_780_000, topStock: topStock(3_780_000 * 0.9),
+    });
+    expect(items.map(i => i.key)).toEqual(['concentration']);
+    // 個股分散後仍受投資占比 90%(75 分)限制,只能從 0 加到 75
+    expect(items[0].scoreGain).toBe(Math.round(75 * 0.15));
+  });
+
+  it('個股占比在 30% 以內不列', () => {
+    expect(buildHealthActions({ ...healthy, topStock: topStock(120_000) })).toEqual([]);
+  });
+});

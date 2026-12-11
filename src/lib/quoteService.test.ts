@@ -34,6 +34,18 @@ describe('getQuotes', () => {
     expect(data['2330.TW']).toEqual({ price: 600, changePercent: 1.2, currency: 'TWD', shortName: '台積電' });
   });
 
+  it('標示是不是 ETF 或基金(Yahoo 沒給類型時省略)', async () => {
+    mockQuote.mockResolvedValue({
+      VOO: { regularMarketPrice: 600, currency: 'USD', quoteType: 'ETF' },
+      NVDA: { regularMarketPrice: 180, currency: 'USD', quoteType: 'EQUITY' },
+      XYZ: { regularMarketPrice: 1, currency: 'USD' },
+    });
+    const { data } = await getQuotes(['VOO', 'NVDA', 'XYZ']);
+    expect(data.VOO.isFund).toBe(true);
+    expect(data.NVDA.isFund).toBe(false);
+    expect(data.XYZ).not.toHaveProperty('isFund');
+  });
+
   it('60 秒內重複查同一組 symbols 會用快取,不再呼叫 yahoo-finance2', async () => {
     mockQuote.mockResolvedValue({
       AAPL: { regularMarketPrice: 200, regularMarketChangePercent: 0.5, currency: 'USD', shortName: 'Apple' },

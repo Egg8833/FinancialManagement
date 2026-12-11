@@ -51,6 +51,29 @@ export function isTWEtf(symbol: string): boolean {
   return getMarket(symbol) === '台股' && /^00/.test(symbol);
 }
 
+export type TopStock = { name: string; valueTWD: number };
+
+/**
+ * 市值最大的單一個股(跨證券戶合併同代號),健康分數判斷集中度用。
+ * ETF 與基金本身已分散,不算;海外標的還沒拿到類型(無報價或舊快取)時先不判定,避免把 ETF 誤當個股扣分。
+ */
+export function largestSingleStock(
+  items: StockItem[], quotes: Record<string, StockQuote | undefined>, usdToTwd: number,
+): TopStock | null {
+  const values = new Map<string, number>();
+  for (const item of items) {
+    const quote = quotes[item.symbol];
+    const single = getMarket(item.symbol) === '台股' ? !isTWEtf(item.symbol) : quote?.isFund === false;
+    if (!single) continue;
+    values.set(item.symbol, (values.get(item.symbol) ?? 0) + positionTWD(item, quote, usdToTwd).valueTWD);
+  }
+  let top: TopStock | null = null;
+  for (const [symbol, valueTWD] of values) {
+    if (valueTWD > (top?.valueTWD ?? 0)) top = { name: quotes[symbol]?.shortName || symbol.replace(/\.TWO?$/, ''), valueTWD };
+  }
+  return top;
+}
+
 /** 台股手續費：整股最低 20 元，零股最低 1 元；美股以 0 計（多數券商免手續費） */
 export function estimateFee(symbol: string, shares: number, price: number): number {
   if (getMarket(symbol) !== '台股') return 0;

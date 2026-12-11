@@ -204,6 +204,8 @@ export type StockQuote = {
   change?: number;
   currency: string;
   shortName?: string;
+  /** 是不是 ETF 或基金(集中度判斷用);來源沒給類型或舊快取時省略 */
+  isFund?: boolean;
 };
 
 export type DividendRecord = {

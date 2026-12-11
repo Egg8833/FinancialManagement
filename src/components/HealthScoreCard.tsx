@@ -46,7 +46,7 @@ function MiniGauge({ score, color }: { score: number; color: string }) {
 export function HealthScoreCard() {
   const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
   // 與健康頁一致:用平均每月收支
-  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
+  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, topStock, assetsLoading } = usePortfolioSummary();
 
   // 雲端資料載入中：避免用空資料算出誤導性的評分等級與顏色
   if (assetsLoading) {
@@ -67,7 +67,7 @@ export function HealthScoreCard() {
   const result = calculateHealthScore({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
-    monthlyPrincipalRepaid, monthlyDebtPayment,
+    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
   });
 
   if (result.missing.length > 0) {

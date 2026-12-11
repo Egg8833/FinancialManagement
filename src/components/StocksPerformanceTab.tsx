@@ -10,7 +10,8 @@ import { cashDividendsBySymbolTWD } from '../lib/stockCalc';
 import { mergeBySymbol, performanceMetrics } from '../lib/performanceCalc';
 import { useNextDividends } from '../hooks/useNextDividends';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { StockPerformanceRow, CONCENTRATION_PCT } from './stocks/performance/StockPerformanceRow';
+import { StockPerformanceRow } from './stocks/performance/StockPerformanceRow';
+import { CONCENTRATION_PCT } from '../lib/brokerageSummary';
 
 type SortKey = 'default' | 'return_desc' | 'return_asc' | 'value_desc' | 'holding_desc';
 

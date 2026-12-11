@@ -42,13 +42,14 @@ test.describe('表單與提示', () => {
   });
 
   test('新增貸款:沒填必要欄位時逐欄提示,不會存檔', async ({ seeded: page }) => {
+    await seedBlank(page);
     await page.goto('/debt');
-    const before = (await read<unknown[]>(page, 'app-loans-v5'))?.length ?? null;
     await page.getByRole('button', { name: '新增貸款' }).first().click();
     const form = page.getByPlaceholder('如：房貸、車貸、信貸').locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]');
     await form.getByRole('button', { name: '新增', exact: true }).click();
     await expect(form.getByRole('alert').first()).toBeVisible();
-    expect((await read<unknown[]>(page, 'app-loans-v5'))?.length ?? null).toBe(before);
+    await page.waitForTimeout(500);
+    expect(await read<unknown[]>(page, 'app-loans-v5')).toEqual([]);
   });
 
   test('本月一次性支出:缺名稱或金額時在欄位下提示', async ({ seeded: page }) => {
@@ -178,6 +179,26 @@ test.describe('表單與提示', () => {
     await quoted;
     await page.waitForTimeout(500);
     await expect(netWorth).toHaveValue('1234567');
+  });
+
+  test('健康評分:單一個股過度集中會扣分並寫出原因,只有 ETF 不會', async ({ seeded: page }) => {
+    const hold = (symbol: string) => [{ id: 's1', symbol, shares: 10000, avgCost: 1_000_000, platform: '元大' }];
+    const price = { price: 2000, changePercent: 0, currency: 'TWD' };
+    await page.route('**/api/quote**', route => route.fulfill({ json: {
+      '2330.TW': { ...price, shortName: '台積電', isFund: false }, '0050.TW': { ...price, shortName: '元大台灣50', isFund: true },
+    } }));
+    const open = async (symbol: string) => {
+      // 每次載入前寫入(後加的覆蓋先加的);載入後才寫會被頁面存檔蓋掉
+      await page.addInitScript(v => localStorage.setItem('app-stocks-v1', JSON.stringify(v)), hold(symbol));
+      await page.goto('/health');
+    };
+    await open('2330.TW');
+    await expect(page.getByText(/台積電占投資 \d+%，一檔大跌/)).toBeVisible();
+    await expect(page.getByText('單一個股集中', { exact: true })).toBeVisible();
+    await open('0050.TW');
+    await expect(page.getByText('各項指標詳情')).toBeVisible();
+    await expect(page.getByText(/^當前：[\d.]+%$/).first()).toBeVisible();
+    await expect(page.getByText('單一個股集中', { exact: true })).toHaveCount(0);
   });
 
   test('新增資產:缺欄位時提示,成功後有完成訊息', async ({ seeded: page }) => {

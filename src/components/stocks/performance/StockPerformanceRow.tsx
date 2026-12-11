@@ -6,12 +6,11 @@ import type { DividendRecord, StockItem, StockQuote } from '../../../types';
 import type { NextDividend } from '../../../lib/upcomingDividends';
 import type { PerformanceMetrics } from '../../../lib/performanceCalc';
 import { isUSDPosition } from '../../../lib/stockCalc';
+import { CONCENTRATION_PCT } from '../../../lib/brokerageSummary';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
 import { perShareText } from '../../../lib/moneyFormat';
 import { AddDividendRow } from './AddDividendRow';
 import { NextDividendBadge, nextAmountTWD, shortDate } from './UpcomingDividendsCard';
-
-export const CONCENTRATION_PCT = 30;
 
 const fmtPct = (n: number) => `${n >= 0 ? '+' : ''}${(n * 100).toFixed(2)}%`;
 /** 台股慣例:漲紅跌綠 */

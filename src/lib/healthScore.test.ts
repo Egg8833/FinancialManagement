@@ -171,3 +171,48 @@ describe('資料不足時不評分', () => {
     expect(calculateHealthScore(base).missing).toEqual([]);
   });
 });
+
+describe('投資比率:占比過高與單一個股集中', () => {
+  // 總資產 300 萬;用 investmentAssets 調整投資占比
+  const inv = (over: Partial<HealthScoreInput>) =>
+    calculateHealthScore({ ...base, ...over }).metrics.find(m => m.key === 'investment')!;
+  const stock = (valueTWD: number) => ({ name: '台積電', valueTWD });
+
+  it('投資占 40%~80% 滿分,超過 80% 開始扣,100% 剩 50 分', () => {
+    expect(inv({ investmentAssets: 1_200_000 }).score).toBe(100);
+    expect(inv({ investmentAssets: 2_400_000 }).score).toBe(100);
+    expect(inv({ investmentAssets: 2_700_000 }).score).toBe(75);
+    expect(inv({ investmentAssets: 3_000_000 }).score).toBe(50);
+  });
+
+  it('占比過高時說明原因,不會叫人再增加投資', () => {
+    const m = inv({ investmentAssets: 2_700_000 });
+    expect(m.advice).toContain('投資占總資產 90%');
+    expect(m.advice).not.toContain('增加');
+  });
+
+  it('單一個股占投資 30% 以內不扣分,80% 以上 0 分', () => {
+    expect(inv({ topStock: stock(360_000) }).score).toBe(100);
+    expect(inv({ topStock: stock(660_000) }).score).toBe(50);
+    expect(inv({ topStock: stock(960_000) }).score).toBe(0);
+    expect(inv({ topStock: stock(1_200_000) }).score).toBe(0);
+  });
+
+  it('個股過度集中時,建議寫出是哪一檔、占多少', () => {
+    expect(inv({ topStock: stock(660_000) }).advice).toContain('台積電占投資 55%');
+    expect(inv({ topStock: stock(360_000) }).advice).toBe('');
+  });
+
+  it('兩個問題同時存在時取較低的分數,不重複扣', () => {
+    const m = inv({ investmentAssets: 2_700_000, topStock: stock(2_700_000 * 0.55) });
+    expect(m.score).toBe(50);
+    expect(m.advice).toContain('台積電占投資 55%');
+    expect(m.advice).toContain('投資占總資產 90%');
+  });
+
+  it('沒有個股、沒有過度集中的人分數不變', () => {
+    expect(calculateHealthScore(base).totalScore).toBe(calculateHealthScore({ ...base, topStock: null }).totalScore);
+    expect(inv({ investmentAssets: 600_000 }).score).toBe(50);
+    expect(inv({ investmentAssets: 0, topStock: null }).score).toBe(0);
+  });
+});

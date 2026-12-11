@@ -13,6 +13,7 @@ import { computeMonthCashflow, computeAverageMonthlyCashflow } from '../../lib/c
 import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
 import { useCashflowSources } from '../../hooks/useCashflowSources';
 import { toMarketSnapshot } from '../../lib/marketIndex';
+import { largestSingleStock } from '../../lib/stockCalc';
 
 /** 跨網域的衍生數值:淨值、本月收支、擔保品市值、與上月差額,以及「記錄今天快照」 */
 export function usePortfolioMetrics() {
@@ -47,6 +48,8 @@ export function usePortfolioMetrics() {
   // 健康分數用:還本金算回儲蓄、每月債務支出算還款負擔
   const monthlyPrincipalRepaid = useMemo(() => monthlyPrincipalRepayment(loans), [loans]);
   const monthlyDebtPayment = totalLoanMonthlyPayments + pledgeMonthlyInterest;
+  // 健康分數用:判斷是否過度集中在單一個股
+  const topStock = useMemo(() => largestSingleStock(stockItems, stockQuotes, usdToTwd), [stockItems, stockQuotes, usdToTwd]);
 
   const momDelta = useMemo(() => {
     if (snapshots.length < 2) return null;
@@ -75,18 +78,18 @@ export function usePortfolioMetrics() {
       assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
       totalMonthlyIncome: avgMonthly.income, totalMonthlyExpense: avgMonthly.expense,
       monthlyNetCashFlow: avgMonthly.net, snapshots, detail,
-      monthlyPrincipalRepaid, monthlyDebtPayment,
+      monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
       market: toMarketSnapshot(marketQuotes),
     }));
   }, [assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
       stockItems, stockQuotes, marketQuotes, usdToTwd, currentRecord,
       totalMonthlyIncome, totalMonthlyExpense, snapshots, saveSnapshot,
-      monthlyPrincipalRepaid, monthlyDebtPayment, avgMonthly]);
+      monthlyPrincipalRepaid, monthlyDebtPayment, topStock, avgMonthly]);
 
   return {
     assetsLoading, syncing, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    monthlyPrincipalRepaid, monthlyDebtPayment,
+    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
     avgMonthlyIncome: avgMonthly.income, avgMonthlyExpense: avgMonthly.expense, avgMonthlyNetCashFlow: avgMonthly.net,
     takeSnapshot,
   };

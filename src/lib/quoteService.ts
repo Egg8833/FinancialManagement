@@ -4,7 +4,7 @@ import { createSharedCache, type CacheHit } from '../server/sharedCache';
 import { OPEN_TTL_MS, quoteTtlMs } from './quoteFreshness';
 
 
-export type Quote = { price: number; changePercent: number; change?: number; currency: string; shortName?: string };
+export type Quote = { price: number; changePercent: number; change?: number; currency: string; shortName?: string; isFund?: boolean };
 export type QuoteResult = Record<string, Quote>;
 
 /**
@@ -18,6 +18,8 @@ const quoteCache = createSharedCache<Quote | null>({
 });
 /** 進行中的查詢:同一實例內同一代號同時只查一次 */
 const inflight = new Map<string, Promise<QuoteResult>>();
+/** Yahoo 的標的類型中,本身就是一籃子標的的類型 */
+const FUND_TYPES = new Set(['ETF', 'MUTUALFUND']);
 
 async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
   const hasTW = symbols.some(s => s.endsWith('.TW') || s.endsWith('.TWO'));
@@ -43,6 +45,7 @@ async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
       ...(typeof quote.regularMarketChange === 'number' ? { change: quote.regularMarketChange } : {}),
       currency: quote.currency ?? 'USD',
       shortName,
+      ...(quote.quoteType ? { isFund: FUND_TYPES.has(quote.quoteType) } : {}),
     };
   }
   return result;
