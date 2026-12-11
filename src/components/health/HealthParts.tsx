@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Heart, PiggyBank, ShieldCheck, CreditCard, TrendingUp, BarChart2, Target, ArrowRight, type LucideIcon } from 'lucide-react';
 import type { HealthScoreResult, MetricResult } from '../../lib/healthScore';
+import { primaryButton, secondaryButton } from '../ui/Field';
 import type { HealthAction } from '../../lib/healthActions';
 
 export const GRADE_BG: Record<HealthScoreResult['grade'], string> = {
@@ -69,7 +70,7 @@ export function MetricCard({ metric }: { metric: MetricResult }) {
       return `${(metric.rawValue * 100).toFixed(1)}%`;
     }
     if (metric.key === 'liquidity') return `${metric.rawValue.toFixed(1)} 個月`;
-    return metric.rawValue > 0 ? `比較最近 ${metric.rawValue} 個月` : '尚無資料';
+    return metric.rawValue >= 2 ? `比較最近 ${metric.rawValue} 個月` : '資料累積中';
   })();
 
   return (
@@ -140,16 +141,16 @@ export function ActionPlan({ items, showValues }: { items: HealthAction[]; showV
                   </div>
                 </div>
               </div>
-              <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 shrink-0">
-                <div className="text-right">
+              <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 shrink-0">
+                <div className="sm:text-right">
                   <p className="text-xs text-gray-400">{item.action}</p>
                   <p className="text-base font-black text-gray-900">
                     {showValues ? <>{item.isMonthly ? '每月 ' : ''}NT${Math.round(item.amount).toLocaleString()}</> : '****'}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-gray-400">總分提升</p>
-                  <p className="text-base font-black text-emerald-600">+{item.scoreGain} 分</p>
+                  <p className="text-xs text-gray-400 whitespace-nowrap">總分提升</p>
+                  <p className="text-base font-black text-emerald-600 whitespace-nowrap">+{item.scoreGain} 分</p>
                 </div>
                 <Link
                   href={item.href}
@@ -165,6 +166,28 @@ export function ActionPlan({ items, showValues }: { items: HealthAction[]; showV
       <p className="text-xs text-gray-400 mt-4">
         * 分數提升為單項改善後的估算，實際分數以當時全部指標加權計算為準。
       </p>
+    </div>
+  );
+}
+
+const MISSING_LINK: Record<string, string> = { 資產: '/#section-assets', 每月收入: '/cashflow', 每月支出: '/cashflow' };
+
+/** 資料還不夠算分時:列出缺什麼、去哪裡填,不顯示沒有意義的分數 */
+export function MissingData({ missing }: { missing: string[] }) {
+  return (
+    <div className="bg-white border border-gray-100 rounded-2xl p-6 sm:p-8 shadow-sm text-center">
+      <div className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <Heart className="w-6 h-6" />
+      </div>
+      <h2 className="text-lg font-bold text-gray-900">再填 {missing.length} 項就能算出分數</h2>
+      <p className="text-sm text-gray-500 mt-1">資料不完整時算出來的分數不準，所以先不顯示。</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {missing.map((m, i) => (
+          <Link key={m} href={MISSING_LINK[m] ?? '/'} className={i === 0 ? primaryButton : secondaryButton}>
+            填寫{m} <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

@@ -5,6 +5,9 @@
    元件不需加 dark: class;真的需要個別調整時仍可用 dark: 變體。 */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* 有滑鼠(可以移上去)的裝置 */
+@custom-variant hover-device (@media (hover: hover));
+
 @theme {
   --font-sans: 'Inter', 'Roboto', sans-serif;
   
@@ -18,6 +21,19 @@
   --color-fixed: #60a5fa;
   --color-receivable: #93c5fd;
   --color-liability: #cbd5e1;
+}
+
+/* Tailwind 4 的 border 預設跟文字同色(近黑),沒有指定顏色的輸入框會變成粗黑框;統一為淺灰 */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-gray-300); }
+}
+
+/* 觸控裝置:輸入框至少 16px(iPhone 才不會自動放大畫面),列表的圖示按鈕放大可點範圍 */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+  input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
+  input[type="range"] { min-height: 32px; }
+  .reveal-on-hover button { min-width: 36px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
 }
 
 body {
@@ -201,4 +217,15 @@ html.theme-switching *::after {
 @media print {
   .no-print { display: none !important; }
   body { background: #fff !important; }
+}
+
+/* 滑鼠移到 .group(或 .group/cell)上才顯示的操作按鈕。
+   觸控裝置沒有「移上去」,直接淡淡顯示,否則手機、平板會找不到編輯與刪除。 */
+@utility reveal-on-hover {
+  opacity: 0.6;
+  transition: opacity 150ms;
+  @media (hover: hover) {
+    opacity: 0;
+    .group:hover &, .group\/cell:hover &, &:focus-within, &:focus-visible { opacity: 1; }
+  }
 }

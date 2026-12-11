@@ -59,3 +59,15 @@ describe('buildHealthActions', () => {
     ]);
   });
 });
+
+describe('投資比率的行動文字', () => {
+  it('扣掉 6 個月備用金後的閒置現金足夠時,建議轉入投資', () => {
+    const [a] = buildHealthActions({ ...healthy, liquidAssets: 800_000, investmentAssets: 100_000 });
+    expect(a).toMatchObject({ key: 'investment', action: '將閒置現金轉入投資', amount: 300_000 });
+  });
+
+  it('閒置現金不夠時不能叫人把沒有的現金轉去投資', () => {
+    const [a] = buildHealthActions({ ...healthy, totalAssets: 12_000_000, liquidAssets: 730_000, investmentAssets: 1_000_000 });
+    expect(a).toMatchObject({ key: 'investment', action: '逐步增加投資，還差' });
+  });
+});

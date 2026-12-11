@@ -89,7 +89,7 @@ export function AssetProvider({
   const onLoadError = useCallback((e: unknown) => {
     // 401:確認登入前先開始載入,但其實已登出;稍後會退回訪客模式,不需提示
     if (e instanceof ApiError && e.status === 401) return;
-    toast('載入雲端資料失敗，請重新整理頁面', 'error');
+    toast('載入雲端資料失敗，請重新整理頁面', 'error', { sticky: true });
   }, [toast]);
 
   const assetsCol = useSyncedCollection<AssetCategory>(repos.assets, onError, onLoadError);

@@ -1,10 +1,18 @@
 "use client";
-import { useState } from 'react';
-import { Plus, Check } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import type { LoanItem, LoanType } from '../../types';
 import { SectionHeader } from './SectionHeader';
 import { InstallmentLoanCard } from './InstallmentLoanCard';
 import { RevolvingLoanCard } from './RevolvingLoanCard';
+import { AmountInput } from '../ui/AmountInput';
+import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
+import { useToast } from '../../context/ToastContext';
+import { hasErrors, loanHint, validateLoan, type LoanDraft } from '../../lib/formValidation';
+
+const EMPTY: LoanDraft = {
+  name: '', principal: '', initialPrincipal: '', rate: '', payment: '', payDay: '', remainPeriods: '', totalPeriods: '',
+};
 
 export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDelete, onUpdate, onAdd }: {
   installmentLoans: LoanItem[];
@@ -16,53 +24,56 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [newLoanType, setNewLoanType] = useState<LoanType>('installment');
-  const [name, setName] = useState('');
   const [bank, setBank] = useState('');
-  const [principal, setPrincipal] = useState('');
-  const [initPrincipal, setInitPrincipal] = useState('');
-  const [rate, setRate] = useState('');
-  const [payment, setPayment] = useState('');
-  const [payDay, setPayDay] = useState('');
-  const [remainPeriods, setRemainPeriods] = useState('');
-  const [totalPeriods, setTotalPeriods] = useState('');
   const [nextPayDate, setNextPayDate] = useState('');
+  const [d, setD] = useState<LoanDraft>(EMPTY);
+  const [showErrors, setShowErrors] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+  const set = (k: keyof LoanDraft, v: string) => setD(prev => ({ ...prev, [k]: v }));
+
+  const errors = validateLoan(d, newLoanType);
+  const shown = showErrors ? errors : {};
+  const hint = loanHint(d);
 
   const resetForm = () => {
-    setName(''); setBank(''); setPrincipal(''); setInitPrincipal('');
-    setRate(''); setPayment(''); setPayDay(''); setRemainPeriods('');
-    setTotalPeriods(''); setNextPayDate(''); setNewLoanType('installment');
+    setD(EMPTY); setBank(''); setNextPayDate(''); setNewLoanType('installment'); setShowErrors(false);
   };
 
   const handleAdd = () => {
-    if (!name.trim() || !principal) return;
-    const rp = Number(remainPeriods) || 0;
-    const op = Number(totalPeriods) || rp;
+    if (hasErrors(errors)) {
+      setShowErrors(true);
+      focusFirstError(formRef.current);
+      return;
+    }
+    const rp = Number(d.remainPeriods) || 0;
     onAdd({
-      name, bank: bank || '未知銀行',
-      principal: Number(principal),
-      initialPrincipal: initPrincipal ? Number(initPrincipal) : undefined,
-      interestRate: Number(rate) || 0,
-      monthlyPayment: Number(payment) || 0,
-      paymentDay: Number(payDay) || 0,
+      name: d.name.trim(), bank: bank.trim() || '未知銀行',
+      principal: Number(d.principal),
+      initialPrincipal: d.initialPrincipal ? Number(d.initialPrincipal) : undefined,
+      interestRate: Number(d.rate) || 0,
+      monthlyPayment: Number(d.payment) || 0,
+      paymentDay: Number(d.payDay) || 0,
       remainingPeriods: rp,
       loanType: newLoanType,
-      originalPeriods: op,
+      originalPeriods: Number(d.totalPeriods) || rp,
       nextPaymentDate: nextPayDate || undefined,
     });
+    toast(`已新增貸款「${d.name.trim()}」`);
     resetForm();
     setIsAdding(false);
   };
 
   return (
     <div>
-      <SectionHeader title="信貸" color="bg-rose-500">
-        <button onClick={() => setIsAdding(v => !v)} className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 transition-colors">
-          <Plus className="w-3.5 h-3.5" /> 新增信貸
+      <SectionHeader title="貸款" color="bg-rose-500">
+        <button onClick={() => setIsAdding(v => !v)} className={addButton}>
+          <Plus className="w-3.5 h-3.5" /> 新增貸款
         </button>
       </SectionHeader>
 
       {isAdding && (
-        <div className="mb-4 bg-rose-50/60 rounded-2xl border border-rose-100 p-5">
+        <div ref={formRef} className="mb-4 bg-rose-50/60 rounded-2xl border border-rose-100 p-4 sm:p-5">
           <div className="flex items-center gap-3 mb-4">
             <span className="text-sm font-medium text-gray-700">類型：</span>
             <div className="flex rounded-lg overflow-hidden border border-rose-200 text-xs font-medium">
@@ -71,23 +82,21 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
             </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div><label className="block text-xs text-gray-500 mb-1">名稱</label><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="信貸A" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">銀行</label><input type="text" value={bank} onChange={e => setBank(e.target.value)} placeholder="樂天" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">初始貸款金額</label><input type="number" value={initPrincipal} onChange={e => setInitPrincipal(e.target.value)} placeholder="1000000" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">目前餘額</label><input type="number" value={principal} onChange={e => setPrincipal(e.target.value)} placeholder="800000" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">年利率 (%)</label><input type="number" step="0.01" value={rate} onChange={e => setRate(e.target.value)} placeholder="2.08" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">每月{newLoanType === 'installment' ? '還款額' : '利息'}</label><input type="number" value={payment} onChange={e => setPayment(e.target.value)} placeholder="10242" className="w-full border rounded-lg p-2 text-sm" /></div>
+            <Field label="名稱" error={shown.name}><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="如：房貸、車貸、信貸" className={inputClass(shown.name)} /></Field>
+            <Field label="銀行（選填）"><input type="text" value={bank} onChange={e => setBank(e.target.value)} placeholder="樂天" className={inputClass()} /></Field>
+            <Field label="初始貸款金額（選填）" error={shown.initialPrincipal}><AmountInput scale="large" label="初始貸款金額" value={d.initialPrincipal} onChange={v => set('initialPrincipal', v)} className={inputClass(shown.initialPrincipal)} /></Field>
+            <Field label="目前餘額" error={shown.principal}><AmountInput scale="large" label="目前餘額" value={d.principal} onChange={v => set('principal', v)} className={inputClass(shown.principal)} /></Field>
+            <Field label="年利率 (%)" error={shown.rate}><input type="number" step="0.01" value={d.rate} onChange={e => set('rate', e.target.value)} placeholder="2.08" className={inputClass(shown.rate)} /></Field>
+            <Field label={newLoanType === 'installment' ? '每月還款額' : '每月利息'} error={shown.payment}><AmountInput label={newLoanType === 'installment' ? '每月還款額' : '每月利息'} value={d.payment} onChange={v => set('payment', v)} className={inputClass(shown.payment)} /></Field>
             {newLoanType === 'installment' && <>
-              <div><label className="block text-xs text-gray-500 mb-1">繳款日（幾號）</label><input type="number" value={payDay} onChange={e => setPayDay(e.target.value)} placeholder="11" min="1" max="31" className="w-full border rounded-lg p-2 text-sm" /></div>
-              <div><label className="block text-xs text-gray-500 mb-1">剩餘期數</label><input type="number" value={remainPeriods} onChange={e => setRemainPeriods(e.target.value)} placeholder="68" className="w-full border rounded-lg p-2 text-sm" /></div>
-              <div><label className="block text-xs text-gray-500 mb-1">初始總期數</label><input type="number" value={totalPeriods} onChange={e => setTotalPeriods(e.target.value)} placeholder="84" className="w-full border rounded-lg p-2 text-sm" /></div>
-              <div><label className="block text-xs text-gray-500 mb-1">下次還款日</label><input type="date" value={nextPayDate} onChange={e => setNextPayDate(e.target.value)} className="w-full border rounded-lg p-2 text-sm text-gray-600" /></div>
+              <Field label="繳款日（每月幾號）" error={shown.payDay}><input type="number" value={d.payDay} onChange={e => set('payDay', e.target.value)} placeholder="11" min="1" max="31" className={inputClass(shown.payDay)} /></Field>
+              <Field label="剩餘期數" error={shown.remainPeriods}><input type="number" min="0" value={d.remainPeriods} onChange={e => set('remainPeriods', e.target.value)} placeholder="68" className={inputClass(shown.remainPeriods)} /></Field>
+              <Field label="總期數" error={shown.totalPeriods}><input type="number" min="0" value={d.totalPeriods} onChange={e => set('totalPeriods', e.target.value)} placeholder="84" className={inputClass(shown.totalPeriods)} /></Field>
+              <Field label="下次還款日（選填）"><input type="date" value={nextPayDate} onChange={e => setNextPayDate(e.target.value)} className={inputClass()} /></Field>
             </>}
           </div>
-          <div className="mt-4 flex gap-2">
-            <button onClick={handleAdd} className="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm hover:bg-rose-700 flex items-center gap-1"><Check className="w-4 h-4" /> 確認新增</button>
-            <button onClick={() => { resetForm(); setIsAdding(false); }} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm hover:bg-gray-300">取消</button>
-          </div>
+          {hint && <p className="mt-3 text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">{hint}</p>}
+          <FormActions className="mt-4" submitLabel="新增" onSubmit={handleAdd} onCancel={() => { resetForm(); setIsAdding(false); }} />
         </div>
       )}
 
@@ -99,7 +108,7 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
           <RevolvingLoanCard key={l.id} loan={l} onDelete={() => onDelete(l.id, `${l.name}（${l.bank}）`)} onUpdate={data => onUpdate(l.id, data)} />
         ))}
         {installmentLoans.length === 0 && revolvingLoans.length === 0 && !isAdding && (
-          <div className="py-8 text-center text-gray-400 text-sm bg-white rounded-2xl border border-dashed border-gray-200">尚無信貸項目</div>
+          <div className="py-8 text-center text-gray-400 text-sm bg-white rounded-2xl border border-dashed border-gray-200">尚無貸款項目</div>
         )}
       </div>
     </div>

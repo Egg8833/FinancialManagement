@@ -80,7 +80,7 @@ export function FireProjectionChart({ result, yearsToNeutralFire, extraMonthly, 
               y={result.fireNumber}
               stroke="#ef4444"
               strokeDasharray="6 3"
-              label={{ value: 'FIRE 目標', position: 'insideTopRight', fontSize: 11, fill: '#ef4444' }}
+              label={{ value: 'FIRE 目標', position: 'insideBottomLeft', fontSize: 11, fill: '#ef4444' }}
             />
             {[0.25, 0.5].map(pct => (
               <ReferenceLine

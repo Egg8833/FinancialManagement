@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeMoneyFormat, formatMoney, MASK } from './moneyFormat';
+import { makeMoneyFormat, formatMoney, MASK, perShareText } from './moneyFormat';
 
 describe('makeMoneyFormat', () => {
   const f = makeMoneyFormat(true);
@@ -31,5 +31,20 @@ describe('makeMoneyFormat', () => {
     const h = makeMoneyFormat(false);
     expect(h.show).toBe(false);
     for (const s of [h.num(1), h.money(1), h.signed(1), h.wan(1), h.qty(1)]) expect(s).toBe(MASK);
+  });
+});
+
+describe('signedMoney / perShareText', () => {
+  it('正負號放在幣別前面:+NT$1,234、−$50', () => {
+    const f = makeMoneyFormat(true);
+    expect(f.signedMoney(1234.4)).toBe('+NT$1,234');
+    expect(f.signedMoney(-50, 'USD')).toBe('−$50');
+    expect(f.signedMoney(0)).toBe('NT$0');
+    expect(makeMoneyFormat(false).signedMoney(1234)).toBe('****');
+  });
+  it('每股金額最多 4 位小數,去掉浮點數誤差', () => {
+    expect(perShareText(7.000001)).toBe('7');
+    expect(perShareText(0.26)).toBe('0.26');
+    expect(perShareText(1234.5)).toBe('1,234.5');
   });
 });

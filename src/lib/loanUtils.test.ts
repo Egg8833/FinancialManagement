@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateSchedule, calcEndDate, isPaymentDue, recordPayment } from './loanUtils';
+import { generateSchedule, calcEndDate, isPaymentDue, recordPayment, originalLoanAmount } from './loanUtils';
 import type { LoanItem } from '../types';
 
 function makeLoan(overrides: Partial<LoanItem>): LoanItem {
@@ -139,5 +139,39 @@ describe('記錄還款', () => {
 
   it('繳款日與下次繳款日對不上時,以下次繳款日為準', () => {
     expect(recordPayment({ ...loan, paymentDay: 5, nextPaymentDate: '2027-01-12' }).nextPaymentDate).toBe('2027-02-12');
+  });
+});
+
+describe('originalLoanAmount 初始貸款金額', () => {
+  it('有填就用填的,不算估計', () => {
+    expect(originalLoanAmount(makeLoan({ principal: 6000, remainingPeriods: 6 }))).toEqual({ amount: 12000, estimated: false });
+  });
+
+  it('沒填時用月付、利率與已還期數反推,而不是拿目前餘額充當', () => {
+    expect(originalLoanAmount(makeLoan({ principal: 6000, remainingPeriods: 6, initialPrincipal: undefined })))
+      .toEqual({ amount: 12000, estimated: true });
+
+    // 100 萬、2%、240 期,月付 5,059;繳 60 期後的餘額反推回去應接近 100 萬
+    let loan = makeLoan({ principal: 1_000_000, interestRate: 2, monthlyPayment: 5059, originalPeriods: 240, remainingPeriods: 240, initialPrincipal: undefined });
+    for (let i = 0; i < 60; i++) loan = recordPayment(loan);
+    const { amount, estimated } = originalLoanAmount(loan);
+    expect(estimated).toBe(true);
+    expect(Math.abs(amount - 1_000_000)).toBeLessThan(100);
+  });
+
+  it('一期都還沒繳時,初始金額就是目前餘額', () => {
+    expect(originalLoanAmount(makeLoan({ initialPrincipal: undefined }))).toEqual({ amount: 12000, estimated: false });
+  });
+
+  it('月付連利息都不夠時無法反推,退回目前餘額', () => {
+    expect(originalLoanAmount(makeLoan({ principal: 1_000_000, interestRate: 12, monthlyPayment: 100, remainingPeriods: 6, initialPrincipal: undefined })))
+      .toEqual({ amount: 1_000_000, estimated: true });
+  });
+
+  it('還款表沒填初始金額時,已繳各期的餘額逐期遞減並接上目前餘額', () => {
+    const rows = generateSchedule(makeLoan({ principal: 6000, remainingPeriods: 6, initialPrincipal: undefined }));
+    expect(rows[0].beginningBalance).toBe(12000);
+    expect(rows[5].endingBalance).toBe(6000);
+    expect(rows).toHaveLength(12);
   });
 });

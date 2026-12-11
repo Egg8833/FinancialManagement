@@ -18,7 +18,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="一、兩種使用模式">
         <LegalList items={[
-          <><strong>本機模式（未登入）</strong>：您輸入的財務資料只儲存在您目前使用的瀏覽器（localStorage），不會上傳到我們的資料庫。清除瀏覽器資料或更換裝置後資料就會消失，請自行定期匯出備份。</>,
+          <><strong>本機模式（未登入）</strong>：您輸入的財務資料只儲存在您目前使用的瀏覽器（localStorage），不會上傳到我們的資料庫。清除瀏覽器資料或更換裝置後資料就會消失，請自行定期下載備份。</>,
           <><strong>雲端模式（以 Google 帳號登入）</strong>：您的財務資料會儲存在我們的雲端資料庫，以便跨裝置同步、寄送您設定的報表與提醒。</>,
         ]} />
       </LegalSection>
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
           <><strong>電子郵件寄送服務</strong>：寄送報表與提醒信，信件內容包含您的財務摘要，會經過郵件服務商並存放在您的收件匣。</>,
           <><strong>Yahoo Finance、臺灣證券交易所</strong>：我們的伺服器只會向它們查詢股票代號的報價與名稱，不會傳送您的身分或持股數量。</>,
           <><strong>Sentry（錯誤監控）</strong>：網站或伺服器發生程式錯誤時，會將錯誤訊息、發生位置（程式碼行號、頁面網址）與瀏覽器版本傳給 Sentry，用來找出並修正問題。我們設定為<strong>不傳送</strong>您的財務資料、帳號資訊、Cookie 與請求內容，也不錄製畫面；瀏覽器端的錯誤經由本站轉送，Sentry 不會直接取得您的 IP 位址。</>,
-          <><strong>Parqet（股票 logo 圖示）</strong>：您的瀏覽器會直接向 assets.parqet.com 下載持股的 logo 圖片，對方因此可以取得您的 IP 位址與所查詢的股票代號。</>,
+          <><strong>Parqet（股票 logo 圖示）</strong>：您的瀏覽器會直接向 assets.parqet.com 下載美股持股的 logo 圖片，對方因此可以取得您的 IP 位址與所查詢的股票代號（台股不會發出這項請求）。</>,
         ]} />
       </LegalSection>
 

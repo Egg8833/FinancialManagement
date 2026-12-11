@@ -9,6 +9,8 @@ import { useAppStateContext } from '../context/AppStateContext';
 import { usePortfolioSummary } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import type { AssetCategory, LiabilityItem, AssetSnapshot } from '../types';
+import { useEscape } from '../hooks/useEscape';
+import { primaryButton, secondaryButton } from './ui/Field';
 import { apiTry } from '../lib/apiClient';
 import { persistMonthlyRecords, type MonthlyRecords } from '../lib/monthlyRecordsStorage';
 
@@ -116,6 +118,8 @@ export function ImportPromptModal() {
     if (mode === 'guest') setCheckedFor('guest');
   }, [mode]);
 
+  useEscape(() => setShow(false), show && !importing);
+
   if (!show) return null;
 
   const handleImport = async () => {
@@ -140,7 +144,7 @@ export function ImportPromptModal() {
         } catch { /* 忽略無法解析的殘留資料 */ }
       }
 
-      toast(extraFailures === 0 ? '本地資料已匯入帳號' : '本地資料已匯入，但部分項目同步失敗，請稍後於各頁面重新儲存', extraFailures === 0 ? 'success' : 'error');
+      toast(extraFailures === 0 ? '資料已帶進帳號' : '資料已帶進帳號，但部分項目同步失敗，請稍後於各頁面重新儲存', extraFailures === 0 ? 'success' : 'error');
       setShow(false);
     } catch {
       toast('匯入失敗，請稍後再試', 'error');
@@ -156,15 +160,15 @@ export function ImportPromptModal() {
           <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center">
             <CloudUpload className="text-indigo-500" size={20} />
           </div>
-          <h2 className="text-lg font-bold text-gray-900">匯入本地資料?</h2>
+          <h2 className="text-lg font-bold text-gray-900">把這台裝置的資料帶進帳號？</h2>
         </div>
         <p className="text-sm text-gray-600 mb-5">
-          偵測到這台電腦有既有的資產/負債資料,而你的帳號目前是空的。要把本地資料匯入帳號、開始雲端同步嗎?
+          你的帳號目前是空的，但這台裝置上有先前填的資料。要帶進帳號，之後在手機和電腦都看得到嗎？
         </p>
         <div className="flex gap-2 justify-end">
           <button
             onClick={() => setShow(false)}
-            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg"
+            className={secondaryButton}
             disabled={importing}
           >
             從空帳號開始
@@ -173,9 +177,9 @@ export function ImportPromptModal() {
             onClick={handleImport}
             disabled={importing || syncing}
             title={syncing ? '雲端資料載入中，請稍候' : undefined}
-            className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50"
+            className={primaryButton}
           >
-            {importing ? '匯入中…' : '匯入資料'}
+            {importing ? '處理中…' : '帶進帳號'}
           </button>
         </div>
       </div>

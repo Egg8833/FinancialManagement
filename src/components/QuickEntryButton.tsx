@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { Plus, X, Check } from 'lucide-react';
 import { useCashFlowContext } from '../context/CashFlowContext';
 import { useToast } from '../context/ToastContext';
+import { useEscape } from '../hooks/useEscape';
 import { AmountInput } from './ui/AmountInput';
+import { Field, inputClass, primaryButton } from './ui/Field';
 import { INCOME_ENTRY_CATS, EXPENSE_ENTRY_CATS } from './cashflow/entryCategories';
 import type { AnnualEntryCategory } from '../types';
 
@@ -55,11 +57,13 @@ function useHideOnScrollDown(): boolean {
 
 function QuickEntryDialog({ onClose }: { onClose: () => void }) {
   const { setAnnualEntries } = useCashFlowContext();
-  const { toast, undoToast } = useToast();
+  const { undoToast } = useToast();
+  useEscape(onClose);
   const [type, setType] = useState<'expense' | 'income'>('expense');
   const [category, setCategory] = useState<AnnualEntryCategory>('one_time_expense');
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
+  const [error, setError] = useState('');
   const cats = type === 'expense' ? EXPENSE_ENTRY_CATS : INCOME_ENTRY_CATS;
 
   const switchType = (t: 'expense' | 'income') => {
@@ -69,7 +73,7 @@ function QuickEntryDialog({ onClose }: { onClose: () => void }) {
 
   const save = () => {
     const value = Number(amount);
-    if (!(value > 0)) { toast('請輸入金額', 'error'); return; }
+    if (!(value > 0)) { setError('請輸入金額'); return; }
     const label = cats.find(c => c.key === category)?.label ?? '';
     const now = new Date();
     const id = `quick-${Date.now()}`;
@@ -86,6 +90,7 @@ function QuickEntryDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[60] bg-black/40 flex items-end md:items-center justify-center" onClick={onClose}>
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="記一筆"
         className="w-full md:max-w-sm bg-white rounded-t-2xl md:rounded-2xl p-5 space-y-4"
         style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
@@ -101,7 +106,7 @@ function QuickEntryDialog({ onClose }: { onClose: () => void }) {
             <button
               key={t}
               onClick={() => switchType(t)}
-              className={`py-1.5 rounded-lg text-sm font-medium transition-colors ${type === t ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}
+              className={`py-2 rounded-lg text-sm font-medium transition-colors ${type === t ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}
             >
               {t === 'expense' ? '支出' : '收入'}
             </button>
@@ -113,33 +118,31 @@ function QuickEntryDialog({ onClose }: { onClose: () => void }) {
             <button
               key={c.key}
               onClick={() => setCategory(c.key)}
-              className={`px-3 py-1 rounded-full text-xs border transition-colors ${category === c.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200'}`}
+              className={`px-3 py-2 rounded-full text-sm border transition-colors ${category === c.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200'}`}
             >
               {c.label}
             </button>
           ))}
         </div>
 
-        <label className="block text-xs text-gray-500">
-          金額
-          <AmountInput value={amount} onChange={setAmount} onEnter={save} autoFocus className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-base text-right outline-none focus:border-indigo-400" />
-        </label>
-        <label className="block text-xs text-gray-500">
-          說明（選填）
+        <Field label="金額" error={error}>
+          <AmountInput value={amount} onChange={v => { setAmount(v); setError(''); }} onEnter={save} autoFocus className={inputClass(error)} />
+        </Field>
+        <Field label="說明（選填）">
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') save(); }}
             placeholder={type === 'expense' ? '例：朋友婚禮紅包' : '例：年終獎金'}
-            className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400"
+            className={inputClass()}
           />
-        </label>
+        </Field>
 
-        <button onClick={save} className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700">
+        <button onClick={save} className={`${primaryButton} w-full`}>
           <Check className="w-4 h-4" /> 記下
         </button>
-        <p className="text-[11px] text-gray-400 text-center">記在收支頁的「本月一次性項目」，可在那裡修改或刪除。</p>
+        <p className="text-xs text-gray-500 text-center">記在收支頁的「本月一次性項目」，可在那裡修改或刪除。</p>
       </div>
     </div>
   );

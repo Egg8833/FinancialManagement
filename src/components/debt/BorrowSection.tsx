@@ -1,12 +1,16 @@
 "use client";
-import { useState } from 'react';
-import { Plus, Check } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import type { PledgeItem } from '../../types';
 import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
 import { pledgeCallPrices, unquotedCollateral } from '../../lib/pledgeCalc';
 import { getMarket, maxCollateralUnits } from '../../lib/stockUtils';
+import { hasErrors, validatePledge } from '../../lib/formValidation';
+import { useToast } from '../../context/ToastContext';
+import { AmountInput } from '../ui/AmountInput';
+import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { SectionHeader } from './SectionHeader';
 import { PledgeRow } from './PledgeRow';
 import { QuotaBar } from './QuotaBar';
@@ -50,11 +54,23 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
   const [borrowDate, setBorrowDate] = useState('');
   const [repayDate, setRepayDate] = useState('');
 
+  const [showErrors, setShowErrors] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+  const errors = validatePledge({ name, value, apy, borrowDate, repayDate });
+  const shown = showErrors ? errors : {};
+
   const handleAdd = () => {
-    if (!name.trim() || !value) return;
+    if (hasErrors(errors)) {
+      setShowErrors(true);
+      focusFirstError(formRef.current);
+      return;
+    }
     // 「數量」僅加密貨幣質押需要；未填時以借款金額代入，維持與既有資料相同的格式
-    onAdd({ name, protocol: protocol.trim() || '未分類', amount: Number(amount) || Number(value) || 0, value: Number(value) || 0, apy: Number(apy) || 0, borrowDate, repayDate });
+    onAdd({ name: name.trim(), protocol: protocol.trim() || '未分類', amount: Number(amount) || Number(value) || 0, value: Number(value) || 0, apy: Number(apy) || 0, borrowDate, repayDate });
     setName(''); setProtocol(''); setAmount(''); setValue(''); setApy(''); setBorrowDate(''); setRepayDate('');
+    setShowErrors(false);
+    toast(`已新增質押借款「${name.trim()}」`);
     setIsAdding(false);
   };
 
@@ -62,21 +78,21 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
     <div>
       <PlatformDatalist />
       <SectionHeader title="質押借款" color="bg-indigo-500">
-        <button onClick={openAddForm} className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-medium hover:bg-indigo-100 transition-colors">
-          <Plus className="w-3.5 h-3.5" /> 新增
+        <button onClick={openAddForm} className={addButton}>
+          <Plus className="w-3.5 h-3.5" /> 新增質押
         </button>
       </SectionHeader>
 
       {isAdding && (
-        <div className="mb-6 rounded-2xl border bg-indigo-50/50 border-indigo-100 p-5">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-            <div className="col-span-2 lg:col-span-1"><label className="block text-xs text-gray-500 mb-1">名稱</label><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="名稱" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">平台（券商）</label><input type="text" list={PLATFORM_DATALIST_ID} value={protocol} onChange={e => setProtocol(e.target.value)} placeholder="如: 元大（可點選帶入）" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">數量（選填）</label><input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="加密貨幣才需填" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">借款金額</label><input type="number" value={value} onChange={e => setValue(e.target.value)} placeholder="TWD" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">借款利率 (%)</label><input type="number" value={apy} onChange={e => setApy(e.target.value)} placeholder="APY" className="w-full border rounded-lg p-2 text-sm" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">借款日</label><input type="date" value={borrowDate} onChange={e => setBorrowDate(e.target.value)} className="w-full border rounded-lg p-2 text-sm text-gray-600" /></div>
-            <div><label className="block text-xs text-gray-500 mb-1">最後償還日</label><input type="date" value={repayDate} onChange={e => setRepayDate(e.target.value)} className="w-full border rounded-lg p-2 text-sm text-gray-600" /></div>
+        <div ref={formRef} className="mb-6 rounded-2xl border bg-indigo-50/50 border-indigo-100 p-4 sm:p-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <Field label="名稱" error={shown.name} className="col-span-2 lg:col-span-1"><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="例：股票質押" className={inputClass(shown.name)} /></Field>
+            <Field label="平台（券商）"><input type="text" list={PLATFORM_DATALIST_ID} value={protocol} onChange={e => setProtocol(e.target.value)} placeholder="例：元大" className={inputClass()} /></Field>
+            <Field label="借款金額" error={shown.value}><AmountInput scale="large" label="借款金額" value={value} onChange={setValue} className={inputClass(shown.value)} /></Field>
+            <Field label="借款年利率 (%)" error={shown.apy}><input type="number" step="0.01" value={apy} onChange={e => setApy(e.target.value)} placeholder="例：2.5" className={inputClass(shown.apy)} /></Field>
+            <Field label="借款日"><input type="date" value={borrowDate} onChange={e => setBorrowDate(e.target.value)} className={inputClass()} /></Field>
+            <Field label="最後償還日" error={shown.repayDate}><input type="date" value={repayDate} onChange={e => setRepayDate(e.target.value)} className={inputClass(shown.repayDate)} /></Field>
+            <Field label="數量（加密貨幣才填）"><input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="選填" className={inputClass()} /></Field>
           </div>
           {protocol.trim() && stockPlatforms.length > 0 && !stockPlatforms.includes(protocol.trim()) && (
             <p className="mt-3 text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
@@ -87,10 +103,7 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
               ))}
             </p>
           )}
-          <div className="mt-4 flex gap-2">
-            <button onClick={handleAdd} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-indigo-700"><Check className="w-4 h-4" /> 確認新增</button>
-            <button onClick={() => setIsAdding(false)} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm">取消</button>
-          </div>
+          <FormActions className="mt-4" submitLabel="新增" onSubmit={handleAdd} onCancel={() => setIsAdding(false)} />
         </div>
       )}
 

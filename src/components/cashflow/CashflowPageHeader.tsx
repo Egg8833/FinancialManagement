@@ -40,7 +40,7 @@ export function CashflowPageHeader({
         points={[
           <>登錄每月<b>固定收入</b>（薪水）與<b>固定支出</b>（房租、伙食、保險），之後每個月自動帶入，不用重填。</>,
           <>偶發的收入或花費（年終、旅遊）記在「本月一次性項目」，只影響當月。</>,
-          <>系統會算出 <Term k="儲蓄率" /> 與 <Term k="現金彈藥" />，並在「類別分析」看出錢都花到哪裡，還能替各類別設定月預算。</>,
+          <>系統會算出 <Term k="儲蓄率" /> 與 <Term k="緊急預備金" />，並在「類別分析」看出錢都花到哪裡，還能替各類別設定月預算。</>,
           <>房貸、信貸等每月還款會自動從「負債」頁帶入支出，保單頁的保費也會在繳費月份自動列入，不需重複填寫。</>,
         ]}
         tip="先從新增一筆固定收入（薪水）開始，再加上 3～5 項主要支出就夠了。"
@@ -50,13 +50,13 @@ export function CashflowPageHeader({
         cf={cf}
       />
 
-      <div className="flex items-center gap-2 mb-6">
-        <div className="flex gap-1 p-1 bg-gray-100 rounded-xl">
+      <div className="flex items-center gap-1.5 sm:gap-2 mb-6">
+        <div className="flex sm:gap-1 p-1 bg-gray-100 rounded-xl">
           {(['flow', 'category', 'annual'] as const).map(tab => (
             <button
               key={tab}
               onClick={() => onTabChange(tab)}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+              className={`px-2.5 sm:px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
                 activeTab === tab ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >

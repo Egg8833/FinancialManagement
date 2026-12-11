@@ -205,7 +205,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
           return (
             <li
               key={step.key}
-              className={`flex flex-wrap sm:flex-nowrap items-start gap-3 px-4 sm:px-5 py-3 ${isNext ? 'bg-indigo-50/40' : ''}`}
+              className={`grid grid-cols-[auto_1fr] sm:flex items-start gap-x-3 gap-y-2 px-4 sm:px-5 py-3 ${isNext ? 'bg-indigo-50/40' : ''}`}
             >
               <span
                 className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
@@ -224,7 +224,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
                 {!step.done && <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{step.desc}</p>}
               </div>
               {!step.done && (
-                <div className="flex items-center gap-2 shrink-0 ml-9 sm:ml-0">
+                <div className="col-start-2 flex flex-wrap items-center gap-3 shrink-0">
                   {step.alt && (
                     <button onClick={step.alt.onClick} className="text-xs font-medium text-gray-500 hover:text-indigo-600 underline underline-offset-2">
                       {step.alt.label}
@@ -233,14 +233,14 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
                   {step.href ? (
                     <Link
                       href={step.href}
-                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${ctaClass}`}
+                      className={`flex items-center gap-1 min-h-9 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${ctaClass}`}
                     >
                       {step.cta} <ArrowRight className="w-3 h-3" />
                     </Link>
                   ) : (
                     <button
                       onClick={() => (step.anchor ? scrollToId(step.anchor) : step.onClick?.())}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${ctaClass}`}
+                      className={`min-h-9 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${ctaClass}`}
                     >
                       {step.cta}
                     </button>

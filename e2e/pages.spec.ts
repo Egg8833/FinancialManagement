@@ -3,6 +3,18 @@ import { test, expect, hasHorizontalOverflow } from './fixtures';
 const PAGES = ['/', '/cashflow', '/debt', '/insurance', '/fire', '/health', '/review', '/settings'];
 
 test.describe('各頁面', () => {
+  for (const path of [...PAGES, '/stocks']) {
+    test(`${path} 在 360 與 390px 手機不出現橫向捲軸`, async ({ seeded: page, isMobile }) => {
+      test.skip(!isMobile, '只檢查手機版面');
+      for (const width of [360, 390]) {
+        await page.setViewportSize({ width, height: 780 });
+        await page.goto(path);
+        await expect(page.locator('main h1').first()).toBeVisible();
+        expect(await hasHorizontalOverflow(page), `${width}px`).toBe(false);
+      }
+    });
+  }
+
   for (const path of PAGES) {
     test(`${path} 可正常開啟、沒有執行錯誤、手機不出現橫向捲軸`, async ({ seeded: page }, info) => {
       const errors: string[] = [];
@@ -61,8 +73,8 @@ test.describe('各頁面', () => {
     // 先等當天快照自動記錄完成,才能確認清除後沒有殘留
     await expect.poll(async () => ((await read('app-snapshots-v1')) as unknown[] | null)?.length).toBe(1);
     await page.getByRole('button', { name: '使用者選單' }).click();
-    await page.getByRole('button', { name: '一鍵清除資料' }).click();
-    await page.getByRole('button', { name: '確認刪除' }).click();
+    await page.getByRole('button', { name: '清除所有資料' }).click();
+    await page.getByRole('button', { name: '清除所有資料' }).click();
     await expect.poll(() => read('app-assets-v1')).toEqual([]);
     await expect.poll(() => read('app-stocks-v1')).toEqual([]);
     await expect.poll(() => read('compass-category-budgets')).toEqual({});

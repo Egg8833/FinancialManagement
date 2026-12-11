@@ -4,6 +4,9 @@ import {
   DEMO_PERSONAS, buildDemoDataset, isDemoAssets, isDemoId, detectDemoPersona,
   annuityPayment, nextPaymentDateFrom,
 } from './demoData';
+import { cardDueStatus } from './creditCard';
+import { premiumDates } from './insurance';
+import { daysBetween } from './todaySummary';
 
 describe('buildPreviewSnapshots', () => {
   const today = new Date(2026, 11, 1);
@@ -69,6 +72,14 @@ describe('demo personas', () => {
     }
   });
 
+  it('已還過幾期的範例貸款,初始金額要大於目前餘額', () => {
+    for (const p of DEMO_PERSONAS) {
+      for (const loan of p.build(today).loans) {
+        if (loan.originalPeriods > loan.remainingPeriods) expect(loan.initialPrincipal!).toBeGreaterThan(loan.principal);
+      }
+    }
+  });
+
   it('股票 avgCost 為總成本（每股均價落在合理區間，避免誤填成每股價格）', () => {
     for (const p of DEMO_PERSONAS) {
       for (const st of p.build(today).stocks) {
@@ -89,6 +100,25 @@ describe('demo personas', () => {
     expect(detectDemoPersona(d.assets)?.key).toBe('starter');
     const edited = d.assets.map(c => ({ ...c, items: c.items.map(i => ({ ...i, amount: i.amount + 1 })) }));
     expect(detectDemoPersona(edited)).toBeNull();
+  });
+});
+
+describe('雙薪家庭範例的保單與信用卡', () => {
+  const today = new Date(2026, 11, 11);
+  it('有 2 張保單與 1 張信用卡,id 可辨識為範例,保費不與固定支出重複', () => {
+    const d = buildDemoDataset('family', today);
+    expect(d.policies).toHaveLength(2);
+    expect(d.creditCards).toHaveLength(1);
+    expect([...d.policies, ...d.creditCards].every(x => isDemoId(x.id))).toBe(true);
+    expect(d.cashflow.expense.some(i => /保險|保費/.test(i.name))).toBe(false);
+  });
+  it.each([1, 11, 20, 28, 31])('%i 號進站都不會一開始就跳繳款或保費提醒', day => {
+    const t = new Date(2026, 11, day);
+    const iso = `2026-12-${String(day).padStart(2, '0')}`;
+    const d = buildDemoDataset('family', t);
+    expect(cardDueStatus(d.creditCards[0], iso).daysLeft).toBeGreaterThan(3);
+    const next = d.policies.map(p => premiumDates(p, iso, '2027-12-31')[0]);
+    expect(next.every(n => daysBetween(iso, n) > 7)).toBe(true);
   });
 });
 

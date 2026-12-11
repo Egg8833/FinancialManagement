@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Mail, ChevronDown, Database } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { ImportModal } from './ImportModal';
+import { useEscape } from '../hooks/useEscape';
 import { useBackup } from '../hooks/useBackup';
 import { ConfirmDialog } from './ConfirmDialog';
 import { isBackupLike } from '../lib/backup';
@@ -27,19 +28,15 @@ export function DataManager() {
     const onDown = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('mousedown', onDown);
   }, [menuOpen]);
+  useEscape(() => setMenuOpen(false), menuOpen);
 
   const pick = (fn: () => void) => () => { setMenuOpen(false); fn(); };
 
   const handleExport = () => {
-    void exportBackup().then(() => toast('資料已匯出'));
+    void exportBackup().then(() => toast('備份已下載'));
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -50,12 +47,12 @@ export function DataManager() {
       try {
         const data: unknown = JSON.parse(ev.target?.result as string);
         if (!isBackupLike(data)) {
-          toast('無效的備份檔案', 'error');
+          toast('這個檔案不是備份檔，請選擇從本站下載的 JSON 檔', 'error');
           return;
         }
         setPendingBackup(data);
       } catch {
-        toast('匯入失敗：檔案格式不正確', 'error');
+        toast('這個檔案不是備份檔，請選擇從本站下載的 JSON 檔', 'error');
       } finally {
         if (fileRef.current) fileRef.current.value = '';
       }
@@ -70,10 +67,10 @@ export function DataManager() {
     setImporting(true);
     try {
       const { hasCloudFailure } = await importBackup(data);
-      if (hasCloudFailure) toast('資料已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
-      else toast('資料匯入成功');
+      if (hasCloudFailure) toast('備份已還原，但雲端同步的部分失敗，請稍後再試', 'error');
+      else toast('已還原備份');
     } catch {
-      toast('匯入備份失敗，請稍後再試', 'error');
+      toast('還原備份失敗，請稍後再試', 'error');
     } finally {
       setImporting(false);
     }
@@ -83,7 +80,8 @@ export function DataManager() {
     <>
       {pendingBackup && (
         <ConfirmDialog
-          message="匯入備份將覆蓋目前所有資料（資產、負債、股票、貸款、收支等），此操作無法還原。確定要繼續嗎？"
+          message="會用備份檔的內容覆蓋目前所有資料。為了安全，會先下載一份目前的資料，選錯檔案時可以用它還原。"
+          confirmLabel="還原並覆蓋"
           onConfirm={() => { void confirmImport(); }}
           onCancel={() => setPendingBackup(null)}
         />

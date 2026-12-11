@@ -53,8 +53,8 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = 
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h3 className="text-base font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap">
           淨值歷史趨勢
           {isPreview && (
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">範例趨勢</span>

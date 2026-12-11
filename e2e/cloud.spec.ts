@@ -247,6 +247,21 @@ test.describe('雲端模式', () => {
     expect(server.writes.filter(w => w.table === 'snapshots')).toEqual([]);
   });
 
+  test('雲端載入失敗的訊息會留在畫面上,直到自己關掉', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    for (const table of ['liabilities', 'snapshots']) {
+      await page.route(`**/api/user/${table}`, route => route.fulfill({ status: 500, json: { error: { code: 'internal', message: '' } } }));
+    }
+    await page.goto('/');
+    const message = page.getByText('載入雲端資料失敗，請重新整理頁面');
+    await expect(message.first()).toBeVisible();
+    await page.waitForTimeout(4500);
+    await expect(message).toHaveCount(1);
+    await page.getByRole('button', { name: '關閉', exact: true }).click();
+    await expect(message).toHaveCount(0);
+  });
+
   test('對照:全部載入成功時,會記錄當天快照', async ({ page }) => {
     const server = createFakeServer({ assets: CLOUD_ASSETS });
     await signInWithFakeCloud(page, server);

@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { calculateFire, runMonteCarlo, type FireResult } from '../../lib/fireCalc';
-import { SliderInput, NumberInput, formatTWD } from './shared';
+import { SliderInput, NumberInput, RetirementAgeNote, formatTWD } from './shared';
 import { FireProgressCard } from './FireProgressCard';
 import { FireMilestones } from './FireMilestones';
 import { CoastFireCard } from './CoastFireCard';
@@ -57,9 +57,13 @@ function FireCalculator() {
   // 以已載入的設定初始化(FirePage 保證此時資料已載入完成)
   const [currentAge, setCurrentAge] = useState(fireSettings.currentAge);
   const [targetRetirementAge, setTargetRetirementAge] = useState(fireSettings.targetRetirementAge);
-  const [currentNetWorth, setCurrentNetWorth] = useState(fireSettings.currentNetWorth ?? Math.max(0, netWorth));
-  const [monthlyInvestment, setMonthlyInvestment] = useState(fireSettings.monthlyInvestment ?? Math.max(0, monthlyNetCashFlow));
-  const [retirementMonthlyExpense, setRetirementMonthlyExpense] = useState(fireSettings.retirementMonthlyExpense ?? totalMonthlyExpense);
+  // 這三欄沒手動改過(null)時直接用即時數字:掛載當下股價可能還沒抓回來,固定住會停在以成本計算的淨資產
+  const [netWorthInput, setCurrentNetWorth] = useState<number | null>(fireSettings.currentNetWorth ?? null);
+  const [investmentInput, setMonthlyInvestment] = useState<number | null>(fireSettings.monthlyInvestment ?? null);
+  const [expenseInput, setRetirementMonthlyExpense] = useState<number | null>(fireSettings.retirementMonthlyExpense ?? null);
+  const currentNetWorth = netWorthInput ?? Math.round(Math.max(0, netWorth));
+  const monthlyInvestment = investmentInput ?? Math.round(Math.max(0, monthlyNetCashFlow));
+  const retirementMonthlyExpense = expenseInput ?? Math.round(totalMonthlyExpense);
   const [annualReturnRate, setAnnualReturnRate] = useState(fireSettings.annualReturnRate);
   const [inflationRate, setInflationRate] = useState(fireSettings.inflationRate);
   const [swr, setSwr] = useState(fireSettings.swr);
@@ -68,7 +72,7 @@ function FireCalculator() {
 
   // Persistence effect
   // 不持久化 currentNetWorth/monthlyInvestment/retirementMonthlyExpense：
-  // 這些欄位選填，故意不寫入以免固定住每天變動的淨資產，改由掛載時讀取即時 netWorth。
+  // 這些欄位選填，故意不寫入以免固定住每天變動的淨資產，改用即時 netWorth。
   // 只在值真的改變時才寫入(掛載時不寫,避免無謂的雲端請求)。
   const fireSettingsRef = useRef(fireSettings);
   fireSettingsRef.current = fireSettings;
@@ -188,7 +192,7 @@ function FireCalculator() {
         ))}
       </div>
 
-      {activeTab === 'compare' ? <CompareView /> : <>
+      {activeTab === 'compare' ? <CompareView base={{ currentAge, targetRetirementAge, currentNetWorth, monthlyInvestment, retirementMonthlyExpense, annualReturnRate, inflationRate, swr, taxRate }} /> : <>
 
       <FireProgressCard
         fireProgress={fireProgress}
@@ -207,19 +211,20 @@ function FireCalculator() {
               <h2 className="font-bold text-gray-900">基本設定</h2>
               <button
                 onClick={() => {
-                  setCurrentNetWorth(Math.max(0, netWorth));
-                  setMonthlyInvestment(Math.max(0, monthlyNetCashFlow));
-                  setRetirementMonthlyExpense(totalMonthlyExpense);
+                  setCurrentNetWorth(null);
+                  setMonthlyInvestment(null);
+                  setRetirementMonthlyExpense(null);
                 }}
-                className="text-[10px] bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg font-bold hover:bg-indigo-100 transition-colors"
+                className="text-xs bg-indigo-50 text-indigo-600 px-3 py-2 rounded-lg font-bold hover:bg-indigo-100 transition-colors"
               >
-                從總覽同步
+                帶入最新數字
               </button>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <NumberInput label="當前年齡" value={currentAge} onChange={setCurrentAge} />
               <NumberInput label="目標退休年齡" value={targetRetirementAge} onChange={setTargetRetirementAge} />
             </div>
+            <RetirementAgeNote currentAge={currentAge} targetRetirementAge={targetRetirementAge} />
             <NumberInput label="現有可投資淨資產（TWD）" value={currentNetWorth} onChange={setCurrentNetWorth} prefix="$" sensitive />
             <NumberInput label="每月可投入金額（TWD）" value={monthlyInvestment} onChange={setMonthlyInvestment} prefix="$" sensitive />
             <NumberInput label="退休後預計月支出（TWD）" value={retirementMonthlyExpense} onChange={setRetirementMonthlyExpense} prefix="$" sensitive />
@@ -246,7 +251,7 @@ function FireCalculator() {
 
           {/* What-if 額外儲蓄 */}
           <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 space-y-3">
-            <h2 className="font-bold text-indigo-800">What-if 情境模擬</h2>
+            <h2 className="font-bold text-indigo-800">每月多存一點會怎樣？</h2>
             <SliderInput
               label="每月額外投入"
               value={extraMonthly} onChange={setExtraMonthly}

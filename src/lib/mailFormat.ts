@@ -45,11 +45,11 @@ export function emailDate(at: Date = new Date()): string {
   return at.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', timeZone: APP_TIME_ZONE });
 }
 
-/** 擔保品查不到報價時的附註 */
-export function emailUnquotedNote(symbols: string[] | undefined): string {
+/** 擔保品查不到報價時的附註;hasValue = 同平台其他擔保品有報價,維持率仍可估計 */
+export function emailUnquotedNote(symbols: string[] | undefined, hasValue: boolean): string {
   if (!symbols?.length) return '';
   const names = symbols.map(s => escapeHtml(s.replace(/\.TWO?$/, ''))).join('、');
-  return `<div style="font-size:11px;color:#9ca3af;">${names} 暫時查不到報價，沒有計入，實際維持率會比較高</div>`;
+  return `<div style="font-size:11px;color:#9ca3af;">${names} 暫時查不到報價，${hasValue ? '先以買進成本估計' : '無法計算維持率'}</div>`;
 }
 
 /** 信件金額(四捨五入到元) */

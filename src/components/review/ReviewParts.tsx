@@ -4,7 +4,8 @@ export function StatCard({ icon, label, value, sub, tone = 'neutral' }: {
   icon: React.ReactNode; label: string; value: string; sub?: React.ReactNode;
   tone?: 'good' | 'bad' | 'neutral';
 }) {
-  const color = tone === 'good' ? 'text-emerald-600' : tone === 'bad' ? 'text-rose-600' : 'text-gray-900';
+  // 與收支頁的「結餘」同色:好的用藍、不好的用紅(紅綠留給收入/支出與漲跌)
+  const color = tone === 'good' ? 'text-blue-700' : tone === 'bad' ? 'text-red-600' : 'text-gray-900';
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm break-inside-avoid">
       <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">{icon}{label}</div>

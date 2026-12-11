@@ -134,3 +134,40 @@ describe('calculateHealthScore', () => {
     expect(r.metrics.find(m => m.key === 'growth')!.score).toBe(100);
   });
 });
+
+describe('淨資產趨勢的建議文字', () => {
+  const growth = (values: number[]) => calculateHealthScore({
+    totalMonthlyIncome: 100_000, totalMonthlyExpense: 70_000, monthlyNetCashFlow: 30_000,
+    totalAssets: 1_000_000, totalLiabilities: 0, liquidAssets: 420_000, investmentAssets: 400_000,
+    snapshots: values.map((netWorth, i) => ({ netWorth, date: `2026-0${i + 1}-28` })),
+  }).metrics.find(m => m.key === 'growth')!;
+
+  it('紀錄不到兩個月:說明還在累積,不能說成下降', () => {
+    for (const values of [[], [100]]) {
+      expect(growth(values).advice).not.toContain('下降');
+      expect(growth(values).advice).toContain('累積');
+    }
+  });
+
+  it('有漲有跌不算下降趨勢', () => {
+    expect(growth([100, 120, 110]).advice).not.toContain('下降');
+  });
+
+  it('連續下降才提示下降趨勢;持續上升沒有建議', () => {
+    expect(growth([120, 110, 100]).advice).toContain('下降');
+    expect(growth([100, 110, 120]).advice).toBe('');
+  });
+});
+
+describe('資料不足時不評分', () => {
+  it('收入、支出、資產都沒填時列出缺少的項目', () => {
+    const r = calculateHealthScore({
+      totalMonthlyIncome: 0, totalMonthlyExpense: 0, monthlyNetCashFlow: 0,
+      totalAssets: 0, totalLiabilities: 0, liquidAssets: 0, investmentAssets: 0, snapshots: [],
+    });
+    expect(r.missing).toEqual(['資產', '每月收入', '每月支出']);
+  });
+  it('三項都有資料時可以評分', () => {
+    expect(calculateHealthScore(base).missing).toEqual([]);
+  });
+});

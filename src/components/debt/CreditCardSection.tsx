@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from 'react';
-import { Plus, Check, Pencil, Trash2, CreditCard as CardIcon, CheckCircle2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Plus, Pencil, Trash2, CreditCard as CardIcon, CheckCircle2 } from 'lucide-react';
 import type { CreditCard } from '../../types';
 import { useBillsContext } from '../../context/BillsContext';
 import { useToast } from '../../context/ToastContext';
@@ -10,6 +10,7 @@ import { cardDueStatus, type CardDueStatus } from '../../lib/creditCard';
 import { localDateStr } from '../../lib/dateUtils';
 import { removeById, restoreInto } from '../../lib/undo';
 import { AmountInput } from '../ui/AmountInput';
+import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { SectionHeader } from './SectionHeader';
 
 type Draft = { name: string; bank: string; statementDay: string; dueDay: string; billAmount: string; autopay: boolean; creditLimit: string };
@@ -28,27 +29,37 @@ function CardForm({ initial, onSubmit, onCancel, submitLabel }: {
 }) {
   const [d, setD] = useState<Draft>(initial);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD(prev => ({ ...prev, [k]: v }));
-  const valid = d.name.trim() && dayOk(d.statementDay) && dayOk(d.dueDay);
-  const input = 'w-full border rounded-lg p-2 text-sm';
+  const [showErrors, setShowErrors] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const errors = {
+    name: !d.name.trim() && '請填寫卡片名稱',
+    statementDay: !dayOk(d.statementDay) && '請填 1 到 31',
+    dueDay: !dayOk(d.dueDay) && '請填 1 到 31',
+  };
+  const shown: Partial<typeof errors> = showErrors ? errors : {};
+  const submit = () => {
+    if (Object.values(errors).some(Boolean)) {
+      setShowErrors(true);
+      focusFirstError(formRef.current);
+      return;
+    }
+    onSubmit(d);
+  };
   return (
-    <div className="rounded-2xl border p-5 bg-sky-50/50 border-sky-100">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="col-span-2 lg:col-span-1"><label className="block text-xs text-gray-500 mb-1">卡片名稱</label><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="例：CUBE 卡" className={input} /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">發卡銀行</label><input type="text" value={d.bank} onChange={e => set('bank', e.target.value)} placeholder="國泰世華" className={input} /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">結帳日（每月幾號）</label><input type="number" min={1} max={31} value={d.statementDay} onChange={e => set('statementDay', e.target.value)} placeholder="5" className={input} /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">繳款截止日（每月幾號）</label><input type="number" min={1} max={31} value={d.dueDay} onChange={e => set('dueDay', e.target.value)} placeholder="20" className={input} /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">本期應繳</label><AmountInput value={d.billAmount} onChange={v => set('billAmount', v)} className={`${input} text-right`} /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">信用額度（選填）</label><AmountInput value={d.creditLimit} onChange={v => set('creditLimit', v)} className={`${input} text-right`} /></div>
+    <div ref={formRef} className="rounded-2xl border p-4 sm:p-5 bg-sky-50/50 border-sky-100">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <Field label="卡片名稱" error={shown.name} className="col-span-2 lg:col-span-1"><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="例：CUBE 卡" className={inputClass(shown.name)} /></Field>
+        <Field label="發卡銀行（選填）"><input type="text" value={d.bank} onChange={e => set('bank', e.target.value)} placeholder="國泰世華" className={inputClass()} /></Field>
+        <Field label="結帳日（每月幾號）" error={shown.statementDay}><input type="number" min={1} max={31} value={d.statementDay} onChange={e => set('statementDay', e.target.value)} placeholder="5" className={inputClass(shown.statementDay)} /></Field>
+        <Field label="繳款截止日（幾號）" error={shown.dueDay}><input type="number" min={1} max={31} value={d.dueDay} onChange={e => set('dueDay', e.target.value)} placeholder="20" className={inputClass(shown.dueDay)} /></Field>
+        <Field label="本期應繳"><AmountInput label="本期應繳" value={d.billAmount} onChange={v => set('billAmount', v)} className={inputClass()} /></Field>
+        <Field label="信用額度（選填）"><AmountInput scale="large" label="信用額度" value={d.creditLimit} onChange={v => set('creditLimit', v)} className={inputClass()} /></Field>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm text-gray-700 cursor-pointer w-fit">
         <input type="checkbox" checked={d.autopay} onChange={e => set('autopay', e.target.checked)} className="w-4 h-4 accent-sky-600" />
         已設定自動扣繳
       </label>
-      {!valid && (d.statementDay || d.dueDay) && <p className="mt-2 text-xs text-rose-600">結帳日與繳款日請填 1–31 的數字</p>}
-      <div className="mt-4 flex gap-2">
-        <button disabled={!valid} onClick={() => onSubmit(d)} className="px-4 py-2 text-white rounded-lg text-sm flex items-center gap-1 bg-sky-600 hover:bg-sky-700 disabled:opacity-40"><Check className="w-4 h-4" /> {submitLabel}</button>
-        <button onClick={onCancel} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm">取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel={submitLabel} onSubmit={submit} onCancel={onCancel} />
     </div>
   );
 }
@@ -116,8 +127,8 @@ export function CreditCardSection() {
   return (
     <div>
       <SectionHeader title="信用卡帳單" color="bg-sky-500">
-        <button onClick={() => { setAdding(v => !v); setEditingId(null); }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-sky-50 text-sky-700 hover:bg-sky-100">
-          <Plus className="w-3.5 h-3.5" /> 新增
+        <button onClick={() => { setAdding(v => !v); setEditingId(null); }} className={addButton}>
+          <Plus className="w-3.5 h-3.5" /> 新增信用卡
         </button>
       </SectionHeader>
       <p className="text-xs text-gray-500 -mt-2 mb-4">
@@ -126,7 +137,7 @@ export function CreditCardSection() {
 
       {adding && (
         <div className="mb-4">
-          <CardForm initial={emptyDraft} onSubmit={handleAdd} onCancel={() => setAdding(false)} submitLabel="確認新增" />
+          <CardForm initial={emptyDraft} onSubmit={handleAdd} onCancel={() => setAdding(false)} submitLabel="新增" />
         </div>
       )}
 

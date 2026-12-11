@@ -7,6 +7,7 @@ import type { NextDividend } from '../../../lib/upcomingDividends';
 import type { PerformanceMetrics } from '../../../lib/performanceCalc';
 import { isUSDPosition } from '../../../lib/stockCalc';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
+import { perShareText } from '../../../lib/moneyFormat';
 import { AddDividendRow } from './AddDividendRow';
 import { NextDividendBadge, nextAmountTWD, shortDate } from './UpcomingDividendsCard';
 
@@ -143,7 +144,7 @@ export function StockPerformanceRow({
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${r.type === 'stock' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-600'}`}>
                 {r.type === 'stock' ? '股票股利' : '現金股利'}
               </span>
-              <span className="tabular-nums">每股 {r.dividendPerShare} · {f.qty(r.shares)} 股</span>
+              <span className="tabular-nums">每股 {perShareText(r.dividendPerShare)} · {f.qty(r.shares)} 股</span>
               <span className="font-medium text-emerald-600 tabular-nums">
                 {r.type === 'stock' ? `配 ${f.qty(r.dividendPerShare * r.shares)} 股` : `${f.num(r.dividendPerShare * r.shares)} ${r.currency}`}
               </span>

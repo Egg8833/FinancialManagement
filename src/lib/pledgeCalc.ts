@@ -22,10 +22,8 @@ export interface PledgeRatio {
   ratio: number;
   borrowValue: number;
   collateralValue: number;
-  /** 查不到報價、因此沒有計入 collateralValue 的擔保品代號 */
+  /** 查不到報價的擔保品代號(collateralValue 先以買進成本估計;整個平台都沒有報價時為 0) */
   unquoted?: string[];
-  /** 把查不到報價的擔保品以成本計入後的估計維持率(有 unquoted 時才有) */
-  estimatedRatio?: number;
 }
 
 /** 有設定擔保的持股與擔保股數。擔保股數以持股數為上限，台股並捨去到整張（只能整張質押） */
@@ -58,7 +56,9 @@ function collateralHoldings(stockItems: StockItem[], stockQuotes: Record<string,
 }
 
 /**
- * 各平台擔保品市值(TWD)。沒有報價的股票不計入。債務頁與 computePledgeRatios 共用這一份計算。
+ * 各平台擔保品市值(TWD)。債務頁、警示、報表共用這一份計算。
+ * 平台內部分擔保品查不到報價時先以買進成本估計(與總資產同一套):直接當成沒有這些擔保品會誤報追繳,
+ * 整個平台略過則會漏掉真正的追繳。整個平台都沒有報價時沒有依據,不列入。
  */
 export function computeCollateralByPlatform(
   stockItems: StockItem[],
@@ -68,6 +68,10 @@ export function computeCollateralByPlatform(
   const map: Record<string, number> = {};
   for (const h of collateralHoldings(stockItems, stockQuotes, usdToTwd)) {
     map[h.platform] = (map[h.platform] || 0) + h.valueTwd;
+  }
+  for (const { item, shares, platform } of pledgedHoldings(stockItems)) {
+    if (stockQuotes[item.symbol] || !(platform in map)) continue;
+    map[platform] += positionTWD(item, undefined, usdToTwd).costTWD * (shares / item.shares);
   }
   return map;
 }
@@ -79,7 +83,7 @@ export interface PledgeCallPrices {
   holdings: { symbol: string; price: number; callPrice: number }[];
 }
 
-/** 某平台的追繳價;沒有借款、沒有擔保品、已低於追繳線,或有擔保品查不到報價(算出來會偏高)時回傳 null */
+/** 某平台的追繳價;沒有借款、沒有擔保品、已低於追繳線,或有擔保品查不到報價(算不準)時回傳 null */
 export function pledgeCallPrices(
   platform: string,
   borrowValue: number,
@@ -115,22 +119,14 @@ export function computePledgeRatios(
   }
 
   const collateralByPlatform = computeCollateralByPlatform(stockItems, stockQuotes, usdToTwd);
-  const unquotedHoldings = pledgedHoldings(stockItems).filter(h => !stockQuotes[h.item.symbol]);
 
   return Object.keys(borrowByPlatform).map(platform => {
     const items = borrowByPlatform[platform];
     const borrowValue = items.reduce((s, i) => s + i.value, 0);
     const collateralValue = collateralByPlatform[platform] || 0;
     const ratio = borrowValue > 0 ? (collateralValue / borrowValue) * 100 : 0;
-    const unquoted = unquotedHoldings.filter(h => h.platform === platform);
-    if (unquoted.length === 0 || !(borrowValue > 0)) return { platform, ratio, borrowValue, collateralValue };
-    const costValue = unquoted.reduce((s, { item, shares }) =>
-      s + positionTWD(item, undefined, usdToTwd).costTWD * (shares / item.shares), 0);
-    return {
-      platform, ratio, borrowValue, collateralValue,
-      unquoted: unquotedCollateral(platform, stockItems, stockQuotes),
-      estimatedRatio: ((collateralValue + costValue) / borrowValue) * 100,
-    };
+    const unquoted = unquotedCollateral(platform, stockItems, stockQuotes);
+    return { platform, ratio, borrowValue, collateralValue, ...(unquoted.length > 0 ? { unquoted } : {}) };
   });
 }
 
@@ -144,16 +140,13 @@ export interface PledgeAlert {
  * 警示等級:低於追繳線 danger、低於警戒線 warning(與畫面同一套門檻)。
  * 多平台時取維持率最低者;未設定擔保品(市值 0,多為尚未設定或無報價)的平台不列入,
  * 以免 0% 遮蔽其他平台真正的警示。
- * 部分擔保品暫時查不到報價時,以成本估計後的維持率判斷:直接當成沒有這些擔保品會誤報追繳,
- * 整個平台略過則會漏掉真正的追繳(例如某檔長期查不到報價)。
  */
 export function getPledgeAlertLevel(ratios: PledgeRatio[]): PledgeAlert | null {
   let min = Infinity;
   let minPlatform = '';
   for (const r of ratios) {
-    const ratio = r.estimatedRatio ?? r.ratio;
-    if (r.borrowValue > 0 && r.collateralValue > 0 && ratio < min) {
-      min = ratio;
+    if (r.borrowValue > 0 && r.collateralValue > 0 && r.ratio < min) {
+      min = r.ratio;
       minPlatform = r.platform;
     }
   }
@@ -173,19 +166,20 @@ export interface ReportPledgeRatio {
   shortage: number;
   isRed: boolean;
   isYellow: boolean;
-  /** 查不到報價、沒有計入的擔保品代號 */
+  /** 查不到報價、先以成本估計的擔保品代號 */
   unquoted?: string[];
 }
 
-/** 報表用:isRed = 低於追繳線,isYellow = 警戒區間(與 getPledgeAlertLevel 同一套門檻)。 */
+/** 報表用:isRed = 低於追繳線,isYellow = 警戒區間(與 getPledgeAlertLevel 同一套門檻);沒有擔保品市值時兩者皆非 */
 export function buildReportPledgeRatios(ratios: PledgeRatio[]): ReportPledgeRatio[] {
   return ratios.map(r => {
-    const status = pledgeStatusOf(r.ratio);
+    const hasCollateral = r.collateralValue > 0;
+    const status = hasCollateral ? pledgeStatusOf(r.ratio) : 'safe';
     const isRed = status === 'danger';
     const isYellow = status === 'warn';
     const callLine = r.borrowValue * (PLEDGE_CALL_RATIO / 100);
-    const buffer = Math.round(r.collateralValue - callLine);
-    const shortage = Math.round(callLine - r.collateralValue);
+    const buffer = hasCollateral ? Math.round(r.collateralValue - callLine) : 0;
+    const shortage = hasCollateral ? Math.round(callLine - r.collateralValue) : 0;
     return {
       platform: r.platform,
       ratio: r.ratio,

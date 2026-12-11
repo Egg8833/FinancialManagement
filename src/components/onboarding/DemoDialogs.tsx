@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import { useEscape } from '../../hooks/useEscape';
+import { primaryButton, secondaryButton } from '../ui/Field';
 import { createPortal } from 'react-dom';
 import { Eraser } from 'lucide-react';
 import { DEMO_PERSONAS, type DemoPersonaKey } from '../../lib/demoData';
@@ -57,6 +59,7 @@ export function ClearDemoDialog({
   onConfirm: (opts: { keepCategories: boolean }) => void;
   onCancel: () => void;
 }) {
+  useEscape(onCancel);
   const [keepCategories, setKeepCategories] = useState(true);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -103,12 +106,12 @@ export function ClearDemoDialog({
           {option(false, '全部清空', '從完全空白開始，自己建立分類')}
         </div>
         <div className="flex justify-end gap-2 pt-1">
-          <button onClick={onCancel} className="px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-gray-100">取消</button>
+          <button onClick={onCancel} className={secondaryButton}>取消</button>
           <button
             onClick={() => onConfirm({ keepCategories })}
-            className="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+            className={primaryButton}
           >
-            確定清除
+            清除範例
           </button>
         </div>
       </div>

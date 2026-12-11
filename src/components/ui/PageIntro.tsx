@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from 'react';
-import { Lightbulb, X, HelpCircle } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown, Lightbulb, X, HelpCircle } from 'lucide-react';
 import { useStickyState } from '../../hooks/useStickyState';
 import { pageIntroKey } from '../../lib/onboardingKeys';
 
@@ -20,12 +20,14 @@ interface PageIntroProps {
  */
 export function PageIntro({ id, title, points, tip }: PageIntroProps) {
   const [dismissed, setDismissed] = useStickyState<boolean>(false, pageIntroKey(id));
+  // 手機先只顯示標題列,點了才展開,避免說明佔掉半個畫面
+  const [openOnPhone, setOpenOnPhone] = useState(false);
 
   if (dismissed) {
     return (
       <button
         onClick={() => setDismissed(false)}
-        className="mb-4 inline-flex items-center gap-1 text-xs text-gray-400 hover:text-indigo-600 transition-colors"
+        className="mb-4 inline-flex items-center gap-1 py-1 text-xs text-gray-500 hover:text-indigo-600 transition-colors"
       >
         <HelpCircle className="w-3.5 h-3.5" /> 這頁怎麼用？
       </button>
@@ -33,7 +35,7 @@ export function PageIntro({ id, title, points, tip }: PageIntroProps) {
   }
 
   return (
-    <div className="mb-6 relative bg-indigo-50/60 border border-indigo-100 rounded-2xl px-5 py-4 pr-10">
+    <div className="mb-6 relative bg-indigo-50/60 border border-indigo-100 rounded-2xl px-4 py-3 sm:px-5 sm:py-4 pr-10 sm:pr-10">
       <button
         onClick={() => setDismissed(true)}
         className="absolute top-3 right-3 p-1 text-indigo-300 hover:text-indigo-600 rounded-lg"
@@ -42,13 +44,23 @@ export function PageIntro({ id, title, points, tip }: PageIntroProps) {
       >
         <X className="w-4 h-4" />
       </button>
-      <p className="flex items-center gap-2 text-sm font-bold text-indigo-900">
+      <p className="hidden sm:flex items-center gap-2 text-sm font-bold text-indigo-900">
         <Lightbulb className="w-4 h-4 text-indigo-500" /> {title}
       </p>
-      <ul className="mt-2 space-y-1 text-xs text-indigo-900/80 leading-relaxed list-disc pl-5">
+      <button
+        onClick={() => setOpenOnPhone(o => !o)}
+        aria-expanded={openOnPhone}
+        className="sm:hidden w-full flex items-center gap-2 text-sm font-bold text-indigo-900 text-left"
+      >
+        <Lightbulb className="w-4 h-4 text-indigo-500" /> {title}
+        <ChevronDown className={`w-4 h-4 text-indigo-400 transition-transform ${openOnPhone ? 'rotate-180' : ''}`} />
+      </button>
+      <div className={openOnPhone ? '' : 'hidden sm:block'}>
+      <ul className="mt-2 space-y-1 text-[13px] text-indigo-900/80 leading-relaxed list-disc pl-5">
         {points.map((p, i) => <li key={i}>{p}</li>)}
       </ul>
-      {tip && <p className="mt-2 text-xs text-indigo-700 font-medium">👉 {tip}</p>}
+      {tip && <p className="mt-2 text-[13px] text-indigo-700 font-medium">👉 {tip}</p>}
+      </div>
     </div>
   );
 }

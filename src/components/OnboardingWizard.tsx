@@ -6,6 +6,7 @@ import { useDataActions, usePortfolioSummary } from '../context/AppContext';
 import { useAssetContext } from '../context/AssetContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useRepositories } from '../context/RepositoryContext';
+import { useEscape } from '../hooks/useEscape';
 import { isDemoAssets } from '../lib/demoData';
 import { PersonaPicker } from './onboarding/DemoDialogs';
 import { ImportModal } from './ImportModal';
@@ -22,15 +23,16 @@ export function OnboardingWizard() {
   const { mode } = useRepositories();
   const [showImport, setShowImport] = useState(false);
 
+  const hasNoData = assets.every(cat => cat.items.length === 0) && liabilities.length === 0;
+  const visible = !syncing && !showImport && !onboardingDone && (isDemoAssets(assets) || hasNoData);
+  const finish = () => setOnboardingDone(true);
+  useEscape(finish, visible);
+
   if (syncing) return null;
   if (showImport) {
     return <ImportModal onClose={() => { setShowImport(false); setOnboardingDone(true); }} />;
   }
-
-  const hasNoData = assets.every(cat => cat.items.length === 0) && liabilities.length === 0;
-  if (onboardingDone || !(isDemoAssets(assets) || hasNoData)) return null;
-
-  const finish = () => setOnboardingDone(true);
+  if (!visible) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">

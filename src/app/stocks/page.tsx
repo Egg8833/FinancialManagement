@@ -21,6 +21,7 @@ import { PlatformDatalist } from '../../components/stocks/PlatformDatalist';
 import { QUOTE_SOURCE_NOTICE } from '../../lib/siteInfo';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
+import { useToast } from '../../context/ToastContext';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { useDividendSync } from '../../hooks/useDividendSync';
 import { useStockActions } from '../../hooks/useStockActions';
@@ -66,6 +67,7 @@ export default function StocksPage() {
   useDividendSync({ auto: true });
   const { stockItems, stockQuotes, refreshQuotes, lastUpdated, dividendRecords, soldStocks, marketQuotes } = useStockContext();
   const actions = useStockActions();
+  const { toast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'holdings' | 'performance' | 'dividends' | 'history'>('holdings');
@@ -86,9 +88,11 @@ export default function StocksPage() {
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
-  const handleAdd = (item: StockItem) => {
+  const handleAdd = (item: StockItem, name: string) => {
     actions.add(item);
     setIsAdding(false);
+    setActiveTab('holdings');
+    toast(`已加入「${name}」`);
   };
 
   const {
@@ -112,20 +116,20 @@ export default function StocksPage() {
   return (
     <>
       <PlatformDatalist />
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">投資追蹤 (Stocks & Crypto)</h1>
-          <div className="flex items-center gap-2 mt-1">
+          <h1 className="text-2xl font-bold text-gray-900">投資</h1>
+          <div className="flex items-center flex-wrap gap-2 mt-1">
             <p className="text-sm text-gray-500">即時同步市場報價與損益計算</p>
             {lastUpdated && (
-              <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded flex items-center gap-1">
-                最後更新: {lastUpdated}
+              <span className="text-xs text-gray-500 bg-gray-100 pl-2 rounded flex items-center">
+                最後更新 {lastUpdated}
                 <button aria-label="重新整理報價" title="重新整理報價"
                   onClick={handleRefresh}
-                  className={`hover:text-indigo-600 transition-all ${isRefreshing ? 'animate-spin text-indigo-600' : ''}`}
+                  className={`p-2 hover:text-indigo-600 transition-all ${isRefreshing ? 'animate-spin text-indigo-600' : ''}`}
                   disabled={isRefreshing}
                 >
-                  <RotateCcw className="w-2.5 h-2.5" />
+                  <RotateCcw className="w-3.5 h-3.5" />
                 </button>
               </span>
             )}
@@ -144,23 +148,25 @@ export default function StocksPage() {
         </div>
         <button
           onClick={() => setIsAdding(!isAdding)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm"
+          className="flex items-center justify-center gap-2 px-4 py-2 shrink-0 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm"
         >
           <Plus className="w-4 h-4" />
-          新增追蹤標的
+          新增股票
         </button>
       </div>
+
+      {isAdding && <AddStockForm onAdd={handleAdd} onCancel={() => setIsAdding(false)} />}
 
       <PageIntro
         id="stocks"
         title="這頁可以幫你做什麼？"
         points={[
-          <>輸入股票代號（台股如 <code>2330.TW</code>、美股如 <code>AAPL</code>）、股數與平均成本，會自動抓即時股價算出損益。</>,
+          <>輸入股票代號（台股如 <code>2330</code>、美股如 <code>AAPL</code>）、數量與買入總金額，會自動抓即時股價算出損益。</>,
           <>持股市值會自動加總到首頁「投資」類別，美股依設定的匯率換算成台幣。</>,
           <>可記錄加碼、部分賣出、股利，在「績效與配置」分頁看 <Term k="含息報酬" />、<Term k="集中度" />、板塊配置與再平衡，「股利」分頁看配息日曆、健保補充保費與股利實際到手金額。</>,
           <>有做 <Term k="質押" /> 的話，填入擔保股數，系統會幫你盯 <Term k="維持率" />。</>,
         ]}
-        tip="按右上角「新增追蹤標的」加入第一檔股票，台股代號記得加上 .TW（例如 0050.TW）。"
+        tip="按「新增股票」加入第一檔，台股直接輸入 0050 這樣的代號就可以。"
       />
 
       <div className="flex gap-1 p-1 bg-gray-100 rounded-xl w-fit mb-6">
@@ -194,7 +200,7 @@ export default function StocksPage() {
         <div className="bg-white rounded-2xl shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden">
           <div className="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-wrap justify-between items-center gap-3">
             <h3 className="font-bold text-gray-900">
-              投資標的清單
+              持股清單
               {visibleItems.length !== stockItems.length && (
                 <span className="ml-2 text-xs font-normal text-gray-400">顯示 {visibleItems.length} / {stockItems.length}</span>
               )}
@@ -229,15 +235,12 @@ export default function StocksPage() {
             )}
           </div>
 
-          {isAdding && <AddStockForm onAdd={handleAdd} onCancel={() => setIsAdding(false)} />}
-
-
           <div>
             {stockItems.length === 0 && !isAdding && (
-              <div className="p-8 text-center text-gray-500 text-sm">目前沒有追蹤任何標的</div>
+              <div className="p-8 text-center text-gray-500 text-sm">還沒有持股。按上方「新增股票」，輸入代號、數量與買入總金額，就會自動抓股價算損益。</div>
             )}
             {stockItems.length > 0 && visibleItems.length === 0 && !quotesLoading && (
-              <div className="p-8 text-center text-gray-500 text-sm">沒有符合篩選條件的標的</div>
+              <div className="p-8 text-center text-gray-500 text-sm">沒有符合篩選條件的持股</div>
             )}
             {quotesLoading && (
               <div className="divide-y divide-gray-50">
@@ -269,12 +272,12 @@ export default function StocksPage() {
 
               return (
                 <div key={platform} className={groupIdx > 0 ? 'mt-4' : ''}>
-                  <div className={`flex items-center justify-between px-6 py-2.5 ${color.bg} border-y ${color.border}`}>
+                  <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 sm:px-6 py-2.5 ${color.bg} border-y ${color.border}`}>
                     <div className="flex items-center gap-2.5">
                       <span className={`w-1 h-4 rounded-full ${color.bar} inline-block`} />
                       <span className={`text-xs font-semibold ${color.text} tracking-wide`}>{platform}</span>
                     </div>
-                    <div className="flex items-center gap-6 text-xs tabular-nums">
+                    <div className="flex items-center flex-wrap gap-x-4 sm:gap-x-6 text-xs tabular-nums">
                       <span className="text-gray-500">市值 <span className="font-semibold text-gray-700">{f.num(gValueTWD)}</span></span>
                       <span className="text-gray-500">成本 <span className="font-semibold text-gray-700">{f.num(gCostTWD)}</span></span>
                       <span className={`font-semibold ${gProfit >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>

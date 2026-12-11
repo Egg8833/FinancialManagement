@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCw, Check } from 'lucide-react';
 import type { LoanItem } from '../../types';
+import { useEscape } from '../../hooks/useEscape';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 export function PaymentDueDialog({ loans: dueLoans, onRecord, onClose }: {
@@ -11,6 +12,7 @@ export function PaymentDueDialog({ loans: dueLoans, onRecord, onClose }: {
   onClose: () => void;
 }) {
   const mf = useMoneyFormat();
+  useEscape(onClose);
   // 固定用開啟當下的清單:記錄後該筆會從到期清單消失,沿用即時清單會提早關閉、漏掉還沒確認的
   const [loans] = useState(dueLoans);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
@@ -33,7 +35,7 @@ export function PaymentDueDialog({ loans: dueLoans, onRecord, onClose }: {
             <RefreshCw className="w-5 h-5 shrink-0" />
             <div>
               <h3 className="font-bold text-lg">還款提醒</h3>
-              <p className="text-sm text-white/80 mt-0.5">以下信貸的還款日已到，請確認是否已還款</p>
+              <p className="text-sm text-white/80 mt-0.5">以下貸款的還款日已到，請確認是否已還款</p>
             </div>
           </div>
         </div>
