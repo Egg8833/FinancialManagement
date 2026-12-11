@@ -11,7 +11,7 @@ import { EmailReportSender } from './EmailReportSender';
 
 /** 頂部「資料」選單:下載備份、還原備份、匯入 CSV/Excel、寄送報表 */
 export function DataManager() {
-  const { exportBackup, importBackup } = useBackup();
+  const { exportBackup, importBackup, ready } = useBackup();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
@@ -102,9 +102,9 @@ export function DataManager() {
         </button>
         {menuOpen && (
           <div role="menu" className="absolute right-0 mt-1 w-60 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-40">
-            <MenuItem icon={<Download className="w-4 h-4" />} label="下載備份" hint="把所有資料存成 JSON 檔" onClick={pick(handleExport)} />
-            <MenuItem icon={<RotateCcw className="w-4 h-4" />} label="從備份還原" hint="會覆蓋目前所有資料" onClick={pick(() => fileRef.current?.click())} />
-            <MenuItem icon={<Upload className="w-4 h-4" />} label="匯入 CSV / Excel" hint="批次新增資產、股票、收支" onClick={pick(() => setShowImportModal(true))} />
+            <MenuItem icon={<Download className="w-4 h-4" />} label="下載備份" hint={ready ? '把所有資料存成 JSON 檔' : LOADING_HINT} disabled={!ready} onClick={pick(handleExport)} />
+            <MenuItem icon={<RotateCcw className="w-4 h-4" />} label="從備份還原" hint={ready ? '會覆蓋目前所有資料' : LOADING_HINT} disabled={!ready} onClick={pick(() => fileRef.current?.click())} />
+            <MenuItem icon={<Upload className="w-4 h-4" />} label="匯入 CSV / Excel" hint={ready ? '批次新增資產、股票、收支' : LOADING_HINT} disabled={!ready} onClick={pick(() => setShowImportModal(true))} />
             <div className="border-t border-gray-100 my-1" />
             <MenuItem icon={<Mail className="w-4 h-4" />} label="寄送資產報表" hint="寄到登入帳號的 Email" onClick={pick(() => setShowReport(true))} />
           </div>
@@ -123,9 +123,11 @@ export function DataManager() {
   );
 }
 
-function MenuItem({ icon, label, hint, onClick }: { icon: React.ReactNode; label: string; hint: string; onClick: () => void }) {
+const LOADING_HINT = '雲端資料載入中，請稍候';
+
+function MenuItem({ icon, label, hint, onClick, disabled }: { icon: React.ReactNode; label: string; hint: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button role="menuitem" onClick={onClick} className="w-full flex items-start gap-2.5 px-4 py-2 text-left hover:bg-gray-50 transition-colors">
+    <button role="menuitem" onClick={onClick} disabled={disabled} className="w-full flex items-start gap-2.5 px-4 py-2 text-left hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
       <span className="mt-0.5 text-gray-500">{icon}</span>
       <span>
         <span className="block text-sm text-gray-800">{label}</span>

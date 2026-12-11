@@ -10,6 +10,7 @@ import { anyHeldMarketOpen, marketOpenStatus } from '../lib/stockCalc';
 import { MARKET_SYMBOLS } from '../lib/marketIndex';
 import { fetchQuotes } from '../lib/apiClient';
 import { cacheCloudPart, getCachedPart } from '../lib/cloudCache';
+import { pickQuotes } from '../lib/quoteMerge';
 
 /** 本機快取的上次報價 */
 type CachedQuotes = { stock: Record<string, StockQuote>; market: Record<string, StockQuote> };
@@ -78,14 +79,20 @@ export function StockProvider({ children }: { children: ReactNode }) {
 
   // 讀 symbolsRef 取最新持股,讓 refreshQuotes 保持穩定參考(不因持股變動而讓 context 換新)
   // 大盤指數一起查(同一次請求),沒有持股時也會查
+  const latestQuotes = useRef({ stock: stockQuotes, market: marketQuotes });
+  latestQuotes.current = { stock: stockQuotes, market: marketQuotes };
+  const requestSeq = useRef({ sent: 0, applied: 0 });
   const refreshQuotes = useCallback(async () => {
-    const held = Array.from(new Set(symbolsRef.current));
-    const symbols = Array.from(new Set([...held, ...MARKET_SYMBOLS]));
+    const symbols = Array.from(new Set([...symbolsRef.current, ...MARKET_SYMBOLS]));
+    const seq = ++requestSeq.current.sent;
     try {
       const { _stale, ...all } = await fetchQuotes<Record<string, StockQuote> & { _stale?: boolean }>(symbols);
-      const pick = (list: string[]) => Object.fromEntries(list.flatMap(s => (all[s] ? [[s, all[s]]] : []))) as Record<string, StockQuote>;
-      const quotes = pick(held);
-      const market = pick(MARKET_SYMBOLS);
+      // 較晚送出的請求已經先回來:這份是舊價格,不採用
+      if (seq < requestSeq.current.applied) return;
+      requestSeq.current.applied = seq;
+      // 以「現在」的持股為準(等待期間可能增減);回應缺少的沿用上次報價,避免市值跳回成本
+      const quotes = pickQuotes(symbolsRef.current, all, latestQuotes.current.stock);
+      const market = pickQuotes(MARKET_SYMBOLS, all, latestQuotes.current.market);
       // 價格都沒變(例如收盤後)就沿用原物件,避免整站跟著重新計算與渲染
       setStockQuotes(prev => (sameQuotes(prev, quotes) ? prev : quotes));
       setMarketQuotes(prev => (sameQuotes(prev, market) ? prev : market));

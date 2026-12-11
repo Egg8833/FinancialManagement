@@ -6,21 +6,25 @@ import { apiFetch, ApiError } from '../lib/apiClient';
 
 /** 已載入的細項(id → detail),跨開關視窗共用;快照建立後細項不會再變 */
 const cache = new Map<string, SnapshotDetail | null>();
+/** 這次查詢失敗(網路或伺服器暫時出錯):不再顯示載入中,下次開啟再試 */
+const failed = new Set<string>();
 const inflight = new Map<string, Promise<SnapshotDetail | null>>();
 
-function fetchDetail(id: string): Promise<SnapshotDetail | null> {
+export function fetchDetail(id: string): Promise<SnapshotDetail | null> {
   const cached = cache.get(id);
   if (cached !== undefined) return Promise.resolve(cached);
   let p = inflight.get(id);
   if (!p) {
+    failed.delete(id);
     p = apiFetch<{ data?: AssetSnapshot } | null>(`/api/user/snapshots/${encodeURIComponent(id)}`)
       .then(
         row => row?.data?.detail ?? null,
-        // 伺服器回錯誤(例如已刪除)視為沒有細項並快取;網路錯誤不快取,下次開啟再試
-        err => (err instanceof ApiError ? null : undefined),
+        // 已刪除(404)視為沒有細項並快取;其他錯誤(伺服器忙碌、限流、斷線)不快取,下次開啟再試
+        err => (err instanceof ApiError && err.status === 404 ? null : undefined),
       )
       .then(detail => {
         if (detail !== undefined) cache.set(id, detail);
+        else failed.add(id);
         return detail ?? null;
       })
       .finally(() => inflight.delete(id));
@@ -55,7 +59,7 @@ export function useSnapshotDetails(snaps: (AssetSnapshot | undefined)[]) {
     if (!s.hasDetail) continue;
     const c = cache.get(s.id);
     if (c) details.set(s.id, c);
-    else if (c === undefined) loading = true;
+    else if (c === undefined && !failed.has(s.id)) loading = true;
   }
   return { details, loading };
 }

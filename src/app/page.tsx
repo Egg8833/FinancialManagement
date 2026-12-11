@@ -66,7 +66,7 @@ export default function DashboardPage() {
   const setNetWorthGoal = (v: number) => setGoals(prev => upsertNetWorthGoal(prev, v));
   const { pledgeItems } = useLoanContext();
   const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, confirmAssetItems, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
-  const { undoToast } = useToast();
+  const { toast, undoToast } = useToast();
   const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, avgMonthlyExpense, avgMonthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
   const { loadDemoDataset, clearDemoData } = useDataActions();
   const { mode } = useRepositories();
@@ -94,7 +94,8 @@ export default function DashboardPage() {
     setDemoDismissed(false);
   };
   const handleApplyCategoryTemplates = () => {
-    void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: new Date().toISOString() }))]);
+    void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: new Date().toISOString() }))])
+      .catch(() => toast('儲存失敗，請稍後再試', 'error'));
   };
 
   const liquidAssets = useMemo(() => liquidAssetsOf(assets), [assets]);

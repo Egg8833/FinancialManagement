@@ -218,4 +218,39 @@ test.describe('雲端模式', () => {
     await expect(page.getByText('（未登入，資料只保存在這台裝置）')).toBeVisible();
     await expect(page.getByText('載入雲端資料失敗')).toBeHidden();
   });
+
+  test('Google 姓名與信箱只在登入時顯示,不寫進本機(登出後不留在共用電腦)', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    // 舊版會把 Google 帳號資料寫進這兩個鍵:登入後要清掉
+    await page.addInitScript(() => {
+      localStorage.setItem('app-user-name-v1', JSON.stringify('E2E 測試'));
+      localStorage.setItem('app-user-email-v1', JSON.stringify('e2e@test.local'));
+    });
+    await page.goto('/settings');
+    await expect(page.getByLabel('使用者名稱')).toHaveValue('E2E 測試');
+    await expect(page.getByLabel('個人信箱')).toHaveValue('e2e@test.local');
+    await expect.poll(() => page.evaluate(() => [
+      localStorage.getItem('app-user-name-v1'), localStorage.getItem('app-user-email-v1'),
+    ])).toEqual(['""', '""']);
+  });
+
+  test('負債載入失敗時,不會用少了負債的淨資產記錄當天快照', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    await page.route('**/api/user/liabilities', route => route.fulfill({ status: 500, json: { error: { code: 'internal', message: '' } } }));
+    const quoted = page.waitForResponse('**/api/quote**');
+    await page.goto('/');
+    await expect(page.getByText('載入雲端資料失敗，請重新整理頁面')).toBeVisible();
+    await quoted;
+    await page.waitForTimeout(1500);
+    expect(server.writes.filter(w => w.table === 'snapshots')).toEqual([]);
+  });
+
+  test('對照:全部載入成功時,會記錄當天快照', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    await page.goto('/');
+    await expect.poll(() => server.writes.filter(w => w.table === 'snapshots').length).toBe(1);
+  });
 });

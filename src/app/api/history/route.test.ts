@@ -38,3 +38,21 @@ describe('GET /api/history', () => {
     expect(res.headers.get('Cache-Control')).toBeNull();
   });
 });
+
+describe('上游失敗時的備援', () => {
+  it('有過期的舊資料就回傳舊資料,不回 500,也不讓瀏覽器快取', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = req();
+    chart.mockResolvedValueOnce({ quotes: [{ date: new Date('2026-11-03'), close: 100 }] });
+    const first = await (await GET(r)).json();
+    vi.setSystemTime(new Date('2026-12-03T00:00:00Z'));
+    chart.mockRejectedValueOnce(new Error('down'));
+    const res = await GET(new Request(r.url));
+    vi.useRealTimers();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(first);
+    expect(res.headers.get('Cache-Control')).toBeNull();
+  });
+});

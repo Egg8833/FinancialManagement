@@ -24,16 +24,17 @@ export function usePortfolioMetrics() {
   const { stockItems, stockQuotes, marketQuotes } = useStockContext();
   const cashflowSources = useCashflowSources();
   const {
-    assets, snapshots, assetsLoading: assetsDomainLoading, assetsCached,
+    assets, snapshots, assetsReady, assetsDisplayable,
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, saveSnapshot,
   } = useAssetContext();
   const appState = useAppStateContext();
 
   // 統一雲端載入旗標:資產網域與其餘網域共用的 app_state 批次拉取是兩條獨立的請求,
-  // 任一尚未完成都視為「雲端資料尚未確認」(syncing);有副作用的動作(自動快照、匯率、提醒彈窗…)要等它。
+  // 任一尚未完成(或載入失敗)都視為「雲端資料尚未確認」(syncing);有副作用的動作(自動快照、匯率、提醒彈窗…)要等它。
   // 兩邊都有上次的本機快取時可以先顯示,所以畫面用的 assetsLoading 為 false。
-  const syncing = assetsDomainLoading || !appState.ready;
-  const assetsLoading = syncing && !(assetsCached && (appState.ready || appState.cached));
+  // 載入失敗時也不顯示數字:少了一份資料算出的淨資產是錯的(已另外提示重新整理,回到分頁時也會自動重試)。
+  const syncing = !assetsReady || !appState.ready;
+  const assetsLoading = syncing && !(assetsDisplayable && (appState.ready || appState.cached));
 
   const netWorth = totalAssets - totalLiabilities;
 
