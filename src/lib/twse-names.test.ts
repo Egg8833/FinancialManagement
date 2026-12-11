@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const LISTED = 'https://openapi.twse.com.tw/v1/opendata/t187ap03_L';
-const OTC = 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes';
+const OTC = 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes';
 
 /** 每個測試重新載入模組,清掉記憶體快取 */
 async function load() {
