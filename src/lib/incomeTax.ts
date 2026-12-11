@@ -6,6 +6,8 @@ export interface TaxRules {
   rocYear: number;
   /** 免稅額(每人) */
   exemption: number;
+  /** 受扶養未成年子女的免稅額是否加 50%(所得稅法 115.8.21 修正,自 115 年度起) */
+  minorChildBonus: boolean;
   /** 標準扣除額 */
   standardSingle: number;
   standardMarried: number;
@@ -22,11 +24,11 @@ export interface TaxRules {
 /** 由舊到新。115 年度:財政部 114.11.27 台財稅字第 11404664070 號公告 */
 const RULES: TaxRules[] = [
   {
-    rocYear: 114, exemption: 97_000, standardSingle: 131_000, standardMarried: 262_000, salaryDeduction: 218_000,
+    rocYear: 114, exemption: 97_000, minorChildBonus: false, standardSingle: 131_000, standardMarried: 262_000, salaryDeduction: 218_000,
     savingsDeduction: 270_000, insurancePerPerson: 24_000, mortgageInterestCap: 300_000,
   },
   {
-    rocYear: 115, exemption: 101_000, standardSingle: 136_000, standardMarried: 272_000, salaryDeduction: 227_000,
+    rocYear: 115, exemption: 101_000, minorChildBonus: true, standardSingle: 136_000, standardMarried: 272_000, salaryDeduction: 227_000,
     savingsDeduction: 270_000, insurancePerPerson: 24_000, mortgageInterestCap: 300_000,
   },
 ];
@@ -46,6 +48,10 @@ export interface IncomeTaxInput {
   married: boolean;
   /** 受扶養親屬人數 */
   dependents: number;
+  /** 其中未成年子女人數 */
+  minorChildren: number;
+  /** 年滿 70 歲人數(本人、配偶、受扶養直系尊親屬),免稅額加 50% */
+  seniors: number;
   /** 全年存款利息 */
   interestIncome: number;
   /** 全年國內股利(合併或分開計稅另外比較) */
@@ -83,8 +89,12 @@ const clamp0 = (n: number) => Math.max(0, n);
 /** 綜所稅粗估:未含基本生活費差額、身障/幼兒/長照等特別扣除與最低稅負制 */
 export function estimateIncomeTax(input: IncomeTaxInput, year: number): IncomeTaxResult {
   const r = taxRulesFor(year);
-  const people = 1 + (input.married ? 1 : 0) + clamp0(Math.floor(input.dependents));
-  const exemptions = people * r.exemption;
+  const dependents = clamp0(Math.floor(input.dependents));
+  const people = 1 + (input.married ? 1 : 0) + dependents;
+  const minors = Math.min(clamp0(Math.floor(input.minorChildren)), dependents);
+  const seniors = Math.min(clamp0(Math.floor(input.seniors)), people - minors);
+  const raised = seniors + (r.minorChildBonus ? minors : 0);
+  const exemptions = (people + raised * 0.5) * r.exemption;
   const salaryDeduction = Math.min(clamp0(input.salary), r.salaryDeduction)
     + (input.married ? Math.min(clamp0(input.spouseSalary), r.salaryDeduction) : 0);
   const interest = clamp0(input.interestIncome);

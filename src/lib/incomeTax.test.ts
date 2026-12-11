@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { estimateIncomeTax, looksLikeMortgage, taxRulesFor, type IncomeTaxInput } from './incomeTax';
 
 const base: IncomeTaxInput = {
-  salary: 1_000_000, spouseSalary: 0, married: false, dependents: 0,
+  salary: 1_000_000, spouseSalary: 0, married: false, dependents: 0, minorChildren: 0, seniors: 0,
   interestIncome: 0, dividends: 0, insurancePremiums: 0, mortgageInterest: 0, otherItemized: 0,
 };
 
@@ -19,6 +19,25 @@ describe('estimateIncomeTax', () => {
     // 1,000,000 − 101,000 − 136,000 − 227,000 = 536,000 → 5% = 26,800
     expect(estimateIncomeTax(base, 2026)).toMatchObject({ netIncome: 536_000, tax: 26_800 });
     expect(estimateIncomeTax({ ...base, married: true }, 2026).standard).toBe(272_000);
+  });
+
+  it('未成年子女與年滿 70 歲者免稅額加 50%', () => {
+    // 夫妻 + 2 名未成年子女 + 1 名 70 歲以上父母:101,000 × 2 + 151,500 × 3
+    const family = { ...base, married: true, dependents: 3, minorChildren: 2, seniors: 1 };
+    expect(estimateIncomeTax(family, 2026)).toMatchObject({ people: 5, exemptions: 656_500 });
+  });
+
+  it('未成年子女加成從 115 年度開始,114 年度只有 70 歲以上加成', () => {
+    const family = { ...base, dependents: 2, minorChildren: 1, seniors: 1 };
+    // 97,000 × 2 + 145,500
+    expect(estimateIncomeTax(family, 2025).exemptions).toBe(339_500);
+  });
+
+  it('加成人數不會超過申報戶內的人數', () => {
+    // 沒有受扶養親屬時,未成年子女不計;本人可年滿 70 歲
+    expect(estimateIncomeTax({ ...base, minorChildren: 3, seniors: 5 }, 2026).exemptions).toBe(151_500);
+    // 同一人不會同時算未成年子女與 70 歲以上
+    expect(estimateIncomeTax({ ...base, dependents: 1, minorChildren: 1, seniors: 5 }, 2026).exemptions).toBe(303_000);
   });
 
   it('還沒公告的年度沿用最新規定,太早的年度用最舊的', () => {
