@@ -80,18 +80,14 @@ export default function CashFlowPage() {
   const incomeItems  = viewRecord.income;
   const expenseItems = viewRecord.expense;
 
-  const setViewIncome = (fn: (prev: CashFlowItem[]) => CashFlowItem[]) => {
-    setMonthlyRecords(prev => ({
-      ...prev,
-      [viewKey]: { income: fn(viewRecord.income), expense: viewRecord.expense },
-    }));
+  // 以 prev(最新值)為基礎計算:版本衝突重送時,才不會用畫面上的舊值蓋掉其他裝置的修改
+  const updateView = (fn: (rec: MonthRecord) => MonthRecord) => {
+    setMonthlyRecords(prev => ({ ...prev, [viewKey]: fn(prev[viewKey] ?? viewRecord) }));
   };
-  const setViewExpense = (fn: (prev: CashFlowItem[]) => CashFlowItem[]) => {
-    setMonthlyRecords(prev => ({
-      ...prev,
-      [viewKey]: { income: viewRecord.income, expense: fn(viewRecord.expense) },
-    }));
-  };
+  const setViewIncome = (fn: (prev: CashFlowItem[]) => CashFlowItem[]) =>
+    updateView(rec => ({ ...rec, income: fn(rec.income) }));
+  const setViewExpense = (fn: (prev: CashFlowItem[]) => CashFlowItem[]) =>
+    updateView(rec => ({ ...rec, expense: fn(rec.expense) }));
   // 支援 /cashflow#category 這類連結直接開啟指定分頁(例如首頁的預算提醒)。
   // 頁面只在用戶端掛載後才渲染(見 ClientLayout),可直接讀 location
   const [activeTab, setActiveTab] = useState<'flow' | 'category' | 'annual'>(() => {

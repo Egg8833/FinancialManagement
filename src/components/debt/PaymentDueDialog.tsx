@@ -5,12 +5,14 @@ import { RefreshCw, Check } from 'lucide-react';
 import type { LoanItem } from '../../types';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
-export function PaymentDueDialog({ loans, onRecord, onClose }: {
+export function PaymentDueDialog({ loans: dueLoans, onRecord, onClose }: {
   loans: LoanItem[];
   onRecord: (id: string) => void;
   onClose: () => void;
 }) {
   const mf = useMoneyFormat();
+  // 固定用開啟當下的清單:記錄後該筆會從到期清單消失,沿用即時清單會提早關閉、漏掉還沒確認的
+  const [loans] = useState(dueLoans);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
 
   const handleConfirm = (id: string) => {

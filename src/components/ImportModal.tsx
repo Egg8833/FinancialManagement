@@ -21,11 +21,12 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
   const [importType, setImportType] = useState<ImportType | null>(null);
   const [parseResult, setParseResult] = useState<AnyParseResult | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const genId = () => `csv-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-  const handleConfirm = () => {
-    if (!parseResult || !importType) return;
+  const handleConfirm = async () => {
+    if (!parseResult || !importType || saving) return;
 
     if (importType === 'stocks') {
       const validRows = validRowsOf(parseResult as ParseResult<ParsedStock>);
@@ -33,7 +34,15 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
       toast(`已匯入 ${validRows.length} 筆股票`);
     } else if (importType === 'assets') {
       const validRows = validRowsOf(parseResult as ParseResult<ParsedAsset>);
-      void replaceAssets(appendImportedAssets(assets, validRows, genId)).catch(() => toast('匯入儲存失敗，請稍後再試', 'error'));
+      // 存檔成功才顯示「已匯入」;失敗時視窗留著,可以再按一次
+      setSaving(true);
+      try {
+        await replaceAssets(appendImportedAssets(assets, validRows, genId));
+      } catch {
+        toast('匯入儲存失敗，請稍後再試', 'error');
+        setSaving(false);
+        return;
+      }
       toast(`已匯入 ${validRows.length} 筆資產`);
     } else {
       const validRows = validRowsOf(parseResult as ParseResult<ParsedCashflow>);
@@ -92,7 +101,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
             </>
           )}
           {step === 3 && importType && parseResult && (
-            <Step3Preview importType={importType} result={parseResult} onConfirm={handleConfirm} />
+            <Step3Preview importType={importType} result={parseResult} onConfirm={() => { void handleConfirm(); }} />
           )}
         </div>
 

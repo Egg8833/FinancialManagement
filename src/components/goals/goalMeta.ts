@@ -1,6 +1,8 @@
 /** 財務目標的圖示、顏色等共用常數 */
 import { Target, Home, Car, Plane, Shield, BookOpen, TrendingUp, type LucideProps } from 'lucide-react';
 import type { FinancialGoal } from '../../types';
+import { localDateStr } from '../../lib/dateUtils';
+import { daysBetween } from '../../lib/todaySummary';
 
 export const GOAL_ICONS: Record<FinancialGoal['icon'], React.FC<LucideProps>> = {
   home: Home,
@@ -31,6 +33,7 @@ export const COLOR_OPTIONS = [
   { label: '紫色', value: '#8b5cf6' },
 ];
 
-export function daysUntil(deadline: string): number {
-  return Math.ceil((new Date(deadline).getTime() - Date.now()) / 86_400_000);
+/** 距離目標日還有幾天(日曆天;今天 = 0,已過 = 負數) */
+export function daysUntil(deadline: string, today: string = localDateStr()): number {
+  return daysBetween(today, deadline);
 }

@@ -108,6 +108,34 @@ describe('computeUserReport', () => {
     ]);
   });
 
+  it('質押警示附上各平台的追繳價與股票名稱', async () => {
+    await appStateStore.create(db, 'u1', 'stockItems', {
+      id: 'stockItems',
+      value: [{ id: 'st1', symbol: '2330.TW', shares: 1000, avgCost: 500, collateralShares: 1000, platform: '元大' }],
+    });
+    await appStateStore.create(db, 'u1', 'stakingItems', {
+      id: 'stakingItems',
+      value: [{ id: 's1', name: '借款A', protocol: '元大', amount: 1000000, value: 1000000, apy: 2.5 }],
+    });
+    vi.mocked(getQuotes).mockResolvedValue({
+      data: { '2330.TW': { price: 1500, changePercent: 1, currency: 'TWD', shortName: '台積電' } }, stale: false,
+    });
+    const { pledgeAlert } = await computeUserReport(db, 'u1');
+    expect(pledgeAlert?.pledgeData[0].callPrices).toEqual({
+      dropPct: expect.closeTo(13.33, 1),
+      holdings: [{ symbol: '2330.TW', name: '台積電', price: 1500, callPrice: expect.closeTo(1300) }],
+    });
+  });
+
+  it('查不到報價的持股以成本計市值、損益為 0,與總資產一致', async () => {
+    await appStateStore.create(db, 'u1', 'stockItems', {
+      id: 'stockItems', value: [{ id: 'st1', symbol: '2330.TW', shares: 1000, avgCost: 500000 }],
+    });
+    vi.mocked(getQuotes).mockResolvedValue({ data: {}, stale: false });
+    const { reportPayload } = await computeUserReport(db, 'u1');
+    expect(reportPayload.stockItems[0]).toMatchObject({ marketValueTWD: 500000, unrealizedPnL: 0, unrealizedPnLPct: 0 });
+  });
+
   it('已還清的質押、信貸不計入負債、每月支出與質押警示', async () => {
     await appStateStore.create(db, 'u1', 'stockItems', {
       id: 'stockItems',

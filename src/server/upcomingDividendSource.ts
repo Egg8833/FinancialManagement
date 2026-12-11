@@ -1,7 +1,7 @@
 import { yf } from './yahoo';
 import { createTtlCache } from '../lib/ttlCache';
 import { createSharedCache } from './sharedCache';
-import { localDateStr } from '../lib/dateUtils';
+import { dateStrInTimeZone } from '../lib/dateUtils';
 import { getMarket } from '../lib/stockUtils';
 import { mapWithConcurrency } from '../lib/concurrency';
 import {
@@ -81,7 +81,7 @@ async function loadYahoo(symbol: string, today: string): Promise<AnnouncedDivide
   }
 }
 
-export async function getUpcomingDividendData(symbols: string[], today = localDateStr()): Promise<UpcomingDividendData> {
+export async function getUpcomingDividendData(symbols: string[], today = dateStrInTimeZone()): Promise<UpcomingDividendData> {
   const unique = [...new Set(symbols)];
   const tw = unique.filter(s => getMarket(s) === '台股');
   const others = unique.filter(s => getMarket(s) !== '台股');

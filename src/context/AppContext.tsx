@@ -22,7 +22,6 @@ import { totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import { buildDemoDataset, type DemoPersonaKey } from '../lib/demoData';
 import { usePortfolioMetrics } from './app/usePortfolioMetrics';
 import { useDataActionHandlers } from './app/useDataActionHandlers';
-import { useGoogleIdentitySync } from './app/useGoogleIdentitySync';
 import { useAutoDailySnapshot } from './app/useAutoDailySnapshot';
 import { useFxAutoUpdate } from './app/useFxAutoUpdate';
 import { useLegacyUsdMigration } from './app/useLegacyUsdMigration';
@@ -104,9 +103,8 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
     totalCollateralValueTWD, takeSnapshot,
   } = usePortfolioMetrics();
-  const { clearAllData, loadDemoDataset, clearDemoData } = useDataActionHandlers(setGoals);
+  const { clearAllData, loadDemoDataset, clearDemoData } = useDataActionHandlers(setGoals, syncing);
 
-  useGoogleIdentitySync();
   useAutoDailySnapshot({ syncing, netWorth, takeSnapshot });
   useLegacyUsdMigration(syncing);
   useFxAutoUpdate(syncing);

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
+import { useRepositories } from '../context/RepositoryContext';
+import { useAppStateContext } from '../context/AppStateContext';
 import {
   buildAutoDividendRecords, earliestBuyDate, isUSDPosition, type DividendPosition,
 } from '../lib/stockCalc';
@@ -62,12 +64,16 @@ export function useDividendSync({ auto = false }: { auto?: boolean } = {}) {
   }, [stockItems, soldStocks, stockQuotes, setDividendRecords, toast]);
 
   const hasData = stockItems.length + soldStocks.length > 0;
+  // 確認登入前可能是訪客範例持股、雲端載入前可能是舊快取(寫入也會被拒絕),都還不能同步
+  const { sessionStatus } = useRepositories();
+  const { ready: stateReady } = useAppStateContext();
+  const confirmed = sessionStatus !== 'loading' && stateReady;
   useEffect(() => {
     // 持股資料可能在掛載後才載入,等有持股再同步
-    if (!auto || autoSynced || !hasData) return;
+    if (!auto || autoSynced || !confirmed || !hasData) return;
     autoSynced = true;
     sync({ silent: true });
-  }, [auto, hasData, sync]);
+  }, [auto, confirmed, hasData, sync]);
 
   return { sync, isSyncing };
 }

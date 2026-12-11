@@ -45,6 +45,8 @@ export async function GET(request: Request) {
     return NextResponse.json(data, { headers: BROWSER_CACHE });
   } catch (error: unknown) {
     console.error('Error fetching history:', error instanceof Error ? error.message : String(error));
+    // 有過期的舊資料就先用(不讓瀏覽器快取,下次再查一次)
+    if (cached) return NextResponse.json(cached.value);
     return NextResponse.json({ error: 'Failed to fetch history' }, { status: 500 });
   }
 }

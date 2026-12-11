@@ -46,4 +46,28 @@ test.describe('各頁面', () => {
     await expect(page.getByRole('button', { name: '顯示金額' }).first()).toBeVisible();
     await expect(page.getByText('****').first()).toBeVisible();
   });
+
+  test('清除所有資料:預算與年度手動調整也會清掉,且不會留下快照', async ({ seeded: page, isMobile }) => {
+    test.skip(isMobile, '使用者選單只在桌機顯示');
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('e2e-clear-seeded')) return;
+      sessionStorage.setItem('e2e-clear-seeded', '1');
+      localStorage.setItem('compass-category-budgets', JSON.stringify({ 餐飲: 8000 }));
+      localStorage.setItem('app-monthly-overrides-v1', JSON.stringify({ '2026-1': { fixedIncome: 1 } }));
+    });
+    const read = (key: string) => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null') as unknown, key);
+    await page.goto('/cashflow#annual');
+    await expect(page.getByRole('heading', { name: '年度現金流追蹤' })).toBeVisible();
+    // 先等當天快照自動記錄完成,才能確認清除後沒有殘留
+    await expect.poll(async () => ((await read('app-snapshots-v1')) as unknown[] | null)?.length).toBe(1);
+    await page.getByRole('button', { name: '使用者選單' }).click();
+    await page.getByRole('button', { name: '一鍵清除資料' }).click();
+    await page.getByRole('button', { name: '確認刪除' }).click();
+    await expect.poll(() => read('app-assets-v1')).toEqual([]);
+    await expect.poll(() => read('app-stocks-v1')).toEqual([]);
+    await expect.poll(() => read('compass-category-budgets')).toEqual({});
+    await page.waitForTimeout(1000);
+    expect(await read('app-snapshots-v1')).toEqual([]);
+    expect((await read('app-monthly-overrides-v1')) ?? {}).toEqual({});
+  });
 });

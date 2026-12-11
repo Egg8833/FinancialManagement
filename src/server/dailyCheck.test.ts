@@ -198,6 +198,44 @@ describe('runDailyCheck', () => {
     vi.useRealTimers();
   });
 
+  it('某一封寄失敗時,其他提醒照常寄出,並記錄失敗', async () => {
+    await createTestUser(db, 'u1');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-31T01:00:00Z')); // 週一
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sent: string[] = [];
+    const sendEmail = vi.fn(async ({ subject }: { subject: string }) => {
+      if (subject.includes('資產報表')) throw new Error('smtp down');
+      sent.push(subject);
+    });
+    const summary = await runDailyCheck({
+      getDb: () => db, sendEmail,
+      computeUserReport: async () => baseReport({
+        reportSchedule: 'weekly',
+        pledgeAlert: { level: 'danger', platform: '元大', ratio: 120, pledgeData: [] },
+      }),
+    });
+    vi.useRealTimers();
+    errorSpy.mockRestore();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('[緊急]');
+    expect(summary).toMatchObject({ reportsSent: 0, alertsSent: 1, failures: [{ userId: 'u1', error: 'smtp down' }] });
+  });
+
+  it('「今天」以台灣時間為準:台灣週一清晨(UTC 仍是週日)也會寄週報', async () => {
+    await createTestUser(db, 'u1');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-30T22:00:00Z')); // 台灣 8/31(一) 06:00
+    const summary = await runDailyCheck({
+      getDb: () => db, sendEmail: vi.fn().mockResolvedValue({}),
+      computeUserReport: async () => baseReport({ reportSchedule: 'weekly' }),
+    });
+    vi.useRealTimers();
+    expect(summary.reportsSent).toBe(1);
+    const row = await appStateStore.get(db, 'u1', 'lastReportSent');
+    expect((row?.data as { value: string }).value).toBe('2026-08-31');
+  });
+
   describe('股利', () => {
     const dividendInput = {
       stocks: [{ symbol: '2330.TW', shares: 1000 }], records: [],

@@ -6,7 +6,7 @@ import { useCashFlowContext } from '../context/CashFlowContext';
 import { useLoanContext } from '../context/LoanContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
-import { useGoals } from '../context/AppContext';
+import { useGoals, usePortfolioSummary } from '../context/AppContext';
 import { useBillsContext } from '../context/BillsContext';
 import { buildBackup, applyBackup, type ApplyBackupSetters, type ApplyBackupResult } from '../lib/backup';
 import { localDateStr } from '../lib/dateUtils';
@@ -29,6 +29,8 @@ export function useBackup() {
   const { status } = useSession();
   const { mode } = useRepositories();
   const isGoogleLinked = status === 'authenticated';
+  // 雲端資料確認前,畫面上可能是上次的快取:匯出會存到舊資料,匯入則會被拒絕
+  const { syncing } = usePortfolioSummary();
 
   /** 雲端模式的快照列表只有摘要,備份時另外取完整資料(含細項);失敗則退回摘要 */
   const loadFullSnapshots = async (): Promise<AssetSnapshot[]> => {
@@ -117,5 +119,5 @@ export function useBackup() {
     ...overrides,
   }, { allowIdentityOverride: !isGoogleLinked });
 
-  return { exportBackup, importBackup };
+  return { exportBackup, importBackup, ready: !syncing };
 }

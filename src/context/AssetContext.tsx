@@ -4,7 +4,7 @@ import { createContext, useContext, ReactNode, useMemo, useCallback, useRef } fr
 import { insertAt } from '../lib/undo';
 import type { AssetCategory, AssetItem, LiabilityItem, AssetSnapshot, PledgeItem, LoanItem } from '../types';
 import { useRepositories } from './RepositoryContext';
-import { useSyncedCollection } from '../hooks/useSyncedCollection';
+import { useSyncedCollection, summarizeViews } from '../hooks/useSyncedCollection';
 import { planSnapshotSave, persistSnapshotSave } from '../lib/snapshotMerge';
 import { ConflictError } from '../repositories/types';
 import { ApiError } from '../lib/apiClient';
@@ -22,9 +22,10 @@ interface AssetContextType {
   assets: AssetCategory[];
   liabilities: LiabilityItem[];
   snapshots: AssetSnapshot[];
-  assetsLoading: boolean;               // cloud 模式初載;guest 模式恆 false(首次 render 後)
-  /** 載入中,但三份資料都有上次的本機快取可先顯示(仍不可寫入) */
-  assetsCached: boolean;
+  /** 三份資料都已載入成功;載入中或任一份失敗都是 false(guest 模式首次 render 後恆 true) */
+  assetsReady: boolean;
+  /** 三份資料都有內容可顯示(載入成功,或載入中但有上次的本機快取) */
+  assetsDisplayable: boolean;
   combinedAssets: AssetCategory[];
   combinedLiabilities: LiabilityItem[];
   totalAssets: number;
@@ -51,7 +52,8 @@ interface AssetContextType {
   replaceAssets(data: AssetCategory[]): Promise<void>;
   replaceLiabilities(data: LiabilityItem[]): Promise<void>;
   replaceSnapshots(data: AssetSnapshot[]): Promise<void>;
-  clearAssetData(): void;
+  /** 整批換掉資產與負債,成功後再清空快照;換資產失敗時 reject,快照與其他資料都不動 */
+  resetAssetData(data: { assets: AssetCategory[]; liabilities: LiabilityItem[] }, beforeClearSnapshots?: () => void): Promise<void>;
 }
 
 const AssetContext = createContext<AssetContextType | undefined>(undefined);
@@ -99,8 +101,7 @@ export function AssetProvider({
   const assets = useMemo(() => applyFxToAssets(assetsCol.items, fxRates), [assetsCol.items, fxRates]);
   const liabilities = liabCol.items;
   const snapshots = snapCol.items;
-  const assetsLoading = assetsCol.loading || liabCol.loading || snapCol.loading;
-  const assetsCached = [assetsCol, liabCol, snapCol].every(c => !c.loading || c.cached);
+  const { ready: assetsReady, displayable: assetsDisplayable } = summarizeViews([assetsCol, liabCol, snapCol]);
 
   // 復原用:undo 可能在刪除後數秒才觸發,需讀最新狀態而非刪除當下的 closure
   const latest = useRef({ assets, liabilities, assetsCol, liabCol });
@@ -217,19 +218,15 @@ export function AssetProvider({
   const replaceLiabilities = liabCol.replace;
   const replaceSnapshots = snapCol.replace;
 
-  const clearAssetData = useCallback(() => {
-    void (async () => {
-      try {
-        await Promise.all([
-          assetsCol.replace([]),
-          liabCol.replace([]),
-          snapCol.replace([]),
-        ]);
-      } catch {
-        toast('清除失敗，請稍後再試', 'error');
-      }
-    })();
-  }, [assetsCol, liabCol, snapCol, toast]);
+  const resetAssetData = useCallback(async (
+    data: { assets: AssetCategory[]; liabilities: LiabilityItem[] },
+    beforeClearSnapshots?: () => void,
+  ) => {
+    await Promise.all([replaceAssets(data.assets), replaceLiabilities(data.liabilities)]);
+    beforeClearSnapshots?.();
+    // 快照最後清:換資料的途中淨資產會變動,可能觸發當天自動快照
+    await replaceSnapshots([]);
+  }, [replaceAssets, replaceLiabilities, replaceSnapshots]);
 
   // ── 衍生值(呼叫 src/lib/assetCalc.ts 的共用純函式,前端與伺服器 cron 共用同一份邏輯)──
   const combinedAssets = useMemo(
@@ -247,22 +244,22 @@ export function AssetProvider({
   const monthlyAssetInterest = useMemo(() => monthlyInterestFromAssets(assets), [assets]);
 
   const value = useMemo(() => ({
-    assets, liabilities, snapshots, assetsLoading, assetsCached,
+    assets, liabilities, snapshots, assetsReady, assetsDisplayable,
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
     addCategory, updateCategory, removeCategory,
     addAssetItem, updateAssetItem, confirmAssetItems, removeAssetItem, restoreAssetItem, reorderAssetItems,
     addLiability, updateLiability, removeLiability, restoreLiability,
     saveSnapshot, removeSnapshot,
     replaceAssets, replaceLiabilities, replaceSnapshots,
-    clearAssetData,
-  }), [assets, liabilities, snapshots, assetsLoading, assetsCached,
+    resetAssetData,
+  }), [assets, liabilities, snapshots, assetsReady, assetsDisplayable,
       combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, monthlyAssetInterest,
       addCategory, updateCategory, removeCategory,
       addAssetItem, updateAssetItem, confirmAssetItems, removeAssetItem, restoreAssetItem, reorderAssetItems,
       addLiability, updateLiability, removeLiability, restoreLiability,
       saveSnapshot, removeSnapshot,
       replaceAssets, replaceLiabilities, replaceSnapshots,
-      clearAssetData]);
+      resetAssetData]);
 
   return (
     <AssetContext.Provider value={value}>

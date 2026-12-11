@@ -20,7 +20,7 @@ import { FxRatesCard } from '../../components/settings/FxRatesCard';
 export default function SettingsPage() {
   const { userName, setUserName, userEmail, setUserEmail, setOnboardingDone } = useSettingsContext();
   const { assets } = useAssetContext();
-  const { exportBackup, importBackup } = useBackup();
+  const { exportBackup, importBackup, ready: backupReady } = useBackup();
   const { toast } = useToast();
   const { data: session, status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated' && !!session;
@@ -48,8 +48,7 @@ export default function SettingsPage() {
     return () => clearTimeout(timer);
   }, [saved]);
 
-  // 姓名/Email 的 Google 同步邏輯在 AppContext 全域處理（不依賴是否造訪過此頁）；
-  // 這裡只需讓本地顯示值跟著 context 走
+  // 登入時姓名/Email 由 SettingsContext 提供 Google 帳號的值，這裡只需讓輸入框跟著走
   useEffect(() => {
     if (!isGoogleLinked) return;
     setLocalName(userName);
@@ -237,14 +236,18 @@ export default function SettingsPage() {
           <div className="p-6 flex flex-col sm:flex-row gap-4">
             <button
               onClick={handleExport}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200"
+              disabled={!backupReady}
+              title={backupReady ? undefined : '雲端資料載入中，請稍候'}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
               匯出備份 (JSON)
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white text-gray-700 border border-gray-200 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+              disabled={!backupReady}
+              title={backupReady ? undefined : '雲端資料載入中，請稍候'}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white text-gray-700 border border-gray-200 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Upload className="w-4 h-4" />
               匯入備份

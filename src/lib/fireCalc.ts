@@ -17,6 +17,8 @@ export type MonteCarloInput = {
   maxYears?: number;        // default 50
   taxRate?: number;         // e.g. 0.05 (5% effective tax)
   lifeEvents?: LifeEvent[];
+  /** 目標退休年齡:只用於顯示的目標金額(通膨調整到該年) */
+  targetRetirementAge?: number;
 };
 
 export type MonteCarloYearData = {
@@ -60,18 +62,16 @@ export function runMonteCarlo(input: MonteCarloInput): MonteCarloResult {
     const path: number[] = [startWealth];
     let w = startWealth;
     let currentMonthlyInvestment = input.monthlyInvestment;
-    // retirement expense changes via life events are tracked but not yet applied to simulation
-
 
     for (let y = 1; y <= maxYears; y++) {
       const age = input.currentAge + y;
-      
+
       // Apply life events for this YEAR (age reaching)
       const events = input.lifeEvents?.filter(e => e.age === age) ?? [];
       let extraLumpSum = 0;
       events.forEach(e => {
         if (e.type === 'income_jump') currentMonthlyInvestment += e.amount;
-if (e.type === 'one_time_lump_sum') extraLumpSum += e.amount;
+        if (e.type === 'one_time_lump_sum') extraLumpSum += e.amount;
       });
 
       const annualReturn = normalRandom(input.annualReturnRate, input.volatility);
@@ -86,12 +86,14 @@ if (e.type === 'one_time_lump_sum') extraLumpSum += e.amount;
     return path;
   });
 
-  const fireNumber = input.retirementMonthlyExpense * 12 / swr;
+  // 門檻與 calculateFire 一致:每年隨通膨提高(資產是名目金額,門檻也要用當年物價)
+  const targetAt = (y: number) => calcFireNumber(input.retirementMonthlyExpense, input.inflationRate, y, swr);
+  const fireNumber = targetAt((input.targetRetirementAge ?? input.currentAge) - input.currentAge);
 
   const byYear: MonteCarloYearData[] = [];
   for (let y = 0; y <= maxYears; y++) {
     const sorted = paths.map(p => p[y]).sort((a, b) => a - b);
-    const successCount = sorted.filter(w => w >= fireNumber).length;
+    const successCount = sorted.filter(w => w >= targetAt(y)).length;
     byYear.push({
       year: currentYear + y,
       age: input.currentAge + y,
@@ -166,9 +168,9 @@ function scenarioRates(input: FireInput, scenario: FireScenario): Rates {
   }
 }
 
-function calcFireNumber(monthlyExpense: number, inflationRate: number, yearsToRetire: number, swr = 0.04): number {
-  const realMonthlyExpense = monthlyExpense * Math.pow(1 + inflationRate, Math.max(0, yearsToRetire));
-  return realMonthlyExpense * 12 / swr;
+/** years 年後要有多少資產才夠退休:以當年物價計的年支出 ÷ 提領率 */
+function calcFireNumber(monthlyExpense: number, inflationRate: number, years: number, swr = 0.04): number {
+  return monthlyExpense * Math.pow(1 + inflationRate, Math.max(0, years)) * 12 / swr;
 }
 
 const SCENARIOS: FireScenario[] = ['conservative', 'neutral', 'optimistic'];
@@ -226,7 +228,7 @@ export function calculateFire(input: FireInput): FireResult {
       const targetFireNumber = calcFireNumber(
         currentBaseMonthlyExpense[scenario],
         rates.inflationRate,
-        Math.max(0, input.targetRetirementAge - age),
+        year, // 資產是名目金額,門檻也要用當年的物價
         swr,
       );
 

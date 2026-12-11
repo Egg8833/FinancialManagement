@@ -41,6 +41,8 @@ export async function GET(request: Request) {
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('Error fetching dividends:', message);
+    // 有過期的舊資料就先用(不讓瀏覽器快取,下次再查一次)
+    if (cached) return NextResponse.json(cached.value);
     return NextResponse.json({ error: 'Failed to fetch dividends' }, { status: 500 });
   }
 }

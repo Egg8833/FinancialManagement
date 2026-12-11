@@ -4,13 +4,13 @@ import { useMemo } from 'react';
 import { CalendarCheck, Flag } from 'lucide-react';
 import { useLoanContext } from '../context/LoanContext';
 import type { LoanItem } from '../types';
+import { addMonthsToDateStr, localDateStr } from '../lib/dateUtils';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 function calcPayoffDate(loan: LoanItem): Date {
   if (loan.remainingPeriods <= 0) return new Date();
-  const base = loan.nextPaymentDate ? new Date(loan.nextPaymentDate) : new Date();
-  base.setMonth(base.getMonth() + loan.remainingPeriods - 1);
-  return base;
+  // 以日期字串加月份:月底的繳款日不會跳到下一個月
+  return new Date(`${addMonthsToDateStr(loan.nextPaymentDate?.slice(0, 10) || localDateStr(), loan.remainingPeriods - 1)}T00:00:00`);
 }
 
 function fmtYM(d: Date): string {

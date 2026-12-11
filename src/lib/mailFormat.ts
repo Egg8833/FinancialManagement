@@ -1,4 +1,5 @@
 /** 信件共用的格式化與跳脫工具(報表信、提醒信共用) */
+import { APP_TIME_ZONE } from './dateUtils';
 
 /** 台股股數:整張顯示「N 張」,零股顯示「N 股」,兩者都有時「N 張 M 股」(不可四捨五入成整張) */
 export function formatTwShares(shares: number): string {
@@ -39,9 +40,16 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-/** 信件日期:2026年12月7日 星期一 */
+/** 信件日期:2026年12月7日 星期一(台灣時區;伺服器在 UTC) */
 export function emailDate(at: Date = new Date()): string {
-  return at.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  return at.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', timeZone: APP_TIME_ZONE });
+}
+
+/** 擔保品查不到報價時的附註 */
+export function emailUnquotedNote(symbols: string[] | undefined): string {
+  if (!symbols?.length) return '';
+  const names = symbols.map(s => escapeHtml(s.replace(/\.TWO?$/, ''))).join('、');
+  return `<div style="font-size:11px;color:#9ca3af;">${names} 暫時查不到報價，沒有計入，實際維持率會比較高</div>`;
 }
 
 /** 信件金額(四捨五入到元) */

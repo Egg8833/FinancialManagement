@@ -1,8 +1,8 @@
-import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf } from './pledgeCalc';
+import { PLEDGE_CALL_RATIO, PLEDGE_WARN_RATIO, pledgeStatusOf, type PledgeRatio } from './pledgeCalc';
 import { QUOTE_SOURCE_NOTICE } from './siteInfo';
 import type { DividendOutlookItem } from './dividendOutlook';
 import type { PriceAlertHit } from './priceAlertNotify';
-import { escapeHtml as esc, emailDate, emailMoney } from './mailFormat';
+import { escapeHtml as esc, emailDate, emailMoney, emailUnquotedNote } from './mailFormat';
 
 /* ── 提醒類信件:質押維持率、除息、帳單/保費、到價 ── */
 
@@ -40,23 +40,46 @@ function alertEmailHtml(o: {
 </html>`;
 }
 
+/** 警示信中一個平台的資料;callPrices 為 null 代表已低於追繳線或無法計算 */
+export interface PledgeAlertRow extends PledgeRatio {
+  callPrices?: {
+    dropPct: number;
+    holdings: { symbol: string; name?: string; price: number; callPrice: number }[];
+  } | null;
+}
+
+/** 某平台再跌多少會被追繳,以及各檔擔保品的現價與追繳價(原幣別) */
+function pledgeCallPriceHtml(p: PledgeAlertRow): string {
+  if (!p.callPrices) return '';
+  const price = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const cell = 'padding:6px;border-bottom:1px solid #e5e7eb;';
+  return `
+    <div style="margin-top:16px;">
+      <p style="font-size:13px;color:#374151;margin:0 0 8px;"><strong>${esc(p.platform)}</strong> ${p.callPrices.holdings.length === 1 ? '股價' : '擔保品一起'}再跌 <strong>${p.callPrices.dropPct.toFixed(1)}%</strong> 會碰到追繳線 ${PLEDGE_CALL_RATIO}%：</p>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        ${alertTableHead([['擔保品', 'left'], ['現價', 'right'], ['追繳價', 'right']])}
+        ${p.callPrices.holdings.map(h => `<tr><td style="${cell}">${esc(h.name ?? h.symbol.replace(/\.TWO?$/, ''))}</td><td style="${cell}text-align:right;">${price(h.price)}</td><td style="${cell}text-align:right;font-weight:700;">${price(h.callPrice)}</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
 export function buildPledgeAlertHtml(data: {
   isDanger: boolean;
   platformName: string;
   ratio: number;
-  pledgeData: { platform: string; ratio: number; borrowValue: number; collateralValue: number }[];
+  pledgeData: PledgeAlertRow[];
 }): string {
   const { isDanger, platformName, ratio, pledgeData } = data;
   const headerColor = isDanger ? '#dc2626' : '#d97706';
   const dateStr = emailDate();
   const ratioColor = (r: number) => { const st = pledgeStatusOf(r); return st === 'danger' ? '#dc2626' : st === 'warn' ? '#d97706' : '#059669'; };
 
-  const rows = pledgeData.map(p => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #e5e7eb;">
-      <span style="font-size:13px;color:#374151;">${esc(p.platform)}</span>
-      <span style="font-size:14px;font-weight:700;color:${ratioColor(p.ratio)};">${p.ratio > 0 ? p.ratio.toFixed(1) + '%' : '—'}</span>
-    </div>
-  `).join('');
+  // 用表格排版:多數信箱(Outlook、部分 Gmail)不支援 flex
+  const rows = `<table style="width:100%;border-collapse:collapse;">${pledgeData.map(p => `
+    <tr>
+      <td style="padding:8px 4px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#374151;">${esc(p.platform)}${emailUnquotedNote(p.unquoted)}</td>
+      <td style="padding:8px 4px;border-bottom:1px solid #e5e7eb;text-align:right;font-size:14px;font-weight:700;color:${ratioColor(p.ratio)};">${p.ratio > 0 ? p.ratio.toFixed(1) + '%' : '—'}</td>
+    </tr>`).join('')}</table>`;
 
   return alertEmailHtml({
     theme: isDanger
@@ -70,7 +93,8 @@ export function buildPledgeAlertHtml(data: {
     <div style="background:#f9fafb;border-radius:10px;padding:16px;">
       <div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:12px;">各平台質押狀況</div>
       ${rows}
-    </div>`,
+    </div>
+    ${pledgeData.map(pledgeCallPriceHtml).join('')}`,
     footer: [
       `此信件由資產羅盤自動產生 · ${dateStr}`,
       `本提醒僅供參考，可能因報價延遲或系統問題而延遲或未送達，請以券商正式通知為準。${esc(QUOTE_SOURCE_NOTICE)}`,

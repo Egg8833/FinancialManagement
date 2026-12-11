@@ -6,6 +6,7 @@ import { useRepositories, LOCAL_KEYS, initialAssets, initialLiabilities } from '
 import { allDemoAssetSets } from '../lib/demoData';
 import { useAssetContext } from '../context/AssetContext';
 import { useAppStateContext } from '../context/AppStateContext';
+import { usePortfolioSummary } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import type { AssetCategory, LiabilityItem, AssetSnapshot } from '../types';
 import { apiTry } from '../lib/apiClient';
@@ -93,6 +94,7 @@ export function ImportPromptModal() {
   const { mode } = useRepositories();
   const { replaceAssets, replaceLiabilities, replaceSnapshots } = useAssetContext();
   const appState = useAppStateContext();
+  const { syncing } = usePortfolioSummary();
   const { toast } = useToast();
   const [show, setShow] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -169,8 +171,8 @@ export function ImportPromptModal() {
           </button>
           <button
             onClick={handleImport}
-            disabled={importing || !appState.ready}
-            title={!appState.ready ? '雲端資料載入中，請稍候' : undefined}
+            disabled={importing || syncing}
+            title={syncing ? '雲端資料載入中，請稍候' : undefined}
             className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50"
           >
             {importing ? '匯入中…' : '匯入資料'}

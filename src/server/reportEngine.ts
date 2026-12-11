@@ -7,9 +7,10 @@ import { buildCombinedAssets, buildCombinedLiabilities, computeTotalAssets, comp
 import { computeMonthCashflow, computeAverageMonthlyCashflow, type CashflowSources } from '../lib/cashflowCalc';
 import { premiumsInMonth, annualPremium, isPaidUp } from '../lib/insurance';
 import { withDividendIncome } from '../lib/dividendIncome';
-import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, type PledgeRatio } from '../lib/pledgeCalc';
-import { monthKey } from '../lib/utils';
-import { checkPriceAlert, isUSDPosition, toTWDRate, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
+import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, pledgeCallPrices } from '../lib/pledgeCalc';
+import type { PledgeAlertRow } from '../lib/alertEmails';
+import { dateStrInTimeZone } from '../lib/dateUtils';
+import { checkPriceAlert, isUSDPosition, positionTWD, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import type { DividendOutlookInput } from '../lib/dividendOutlook';
 import type { ReportPayload } from '../lib/reportEmail';
 import { budgetAlerts } from '../lib/categoryBudget';
@@ -91,7 +92,7 @@ async function loadUserFinancialData(db: Db, userId: string): Promise<UserFinanc
 
 export interface UserReportResult {
   reportPayload: ReportPayload;
-  pledgeAlert: { level: 'warning' | 'danger'; platform: string; ratio: number; pledgeData: PledgeRatio[] } | null;
+  pledgeAlert: { level: 'warning' | 'danger'; platform: string; ratio: number; pledgeData: PledgeAlertRow[] } | null;
   reportSchedule: 'none' | 'weekly' | 'monthly';
   lastReportSent: string;
   pledgeAlertLastSent: Record<'warning' | 'danger', string>;
@@ -274,7 +275,7 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
   const {
     combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, expenseItems,
-  } = computePortfolio(fin, stockQuotes, monthKey(new Date()));
+  } = computePortfolio(fin, stockQuotes, dateStrInTimeZone().slice(0, 7));
 
   const pledgeRatios = computePledgeRatios(fin.pledgeItems, fin.stockItems, stockQuotes, fin.usdToTwd);
   // 質押擔保品追蹤固定開啟
@@ -302,12 +303,10 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
     stockItems: fin.stockItems.map(stock => {
       const quote = stockQuotes[stock.symbol];
       const currentPrice = quote?.price || 0;
-      const currency = quote?.currency || 'TWD';
+      const currency = isUSDPosition(stock.symbol, quote) ? 'USD' : 'TWD';
       const changePercent = quote?.changePercent || 0;
-      const marketValueRaw = currentPrice * stock.shares;
-      const marketValueTWD = currency === 'USD' ? marketValueRaw * fin.usdToTwd : marketValueRaw;
-      // 無報價時仍依市場判斷幣別換匯（避免美股成本被當成台幣）
-      const costBasis = stock.avgCost * toTWDRate(stock.symbol, quote, fin.usdToTwd);
+      // 與總資產同一套:查不到報價時市值以成本計(損益 0),不當成跌到 0
+      const { costTWD: costBasis, valueTWD: marketValueTWD } = positionTWD(stock, quote, fin.usdToTwd);
       const unrealizedPnL = marketValueTWD - costBasis;
       const unrealizedPnLPct = costBasis > 0 ? (unrealizedPnL / costBasis) * 100 : 0;
       const hit = checkPriceAlert(stock, quote);
@@ -327,7 +326,16 @@ export async function computeUserReport(db: Db, userId: string, quotes?: QuoteMa
 
   return {
     reportPayload,
-    pledgeAlert: alert ? { ...alert, pledgeData: pledgeRatios } : null,
+    pledgeAlert: alert ? {
+      ...alert,
+      pledgeData: pledgeRatios.map(r => {
+        const call = pledgeCallPrices(r.platform, r.borrowValue, fin.stockItems, stockQuotes, fin.usdToTwd);
+        return {
+          ...r,
+          callPrices: call && { ...call, holdings: call.holdings.map(h => ({ ...h, name: stockQuotes[h.symbol]?.shortName })) },
+        };
+      }),
+    } : null,
     reportSchedule: fin.reportSchedule,
     lastReportSent: fin.lastReportSent,
     pledgeAlertLastSent: fin.pledgeAlertLastSent,

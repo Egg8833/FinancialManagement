@@ -9,7 +9,6 @@ import type { ReactNode } from 'react';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { calculateFire } from '../../lib/fireCalc';
-import type { LifeEvent } from '../../types';
 import { SliderInput, NumberInput, formatTWD } from './shared';
 
 type ScenarioParams = {
@@ -24,7 +23,7 @@ type ScenarioParams = {
   taxRate: number;
 };
 
-function toFireInput(p: ScenarioParams, lifeEvents: LifeEvent[]) {
+function toFireInput(p: ScenarioParams) {
   return {
     currentAge: p.currentAge,
     targetRetirementAge: p.targetRetirementAge,
@@ -35,7 +34,6 @@ function toFireInput(p: ScenarioParams, lifeEvents: LifeEvent[]) {
     inflationRate: p.inflationRate / 100,
     safeWithdrawalRate: p.swr / 100,
     taxRate: p.taxRate / 100,
-    lifeEvents,
   };
 }
 
@@ -89,7 +87,7 @@ function yearDiff(a: number | null, b: number | null): ReactNode {
 }
 
 export function CompareView() {
-  const { showValues, lifeEvents } = useSettingsContext();
+  const { showValues } = useSettingsContext();
   // FIRE 試算用平均每月結餘與支出(不受單月繳保費、年終影響)
   const { netWorth, avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
 
@@ -108,8 +106,8 @@ export function CompareView() {
   const [scenarioA, setScenarioA] = useState<ScenarioParams>(defaultParams);
   const [scenarioB, setScenarioB] = useState<ScenarioParams>(defaultParams);
 
-  const resultA = useMemo(() => calculateFire(toFireInput(scenarioA, lifeEvents)), [scenarioA, lifeEvents]);
-  const resultB = useMemo(() => calculateFire(toFireInput(scenarioB, lifeEvents)), [scenarioB, lifeEvents]);
+  const resultA = useMemo(() => calculateFire(toFireInput(scenarioA)), [scenarioA]);
+  const resultB = useMemo(() => calculateFire(toFireInput(scenarioB)), [scenarioB]);
 
   const formatAmount = (val: number) => showValues ? formatTWD(val) : '****';
 
