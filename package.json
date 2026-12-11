@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
+    "names:otc": "node scripts/update-otc-names.mjs",
     "skills:link": "node scripts/link-skills.mjs",
     "test:e2e": "playwright test"
   },

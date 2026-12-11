@@ -1,4 +1,5 @@
 import { createSharedCache } from '../server/sharedCache';
+import otcNames from './otcNames.json';
 
 /**
  * 台股中文簡稱(上市 + 上櫃,含 ETF)。名單一天只變動一次,放共用快取讓所有伺服器實例共用;
@@ -15,15 +16,16 @@ const cache = createSharedCache<[code: string, name: string][]>({
 const RETRY_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 6_000;
 
-/**
- * 依優先順序:公司簡稱優先,每日行情表補上 ETF 等沒有公司資料的代號。
- * 櫃買中心不用 tpex_mainboard_daily_close_quotes:含上萬檔權證、約 5MB,從海外主機抓容易逾時。
- */
+/** 依優先順序:公司簡稱優先,每日行情表補上 ETF 等沒有公司資料的代號 */
 const SOURCES = [
   { url: 'https://openapi.twse.com.tw/v1/opendata/t187ap03_L', code: '公司代號', name: '公司簡稱' },
   { url: 'https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', code: 'Code', name: 'Name' },
-  { url: 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes', code: 'SecuritiesCompanyCode', name: 'CompanyName' },
 ];
+/**
+ * 上櫃名單隨程式附帶,不即時抓:正式站在美國的主機連櫃買中心會一直等到逾時,連帶拖慢報價。
+ * 更新方式:在台灣的電腦執行 npm run names:otc 後提交(新上櫃的股票在更新前顯示報價來源的名稱)。
+ */
+const OTC_ENTRIES = Object.entries(otcNames as Record<string, string>);
 /** 股票(4 碼)與 ETF、ETN(0 開頭);其餘(權證、受益證券等)不收 */
 const WANTED = /^(\d{4}|0\d{4,5}[A-Z]?)$/;
 
@@ -43,9 +45,9 @@ let current: { entries: [string, string][]; map: NameMap } | null = null;
 let inflight: Promise<NameMap> | null = null;
 let retryAt = 0;
 
-/** 同一份名單只轉一次 Map */
+/** 同一份名單只轉一次 Map;上櫃轉上市者以證交所的名稱為準 */
 function toMap(entries: [string, string][]): NameMap {
-  if (current?.entries !== entries) current = { entries, map: new Map(entries) };
+  if (current?.entries !== entries) current = { entries, map: new Map([...OTC_ENTRIES, ...entries]) };
   return current.map;
 }
 
