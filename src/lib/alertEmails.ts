@@ -77,8 +77,8 @@ export function buildPledgeAlertHtml(data: {
   // 用表格排版:多數信箱(Outlook、部分 Gmail)不支援 flex
   const rows = `<table style="width:100%;border-collapse:collapse;">${pledgeData.map(p => `
     <tr>
-      <td style="padding:8px 4px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#374151;">${esc(p.platform)}${emailUnquotedNote(p.unquoted)}</td>
-      <td style="padding:8px 4px;border-bottom:1px solid #e5e7eb;text-align:right;font-size:14px;font-weight:700;color:${ratioColor(p.ratio)};">${p.ratio > 0 ? p.ratio.toFixed(1) + '%' : '—'}</td>
+      <td style="padding:8px 4px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#374151;">${esc(p.platform)}${emailUnquotedNote(p.unquoted, p.collateralValue > 0)}</td>
+      <td style="padding:8px 4px;border-bottom:1px solid #e5e7eb;text-align:right;font-size:14px;font-weight:700;color:${p.ratio > 0 ? ratioColor(p.ratio) : '#9ca3af'};">${p.ratio > 0 ? p.ratio.toFixed(1) + '%' : '—'}</td>
     </tr>`).join('')}</table>`;
 
   return alertEmailHtml({
@@ -115,7 +115,7 @@ export function buildDividendReminderHtml(items: DividendOutlookItem[]): string 
   const total = items.reduce((s, d) => s + (d.amountTWD ?? 0), 0);
   const rows = items.map(d => `
     <tr>
-      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${esc(d.exDate)}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap;">${esc(d.exDate)}</td>
       <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${esc(d.name ?? d.symbol)} <span style="color:#9ca3af;">${esc(d.symbol)}</span>${d.announced ? '' : ' <span style="color:#9ca3af;">(預估)</span>'}</td>
       <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;">${d.dividendPerShare ?? '未公告'}</td>
       <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;color:#059669;">${d.amountTWD !== null ? emailMoney(d.amountTWD) : '—'}</td>
@@ -161,9 +161,9 @@ export function buildBillReminderHtml(items: BillReminderItem[]): string {
   const when = (d: number) => (d < 0 ? `<span style="color:#dc2626;font-weight:700;">逾期 ${-d} 天</span>` : d === 0 ? '<span style="color:#d97706;font-weight:700;">今天</span>' : `${d} 天後`);
   const rows = items.map(i => `
     <tr>
-      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${esc(i.dueDate)}<br><span style="font-size:11px;">${when(i.daysLeft)}</span></td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap;">${esc(i.dueDate)}<br><span style="font-size:11px;">${when(i.daysLeft)}</span></td>
       <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">${i.kind === 'card' ? '信用卡' : '保費'}｜${esc(i.name)}${i.note ? ` <span style="color:#9ca3af;">${esc(i.note)}</span>` : ''}</td>
-      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;">${emailMoney(i.amount)}</td>
+      <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;white-space:nowrap;">${emailMoney(i.amount)}</td>
     </tr>`).join('');
   return alertEmailHtml({
     theme: { bg: '#f0f9ff', border: '#bae6fd', color: '#0369a1' },

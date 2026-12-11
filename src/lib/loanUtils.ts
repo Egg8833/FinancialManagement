@@ -46,11 +46,27 @@ export function calcEndDate(nextPaymentDate: string | undefined, remainingPeriod
   return end.split('-').map(Number).join('/');
 }
 
+/**
+ * 初始貸款金額。「初始貸款金額」是選填,沒填時由目前餘額、月付與已還期數反推,並標示為估計值
+ * (寬限期、利率調整過的貸款會有落差)。不可拿目前餘額充當,否則會變成「還了 60 期、本金一毛沒少」。
+ */
+export function originalLoanAmount(
+  loan: Pick<LoanItem, 'principal' | 'initialPrincipal' | 'interestRate' | 'monthlyPayment' | 'originalPeriods' | 'remainingPeriods'>,
+): { amount: number; estimated: boolean } {
+  if (loan.initialPrincipal) return { amount: loan.initialPrincipal, estimated: false };
+  const paidCount = Math.max(0, loan.originalPeriods - loan.remainingPeriods);
+  if (paidCount === 0) return { amount: loan.principal, estimated: false };
+  const monthlyRate = loan.interestRate / 100 / 12;
+  let balance = loan.principal;
+  for (let i = 0; i < paidCount; i++) balance = (balance + loan.monthlyPayment) / (1 + monthlyRate);
+  // 月付不夠付利息時,越往前推餘額反而越小,不合理
+  return { amount: Math.max(loan.principal, Math.round(balance)), estimated: true };
+}
+
 export function generateSchedule(loan: LoanItem): ScheduleRow[] {
   const paidCount = loan.originalPeriods - loan.remainingPeriods;
-  const initP = loan.initialPrincipal ?? loan.principal;
   const rows: ScheduleRow[] = [];
-  let currentBalance = initP;
+  let currentBalance = originalLoanAmount(loan).amount;
 
   for (let i = 0; i < loan.originalPeriods; i++) {
     const dateStr = loan.nextPaymentDate

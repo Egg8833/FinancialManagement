@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   parseStocks, parseAssets, parseCashflow, CSV_TEMPLATES,
-  validRowsOf, mergeImportedStocks, appendImportedAssets,
+  validRowsOf, mergeImportedStocks, appendImportedAssets, splitImportedCashflow,
+  addFixedToMonth,
 } from './importParse';
 import type { AssetCategory, StockItem } from '../types';
 
@@ -213,5 +214,69 @@ describe('套用匯入結果', () => {
       { id: 'new-1', name: '存款', amount: 5000, updatedAt: '2026-12-10T00:00:00.000Z' },
     ]);
     expect(next[1]).toBe(other);
+  });
+});
+
+describe('依標題列匯入收支', () => {
+  it('認得常見記帳表的欄位名稱,不需要「類型」欄', () => {
+    const r = parseCashflow([['項目', '金額', '分類'], ['房租', '22,000', '居住']], 'expense');
+    expect(validRowsOf(r)).toEqual([{ name: '房租', amount: 22_000, category: '居住', isRecurring: true }]);
+  });
+
+  it('有日期欄時帶出日期,之後存成當月的單筆收支', () => {
+    const r = parseCashflow([['日期', '項目', '支出'], ['2026/12/1', '早餐', '80']], 'expense');
+    expect(validRowsOf(r)).toEqual([{ name: '早餐', amount: 80, category: '', isRecurring: false, date: '2026-12-01' }]);
+    expect(splitImportedCashflow(validRowsOf(r), 'expense')).toEqual({
+      fixed: [], oneTime: [{ year: 2026, month: 12, name: '早餐', amount: 80, category: 'one_time_expense' }],
+    });
+  });
+
+  it('同時有收入與支出欄時,只取對應的那一欄並略過空白', () => {
+    const rows = [['日期', '摘要', '支出', '收入'], ['2026-12-01', '加油', '1200', ''], ['2026-12-05', '薪水', '', '50000']];
+    expect(validRowsOf(parseCashflow(rows, 'expense')).map(d => d.name)).toEqual(['加油']);
+    expect(validRowsOf(parseCashflow(rows, 'income')).map(d => d.amount)).toEqual([50_000]);
+    expect(parseCashflow(rows, 'expense').invalidCount).toBe(0);
+  });
+
+  it('日期看不懂時說明原因,不會悄悄當成每月固定項目', () => {
+    const r = parseCashflow([['日期', '項目', '金額'], ['昨天', '早餐', '80']], 'expense');
+    expect(r.rows.map(x => !x.valid && x.reason)).toEqual(['日期格式錯誤']);
+  });
+
+  it('範本的類型可寫中文,寫錯時用中文說明', () => {
+    const r = parseCashflow([['類型', '名稱', '金額'], ['支出', '房租', '1'], ['income', '薪水', '1']], 'expense');
+    expect(r.validCount).toBe(1);
+    expect(r.rows.filter(x => !x.valid).map(x => !x.valid && x.reason)).toEqual(['這一列是收入，不是支出']);
+  });
+
+  it('找不到名稱或金額欄時,指出缺哪一欄', () => {
+    expect(() => parseCashflow([['甲', '乙'], ['早餐', '80']], 'expense')).toThrow('找不到「名稱」和「金額」欄');
+    expect(() => parseCashflow([['項目', '乙'], ['早餐', '80']], 'expense')).toThrow('找不到「金額」欄');
+  });
+});
+
+describe('依標題列匯入資產', () => {
+  it('欄位順序可以不同', () => {
+    const categories = [{ id: 'liquid', title: '流動資金', items: [] }] as unknown as AssetCategory[];
+    const r = parseAssets([['名稱', '餘額', '分類'], ['活存', '1,000', '流動資金']], categories);
+    expect(validRowsOf(r)[0]).toMatchObject({ categoryId: 'liquid', item: { name: '活存', amount: 1000 } });
+  });
+});
+
+describe('addFixedToMonth(匯入的每月固定項目)', () => {
+  const item = { name: '房租', amount: 15000, category: 'General', isRecurring: true };
+  const template = { income: [], expense: [{ ...item, id: 't1', name: '範本項目' }] };
+  let n = 0;
+  const genId = () => `g${++n}`;
+
+  it('本月已有紀錄時加進本月,不動其他月份', () => {
+    const records = { '2026-11': { income: [], expense: [] }, '2026-12': { income: [], expense: [{ ...item, id: 'a', name: '伙食' }] } };
+    const next = addFixedToMonth(records, '2026-12', template, 'expense', [item], genId);
+    expect(next['2026-12'].expense.map(i => i.name)).toEqual(['伙食', '房租']);
+    expect(next['2026-11'].expense).toEqual([]);
+  });
+  it('本月還沒有紀錄時,以沿用的項目加上匯入的項目建立', () => {
+    const next = addFixedToMonth({}, '2026-12', template, 'expense', [item], genId);
+    expect(next['2026-12'].expense.map(i => i.name)).toEqual(['範本項目', '房租']);
   });
 });

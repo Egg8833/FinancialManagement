@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Plus, X, Trash2, RotateCcw, Pencil } from 'lucide-react';
 import type { AnnualEntry } from '../../types';
 import { isAutoEntry } from '../../lib/dividendIncome';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { useEscape } from '../../hooks/useEscape';
+import { hasErrors, validateEntry } from '../../lib/formValidation';
+import { AmountInput } from '../ui/AmountInput';
+import { Field, focusFirstError, inputClass, primaryButton } from '../ui/Field';
 
 interface CellModalProps {
   year: number; month: number; label: string;
@@ -18,12 +22,17 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
   const m = useMoneyFormat();
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
+  const [tried, setTried] = useState(false);
+  const errors = validateEntry({ name, amount });
+  const shown = tried ? errors : {};
+  useEscape(onClose);
 
-  const submit = () => {
-    const n = Number(amount);
-    if (!name.trim() || !n) return;
-    onAdd(name.trim(), n);
-    setName(''); setAmount('');
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setTried(true);
+    if (hasErrors(errors)) { focusFirstError(e.currentTarget); return; }
+    onAdd(name.trim(), Number(amount));
+    setName(''); setAmount(''); setTried(false);
   };
 
   return (
@@ -32,6 +41,9 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${year} 年 ${month} 月${label}`}
         className="bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6"
         onClick={e => e.stopPropagation()}
       >
@@ -70,26 +82,15 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
           ))}
         </div>
 
-        <div className="flex gap-2">
-          <input
-            type="text" value={name} onChange={e => setName(e.target.value)}
-            placeholder="名稱"
-            className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400"
-            autoFocus
-          />
-          <input
-            type="number" value={amount} onChange={e => setAmount(e.target.value)}
-            placeholder="金額"
-            className="w-24 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400 text-right"
-            onKeyDown={e => { if (e.key === 'Enter') submit(); }}
-          />
-          <button aria-label="新增" title="新增"
-            onClick={submit}
-            className="p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
+        <form noValidate onSubmit={submit} className="space-y-3">
+          <Field label="名稱" error={shown.name}>
+            <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="項目名稱" className={inputClass(shown.name)} autoFocus />
+          </Field>
+          <Field label="金額" error={shown.amount}>
+            <AmountInput value={amount} onChange={setAmount} className={inputClass(shown.amount)} />
+          </Field>
+          <button type="submit" className={`${primaryButton} w-full`}><Plus className="w-4 h-4" /> 新增</button>
+        </form>
 
         {entries.length > 0 && (
           <p className="text-right text-xs text-gray-500 font-medium mt-3">
@@ -146,7 +147,7 @@ export function EditableFixedCell({ defaultValue, override, onSave, onReset }: E
           <button
             onClick={onReset}
             title="還原預設值"
-            className="opacity-0 group-hover/cell:opacity-100 p-0.5 text-gray-300 hover:text-rose-400 transition-opacity"
+            className="reveal-on-hover p-0.5 text-gray-300 hover:text-rose-400"
           >
             <RotateCcw className="w-3 h-3" />
           </button>
@@ -158,8 +159,8 @@ export function EditableFixedCell({ defaultValue, override, onSave, onReset }: E
           } hover:text-indigo-500 transition-colors`}
           title="點擊修改此月金額"
         >
-          {mf.dec(displayValue)}
-          <Pencil className="w-2.5 h-2.5 opacity-0 group-hover/cell:opacity-60 transition-opacity" />
+          {mf.num(displayValue)}
+          <Pencil className="w-2.5 h-2.5 reveal-on-hover" />
         </span>
         {isOverridden && (
           <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" title="已覆寫" />
@@ -180,10 +181,8 @@ export function ClickableCell({
       onClick={onClick}
     >
       <span className={`text-sm transition-colors group-hover/cc:text-indigo-600 ${value > 0 ? 'text-gray-800 font-medium' : 'text-gray-300'}`}>
-        {showValues ? (value > 0 ? value.toLocaleString('en-US') : '+ 新增') : (value > 0 ? '****' : '—')}
+        {showValues ? (value > 0 ? Math.round(value).toLocaleString('en-US') : '+ 新增') : (value > 0 ? '****' : '—')}
       </span>
     </td>
   );
 }
-
-// ─── 主元件 ────────────────────────────────────────────────────────────────────

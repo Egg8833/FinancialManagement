@@ -36,22 +36,11 @@ export function LoanPayoffTimeline() {
         const paidPct = loan.originalPeriods > 0
           ? Math.round((paid / loan.originalPeriods) * 100)
           : 0;
-        const totalInterestPaid = (() => {
-          let total = 0;
-          const initP = loan.initialPrincipal ?? loan.principal + paid * (loan.monthlyPayment - Math.round((loan.initialPrincipal ?? loan.principal) * loan.interestRate / 100 / 12));
-          let bal = initP;
-          for (let i = 0; i < paid; i++) {
-            const interest = Math.round(bal * loan.interestRate / 100 / 12);
-            total += interest;
-            bal = Math.max(0, bal - (loan.monthlyPayment - interest));
-          }
-          return total;
-        })();
         return {
           loan,
           color: LOAN_COLORS[idx % LOAN_COLORS.length],
           payoffDate: calcPayoffDate(loan),
-          paid, paidPct, totalInterestPaid,
+          paid, paidPct,
         };
       })
       .sort((a, b) => a.payoffDate.getTime() - b.payoffDate.getTime()),
@@ -86,20 +75,20 @@ export function LoanPayoffTimeline() {
       </div>
 
       {/* Summary KPIs */}
-      <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="bg-gray-50 rounded-xl p-3 text-center">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+        <div className="bg-gray-50 rounded-xl px-1 py-3 sm:p-3 text-center">
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">剩餘總債務</p>
-          <p className="text-base font-black text-gray-900">
+          <p className="text-sm sm:text-base font-black text-gray-900 whitespace-nowrap">
             NT${!f.show ? f.num(totalDebt) : totalDebt >= 10000 ? f.wan(totalDebt, 0) : f.num(totalDebt)}
           </p>
         </div>
-        <div className="bg-gray-50 rounded-xl p-3 text-center">
+        <div className="bg-gray-50 rounded-xl px-1 py-3 sm:p-3 text-center">
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">每月總還款</p>
-          <p className="text-base font-black text-gray-900">NT${f.num(totalMonthly)}</p>
+          <p className="text-sm sm:text-base font-black text-gray-900 whitespace-nowrap">NT${f.num(totalMonthly)}</p>
         </div>
-        <div className="bg-gray-50 rounded-xl p-3 text-center">
+        <div className="bg-gray-50 rounded-xl px-1 py-3 sm:p-3 text-center">
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">筆數</p>
-          <p className="text-base font-black text-gray-900">{timelines.length} 筆</p>
+          <p className="text-sm sm:text-base font-black text-gray-900 whitespace-nowrap">{timelines.length} 筆</p>
         </div>
       </div>
 

@@ -16,6 +16,7 @@ import { CashflowPageHeader } from '../../components/cashflow/CashflowPageHeader
 import { CashflowFilterBar } from '../../components/cashflow/CashflowFilterBar';
 import { FixedItemsSection } from '../../components/cashflow/FixedItemsSection';
 import { OneTimeEntriesSection } from '../../components/cashflow/OneTimeEntriesSection';
+import { matchesKeyword } from '../../components/cashflow/entryCategories';
 import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord, computeMonthCashflow } from '../../lib/cashflowCalc';
 import { useAppStateContext } from '../../context/AppStateContext';
 import { buildCashflowCsvRows } from '../../lib/cashflowExport';
@@ -56,6 +57,8 @@ export default function CashFlowPage() {
   // 雲端資料載入完成前不自動建立本月紀錄(寫入會被拒絕,且會誤判為「沒有紀錄」)
   const { ready: stateReady } = useAppStateContext();
 
+  const { toast, undoToast } = useToast();
+
   const [viewDate, setViewDate] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
@@ -71,6 +74,7 @@ export default function CashFlowPage() {
     const [curYear, curMonth] = currentMonthKey.split('-').map(Number);
     const lastMonth = selectedYear === curYear ? curMonth : 12;
     downloadCSV(`收支明細-${selectedYear}.csv`, buildCashflowCsvRows(cashflowSources, selectedYear, lastMonth));
+    toast(`已下載 ${selectedYear} 年收支明細`);
   };
   // 沒有紀錄的月份:沿用最近一個有紀錄的月份(id 依月份固定產生,編輯時才寫入)
   const viewRecord = useMemo(
@@ -104,10 +108,8 @@ export default function CashFlowPage() {
   const [filterKeyword, setFilterKeyword] = useState('');
   const [debouncedKeyword, setDebouncedKeyword] = useState('');
 
-  const { toast, undoToast } = useToast();
-
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedKeyword(filterKeyword), 200);
+    const t = setTimeout(() => setDebouncedKeyword(filterKeyword.trim()), 200);
     return () => clearTimeout(t);
   }, [filterKeyword]);
 
@@ -162,10 +164,12 @@ export default function CashFlowPage() {
   const handleAddFixedIncome = (name: string, amount: number, customCategory?: string) => {
     setViewIncome(prev => [...prev, { id: `${viewKey}-inc-${Date.now()}`, name, amount, category: 'General', isRecurring: true, customCategory }]);
     setIsAddingIncome(false);
+    toast(`已新增「${name}」`);
   };
   const handleAddFixedExpense = (name: string, amount: number, customCategory?: string) => {
     setViewExpense(prev => [...prev, { id: `${viewKey}-exp-${Date.now()}`, name, amount, category: 'General', isRecurring: true, customCategory }]);
     setIsAddingExpense(false);
+    toast(`已新增「${name}」`);
   };
   const handleDeleteFixedItem = (type: 'income' | 'expense', id: string) => {
     const { removed, index } = removeById(viewRecord[type], id);
@@ -203,11 +207,8 @@ export default function CashFlowPage() {
 
   // One-time entry handlers
   const handleAddOneTimeEntry = (category: AnnualEntryCategory, name: string, amount: number) => {
-    if (!name.trim() || !amount) {
-      toast('請輸入名稱與金額', 'error');
-      return;
-    }
-    setAnnualEntries(prev => [...prev, { id: Date.now().toString(), year: selectedYear, month: selectedMonth, name: name.trim(), amount, category }]);
+    setAnnualEntries(prev => [...prev, { id: Date.now().toString(), year: selectedYear, month: selectedMonth, name, amount, category }]);
+    toast(`已新增「${name}」`);
     if (INCOME_ENTRY_KEYS.has(category)) setIsAddingOneTimeIncome(false);
     else setIsAddingOneTimeExpense(false);
   };
@@ -227,6 +228,13 @@ export default function CashFlowPage() {
       return { label: `${d.getMonth() + 1}月`, income: Math.round(cf.income), expense: Math.round(cf.expense), net: Math.round(cf.net) };
     });
   }, [cashflowSources, selectedYear, selectedMonth]);
+
+  // 搜尋時,目前顯示的收支裡完全沒有符合的項目
+  const searched = [
+    ...(filterType === 'expense' ? [] : [...incomeItems, ...monthOneTimeIncome]),
+    ...(filterType === 'income' ? [] : [...expenseItems, ...monthOneTimeExpense]),
+  ];
+  const noMatch = !!debouncedKeyword && !searched.some(i => matchesKeyword(i.name, debouncedKeyword));
 
   return (
     <>
@@ -266,6 +274,14 @@ export default function CashFlowPage() {
             </p>
           )}
 
+          {noMatch ? (
+            <div className="mb-8 rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center">
+              <p className="text-sm font-medium text-gray-700">找不到名稱含「{debouncedKeyword}」的項目</p>
+              <button onClick={() => { setFilterKeyword(''); setFilterType('all'); }} className="mt-3 text-sm font-semibold text-indigo-600 hover:underline">
+                清除搜尋
+              </button>
+            </div>
+          ) : <>
           <FixedItemsSection
             filterType={filterType}
             incomeItems={incomeItems} expenseItems={expenseItems}
@@ -285,7 +301,9 @@ export default function CashFlowPage() {
             isAddingOneTimeIncome={isAddingOneTimeIncome} setIsAddingOneTimeIncome={setIsAddingOneTimeIncome}
             isAddingOneTimeExpense={isAddingOneTimeExpense} setIsAddingOneTimeExpense={setIsAddingOneTimeExpense}
             onAddEntry={handleAddOneTimeEntry} onDeleteEntry={handleDeleteOneTimeEntry}
+            filterType={filterType} keyword={debouncedKeyword}
           />
+          </>}
 
           {/* 12-month trend chart */}
           <MonthTrendChart

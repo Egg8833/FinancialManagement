@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { Check, X, ShieldCheck } from 'lucide-react';
 import { useSettingsContext } from '../../context/SettingsContext';
+import { AmountInput } from '../ui/AmountInput';
+import { inputClass } from '../ui/Field';
 
 export function QuotaBar({ limit, setLimit, totalBorrow }: {
   limit: number;
@@ -10,7 +12,8 @@ export function QuotaBar({ limit, setLimit, totalBorrow }: {
 }) {
   const { showValues } = useSettingsContext();
   const [isEditing, setIsEditing] = useState(false);
-  const [input, setInput] = useState((limit / 10000).toString());
+  const [input, setInput] = useState('');
+  const save = () => { setLimit(Number(input) || 0); setIsEditing(false); };
   const available = limit - totalBorrow;
   const availableWan = (Math.abs(available) / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 });
   const limitWan = (limit / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 });
@@ -30,25 +33,17 @@ export function QuotaBar({ limit, setLimit, totalBorrow }: {
         <span>總額度：</span>
         {isEditing ? (
           <>
-            <input
-              type="number"
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              className="w-20 border border-indigo-200 rounded-lg px-2 py-1 text-sm bg-white outline-none"
-              autoFocus
-              placeholder="萬"
-            />
-            <span className="text-xs text-indigo-400">萬</span>
-            <button aria-label="儲存額度" title="儲存額度" onClick={() => { setLimit((Number(input) || 0) * 10000); setIsEditing(false); }} className="text-indigo-600">
+            <div className="w-40"><AmountInput scale="large" label="總額度" value={input} onChange={setInput} onEnter={save} onEscape={() => setIsEditing(false)} autoFocus className={inputClass()} /></div>
+            <button aria-label="儲存額度" title="儲存額度" onClick={save} className="p-2 text-indigo-600">
               <Check className="w-4 h-4" />
             </button>
-            <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="text-gray-400">
+            <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="p-2 text-gray-400">
               <X className="w-4 h-4" />
             </button>
           </>
         ) : (
           <button
-            onClick={() => { setInput((limit / 10000).toString()); setIsEditing(true); }}
+            onClick={() => { setInput(limit > 0 ? String(limit) : ''); setIsEditing(true); }}
             className="font-bold text-indigo-700 hover:underline"
           >
             {limit > 0 ? `${limitWan} 萬` : '點擊設定'}

@@ -5,12 +5,12 @@ import dynamic from 'next/dynamic';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useAssetContext } from '../../context/AssetContext';
 import { useSettingsContext } from '../../context/SettingsContext';
-import { calculateHealthScore } from '../../lib/healthScore';
+import { calculateHealthScore, spansRuleChange } from '../../lib/healthScore';
 import { buildHealthActions } from '../../lib/healthActions';
 import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
 import { PageIntro } from '../../components/ui/PageIntro';
 import { Term } from '../../components/ui/Term';
-import { GRADE_BG, CircularScore, MetricCard, ActionPlan } from '../../components/health/HealthParts';
+import { GRADE_BG, CircularScore, MetricCard, ActionPlan, MissingData } from '../../components/health/HealthParts';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const HealthScoreTrendChart = dynamic(
@@ -22,7 +22,7 @@ export default function HealthPage() {
   const { showValues } = useSettingsContext();
   const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
   // 健康分數看長期體質:用平均每月收支(保費平攤、一次性取近 12 個月平均)
-  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, assetsLoading } = usePortfolioSummary();
+  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, topStock, assetsLoading } = usePortfolioSummary();
 
   const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
@@ -30,21 +30,20 @@ export default function HealthPage() {
   const result = calculateHealthScore({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
-    monthlyPrincipalRepaid, monthlyDebtPayment,
+    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
   });
 
   const actionItems = useMemo(() => buildHealthActions({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
-    totalAssets, totalLiabilities, liquidAssets, investmentAssets,
+    totalAssets, totalLiabilities, liquidAssets, investmentAssets, topStock,
     debtMetric: result.metrics.find(m => m.key === 'debt'),
-  }), [liquidAssets, totalMonthlyExpense, totalLiabilities, totalAssets, investmentAssets, totalMonthlyIncome, monthlyNetCashFlow, monthlyPrincipalRepaid, result.metrics]);
+  }), [liquidAssets, totalMonthlyExpense, totalLiabilities, totalAssets, investmentAssets, totalMonthlyIncome, monthlyNetCashFlow, monthlyPrincipalRepaid, topStock, result.metrics]);
 
   const today = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
 
   // 健康分數趨勢資料（近 30 筆快照）
-  const scoreTrend = snapshots
-    .filter(s => s.healthScore !== undefined)
-    .slice(-30)
+  const scored = snapshots.filter(s => s.healthScore !== undefined).slice(-30);
+  const scoreTrend = scored
     .map(s => ({
       date: s.date.slice(5), // MM-DD
       score: s.healthScore!,
@@ -79,13 +78,15 @@ export default function HealthPage() {
         title="分數怎麼來的？"
         points={[
           <>收支以<b>平均每月</b>計算（年繳保費平攤到 12 個月、年終等一次性收支取近 12 個月平均），不會因為某個月剛好繳保費而跳動。</>,
-          <>依你的 <Term k="儲蓄率" />、<Term k="現金彈藥" />（緊急預備金）、負債比、投資比例與淨資產趨勢綜合計分，滿分 100。</>,
+          <>依你的 <Term k="儲蓄率" />、<Term k="緊急預備金" />、負債比、投資配置與淨資產趨勢綜合計分，滿分 100。</>,
+          <>投資不是越多越好：占總資產超過 80%，或單一個股占投資超過 30%（<Term k="集中度" />）就會扣分；ETF 本身已分散，不算單一個股。</>,
           <>每個項目都會列出「怎麼做可以加分」，照著做就能一步步改善。</>,
           <>分數每天隨快照記錄，可以在趨勢圖看到自己的進步。</>,
         ]}
         tip="資料越完整分數越準：記得先在首頁填資產負債、在收支頁填每月收支。"
       />
 
+      {result.missing.length > 0 ? <MissingData missing={result.missing} /> : <>
       {/* 頂部評分卡 */}
       <div className={`relative rounded-3xl p-8 mb-8 bg-gradient-to-br ${GRADE_BG[result.grade]} text-white shadow-xl overflow-hidden`}>
         {/* 裝飾背景圓 */}
@@ -123,11 +124,11 @@ export default function HealthPage() {
         <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm mb-8">
           <h2 className="text-base font-bold text-gray-900 mb-4">健康分數歷史趨勢</h2>
           <HealthScoreTrendChart data={scoreTrend} />
-          <p className="text-xs text-gray-400 mt-2 text-center">每日自動快照時記錄，顯示最近 {scoreTrend.length} 筆</p>
+          <p className="text-xs text-gray-400 mt-2 text-center">每日自動快照時記錄，顯示最近 {scoreTrend.length} 筆{spansRuleChange(scored.map(s => s.date)) && '。這段期間評分加入了投資集中度，前後分數不能直接比較'}</p>
         </div>
       )}
 
-      {/* 六指標卡片 */}
+      {/* 各指標卡片 */}
       <h2 className="text-lg font-bold text-gray-900 mb-4">各項指標詳情</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {result.metrics.map(metric => (
@@ -136,6 +137,7 @@ export default function HealthPage() {
       </div>
 
       <ActionPlan items={actionItems} showValues={showValues} />
+      </>}
     </>
   );
 }

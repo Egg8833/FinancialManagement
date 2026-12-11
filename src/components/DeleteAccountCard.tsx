@@ -40,7 +40,7 @@ export function DeleteAccountCard() {
       </h3>
       <p className="text-sm text-gray-500 mt-2">
         永久刪除您的帳號與所有雲端資料（資產、負債、快照、股票、貸款、現金流、設定等），刪除後無法復原。
-        建議先使用上方「匯出備份」保存一份資料。
+        建議先使用上方「下載備份」保存一份資料。
       </p>
 
       {!open ? (

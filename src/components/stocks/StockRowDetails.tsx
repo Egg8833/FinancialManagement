@@ -54,7 +54,7 @@ export function StockRowDetails({
           <div>
             <p className="text-xs text-gray-400 mb-1">若現在全部賣出</p>
             <p className={`text-sm font-semibold ${tone(sellEst.netProfit)}`}>
-              淨損益 {currencySymbol}{f.signed(sellEst.netProfit)}
+              淨損益 {f.signedMoney(sellEst.netProfit, currencySymbol === '$' ? 'USD' : 'TWD')}
             </p>
             <p className="text-[11px] text-gray-400 mt-0.5">
               手續費 {f.num(sellEst.fee)} + 證交稅 {f.num(sellEst.tax)}

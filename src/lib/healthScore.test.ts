@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateHealthScore, type HealthScoreInput } from './healthScore';
+import { calculateHealthScore, spansRuleChange, type HealthScoreInput } from './healthScore';
 
 const base: HealthScoreInput = {
   totalMonthlyIncome: 100_000,
@@ -65,7 +65,7 @@ describe('calculateHealthScore', () => {
     expect(m.score).toBe(100);
   });
 
-  it('緊急備用金 6 個月 → liquidity score = 100', () => {
+  it('緊急預備金 6 個月 → liquidity score = 100', () => {
     const r = calculateHealthScore({ ...base, liquidAssets: 6 * 70_000, totalMonthlyExpense: 70_000 });
     expect(r.metrics.find(m => m.key === 'liquidity')!.score).toBe(100);
   });
@@ -132,5 +132,104 @@ describe('calculateHealthScore', () => {
     // 最近 3 天是先跌後漲(會給 50 分),但 10、11、12 月月底持續上升 → 100 分
     const r = calculateHealthScore({ ...base, snapshots: snaps });
     expect(r.metrics.find(m => m.key === 'growth')!.score).toBe(100);
+  });
+});
+
+describe('淨資產趨勢的建議文字', () => {
+  const growth = (values: number[]) => calculateHealthScore({
+    totalMonthlyIncome: 100_000, totalMonthlyExpense: 70_000, monthlyNetCashFlow: 30_000,
+    totalAssets: 1_000_000, totalLiabilities: 0, liquidAssets: 420_000, investmentAssets: 400_000,
+    snapshots: values.map((netWorth, i) => ({ netWorth, date: `2026-0${i + 1}-28` })),
+  }).metrics.find(m => m.key === 'growth')!;
+
+  it('紀錄不到兩個月:說明還在累積,不能說成下降', () => {
+    for (const values of [[], [100]]) {
+      expect(growth(values).advice).not.toContain('下降');
+      expect(growth(values).advice).toContain('累積');
+    }
+  });
+
+  it('有漲有跌不算下降趨勢', () => {
+    expect(growth([100, 120, 110]).advice).not.toContain('下降');
+  });
+
+  it('連續下降才提示下降趨勢;持續上升沒有建議', () => {
+    expect(growth([120, 110, 100]).advice).toContain('下降');
+    expect(growth([100, 110, 120]).advice).toBe('');
+  });
+});
+
+describe('資料不足時不評分', () => {
+  it('收入、支出、資產都沒填時列出缺少的項目', () => {
+    const r = calculateHealthScore({
+      totalMonthlyIncome: 0, totalMonthlyExpense: 0, monthlyNetCashFlow: 0,
+      totalAssets: 0, totalLiabilities: 0, liquidAssets: 0, investmentAssets: 0, snapshots: [],
+    });
+    expect(r.missing).toEqual(['資產', '每月收入', '每月支出']);
+  });
+  it('三項都有資料時可以評分', () => {
+    expect(calculateHealthScore(base).missing).toEqual([]);
+  });
+});
+
+describe('投資比率:占比過高與單一個股集中', () => {
+  // 總資產 300 萬;用 investmentAssets 調整投資占比
+  const inv = (over: Partial<HealthScoreInput>) =>
+    calculateHealthScore({ ...base, ...over }).metrics.find(m => m.key === 'investment')!;
+  const stock = (valueTWD: number) => ({ name: '台積電', valueTWD });
+
+  it('投資占 40%~80% 滿分,超過 80% 開始扣,100% 剩 50 分', () => {
+    expect(inv({ investmentAssets: 1_200_000 }).score).toBe(100);
+    expect(inv({ investmentAssets: 2_400_000 }).score).toBe(100);
+    expect(inv({ investmentAssets: 2_700_000 }).score).toBe(75);
+    expect(inv({ investmentAssets: 3_000_000 }).score).toBe(50);
+  });
+
+  it('占比過高時說明原因,不會叫人再增加投資', () => {
+    const m = inv({ investmentAssets: 2_700_000 });
+    expect(m.advice).toContain('投資占總資產 90%');
+    expect(m.advice).not.toContain('增加');
+  });
+
+  it('單一個股占投資 30% 以內不扣分,80% 以上 0 分', () => {
+    expect(inv({ topStock: stock(360_000) }).score).toBe(100);
+    expect(inv({ topStock: stock(660_000) }).score).toBe(50);
+    expect(inv({ topStock: stock(960_000) }).score).toBe(0);
+    expect(inv({ topStock: stock(1_200_000) }).score).toBe(0);
+  });
+
+  it('個股過度集中時,建議寫出是哪一檔、占多少', () => {
+    expect(inv({ topStock: stock(660_000) }).advice).toContain('台積電占投資 55%');
+    expect(inv({ topStock: stock(360_000) }).advice).toBe('');
+  });
+
+  it('兩個問題同時存在時取較低的分數,不重複扣', () => {
+    const m = inv({ investmentAssets: 2_700_000, topStock: stock(2_700_000 * 0.55) });
+    expect(m.score).toBe(50);
+    expect(m.advice).toContain('台積電占投資 55%');
+    expect(m.advice).toContain('投資占總資產 90%');
+  });
+
+  it('沒有個股、沒有過度集中的人分數不變', () => {
+    expect(calculateHealthScore(base).totalScore).toBe(calculateHealthScore({ ...base, topStock: null }).totalScore);
+    expect(inv({ investmentAssets: 600_000 }).score).toBe(50);
+    expect(inv({ investmentAssets: 0, topStock: null }).score).toBe(0);
+  });
+});
+
+describe('評分標準的說法', () => {
+  it('儲蓄率與預備金同時寫出最低與理想標準,名稱統一為緊急預備金', () => {
+    const m = calculateHealthScore(base).metrics;
+    expect(m.find(x => x.key === 'savings')!.benchmark).toBe('至少 20%，30% 以上為佳');
+    expect(m.find(x => x.key === 'liquidity')).toMatchObject({ label: '緊急預備金', benchmark: '至少 3 個月支出，6 個月為佳' });
+  });
+});
+
+describe('spansRuleChange', () => {
+  it('紀錄橫跨評分規則調整日時為 true,全在同一側或不足兩筆時為 false', () => {
+    expect(spansRuleChange(['2026-01-02', '2026-12-31'])).toBe(true);
+    expect(spansRuleChange(['2026-01-02', '2026-12-10'])).toBe(false);
+    expect(spansRuleChange(['2027-01-02', '2027-12-31'])).toBe(false);
+    expect(spansRuleChange([])).toBe(false);
   });
 });

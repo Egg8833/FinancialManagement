@@ -23,7 +23,7 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
           <TrendingUp className="w-5 h-5" />
         </div>
         <div>
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">本月預計收入</p>
+          <p className="text-xs text-gray-500 font-medium">本月收入</p>
           <p className="font-bold text-gray-900">{fmt.money(totalMonthlyIncome)}</p>
         </div>
       </div>
@@ -33,18 +33,18 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
           <TrendingDown className="w-5 h-5" />
         </div>
         <div>
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">本月預計支出</p>
+          <p className="text-xs text-gray-500 font-medium">本月支出</p>
           <p className="font-bold text-gray-900">{fmt.money(totalMonthlyExpense)}</p>
         </div>
       </div>
       <div className="hidden md:block h-8 w-px bg-gray-100" />
       <div className="flex items-center gap-3 min-w-0">
-        <div className={`p-2 rounded-lg ${monthlyNetCashFlow >= 0 ? 'bg-indigo-50 text-indigo-600' : 'bg-rose-50 text-rose-600'}`}>
+        <div className={`p-2 rounded-lg ${monthlyNetCashFlow >= 0 ? 'bg-blue-50 text-blue-600' : 'bg-red-50 text-red-600'}`}>
           <Wallet className="w-5 h-5" />
         </div>
         <div>
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">本月淨現金流</p>
-          <p className={`font-bold ${monthlyNetCashFlow >= 0 ? 'text-indigo-600' : 'text-rose-600'}`}>{fmt.money(monthlyNetCashFlow)}</p>
+          <p className="text-xs text-gray-500 font-medium">本月結餘</p>
+          <p className={`font-bold ${monthlyNetCashFlow >= 0 ? 'text-blue-700' : 'text-red-600'}`}>{fmt.money(monthlyNetCashFlow)}</p>
         </div>
       </div>
       <div className="hidden md:block h-8 w-px bg-gray-100" />
@@ -58,7 +58,7 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
           <Shield className="w-5 h-5" />
         </div>
         <div>
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">現金彈藥</p>
+          <p className="text-xs text-gray-500 font-medium">緊急預備金</p>
           <p className={`font-bold ${
             runwayMonths === null ? 'text-gray-400'
             : runwayMonths >= 6 ? 'text-emerald-600'
@@ -67,7 +67,7 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
           }`}>
             {runwayMonths !== null ? `${runwayMonths.toFixed(1)} 個月` : '—'}
           </p>
-          <p className="text-[10px] text-gray-400">流動資金 / 月支出</p>
+          <p className="text-[10px] text-gray-400">可支撐的生活費</p>
         </div>
       </div>
     </div>

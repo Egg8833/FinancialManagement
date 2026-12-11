@@ -2,7 +2,7 @@
 import { useState, memo } from 'react';
 import { CreditCard, Pencil, Check, X, ChevronDown, RefreshCw, HandCoins } from 'lucide-react';
 import type { LoanItem } from '../../types';
-import { calcEndDate, generateSchedule, isPaymentDue } from '../../lib/loanUtils';
+import { calcEndDate, generateSchedule, isPaymentDue, originalLoanAmount } from '../../lib/loanUtils';
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
@@ -40,7 +40,7 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
     />
   );
 
-  const initPrincipal = loan.initialPrincipal ?? loan.principal;
+  const { amount: initPrincipal, estimated: isInitEstimated } = originalLoanAmount(loan);
   const paidAmount = initPrincipal - loan.principal;
 
   return (
@@ -58,7 +58,7 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
       )}
       <div className="p-5">
         {/* ── Top row ── */}
-        <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
           <div className="flex items-center gap-2 flex-wrap">
             <div className="w-9 h-9 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center shrink-0">
               <CreditCard className="w-4 h-4" />
@@ -117,8 +117,8 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
             <div className="flex items-center justify-between mt-2 text-xs">
               <span className="text-gray-500">
                 已還 <b className="text-gray-700 tabular-nums">{paidCount}</b> 期
-                {loan.initialPrincipal && (
-                  <span className="text-gray-400 ml-1">（−{m.num(paidAmount)}）</span>
+                {paidAmount > 0 && (
+                  <span className="text-gray-400 ml-1">（{isInitEstimated && '約 '}−{m.num(paidAmount)}）</span>
                 )}
               </span>
               <span className="text-gray-500">
@@ -132,8 +132,8 @@ export const InstallmentLoanCard = memo(function InstallmentLoanCard({ loan, onR
         {/* ── Key metrics (always visible) ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-gray-50 rounded-xl p-3">
-            <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">初始貸款</p>
-            <p className="font-bold text-gray-700">{m.num(loan.initialPrincipal ?? loan.principal)}</p>
+            <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">初始貸款{isInitEstimated && '（估計）'}</p>
+            <p className="font-bold text-gray-700" title={isInitEstimated ? '未填初始貸款金額，依月付、利率與已還期數推算；可按編輯填入實際金額' : undefined}>{m.num(initPrincipal)}</p>
           </div>
           <div className="bg-rose-50 rounded-xl p-3">
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">目前餘額</p>

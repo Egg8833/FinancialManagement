@@ -93,7 +93,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
                 style={{ width: `${barPct}%` }}
               />
             </div>
-            <p className="text-[10px] mt-1">
+            <p className="text-xs mt-1">
               {achieved ? (
                 <span className="text-amber-500 font-medium">
                   已超越目標 {fmt.money(netWorth - netWorthGoal)}，恭喜達標！🎉
@@ -119,25 +119,26 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
                 type="text"
                 inputMode="decimal"
                 autoFocus
-                placeholder="如：1000"
+                placeholder="例：1000"
+                aria-label="淨資產目標（單位：萬）"
                 value={goalInput}
                 onChange={e => setGoalInput(e.target.value.replace(/[^0-9.]/g, ''))}
                 onKeyDown={e => { if (e.key === 'Enter') handleSaveGoal(); if (e.key === 'Escape') setEditingGoal(false); }}
-                className="flex-1 px-2 py-1 text-sm outline-none bg-transparent"
+                className="flex-1 min-w-0 px-3 py-2 text-sm outline-none bg-transparent"
               />
               <span className="pr-2 text-xs text-gray-400 font-medium">萬</span>
             </div>
-            <button aria-label="儲存目標" title="儲存目標" onClick={handleSaveGoal} className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"><Check className="w-3.5 h-3.5" /></button>
-            <button aria-label="取消" title="取消" onClick={() => setEditingGoal(false)} className="p-1.5 bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200"><X className="w-3.5 h-3.5" /></button>
+            <button aria-label="儲存目標" title="儲存目標" onClick={handleSaveGoal} className="p-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"><Check className="w-3.5 h-3.5" /></button>
+            <button aria-label="取消" title="取消" onClick={() => setEditingGoal(false)} className="p-2.5 bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200"><X className="w-3.5 h-3.5" /></button>
           </div>
         ) : (
           <div className="flex items-center gap-2">
             <button
               onClick={openEdit}
-              className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors"
+              className="-ml-2 flex items-center gap-1 min-h-9 px-2 text-sm text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
             >
               {hasGoal ? <Pencil className="w-3 h-3" /> : <Target className="w-3 h-3" />}
-              {hasGoal ? '修改目標' : '設定目標'}
+              {hasGoal ? '修改目標' : '設定淨資產目標'}
             </button>
           </div>
         )}
@@ -156,9 +157,9 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
           <div className="bg-rose-400 h-1.5 rounded-full" style={{ width: totalAssets > 0 ? `${Math.min((totalLiabilities / totalAssets) * 100, 100)}%` : '0%' }}></div>
         </div>
         <div className="flex gap-3 text-xs text-gray-400">
-          <span>負債比: {totalAssets > 0 ? ((totalLiabilities / totalAssets) * 100).toFixed(1) : '—'}%</span>
+          <span>負債比 {totalAssets > 0 ? ((totalLiabilities / totalAssets) * 100).toFixed(1) : '—'}%</span>
           <span className="text-gray-200">|</span>
-          <span>D/E 比: {netWorth > 0 ? (totalLiabilities / netWorth).toFixed(2) : netWorth < 0 ? '資不抵債' : '—'}</span>
+          <span>負債是淨資產的 {netWorth > 0 ? `${(totalLiabilities / netWorth).toFixed(2)} 倍` : netWorth < 0 ? '—（負債大於資產）' : '—'}</span>
         </div>
       </div>
     </div>

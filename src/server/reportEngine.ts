@@ -10,7 +10,7 @@ import { withDividendIncome } from '../lib/dividendIncome';
 import { computePledgeRatios, getPledgeAlertLevel, buildReportPledgeRatios, pledgeCallPrices } from '../lib/pledgeCalc';
 import type { PledgeAlertRow } from '../lib/alertEmails';
 import { dateStrInTimeZone } from '../lib/dateUtils';
-import { checkPriceAlert, isUSDPosition, positionTWD, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
+import { checkPriceAlert, isUSDPosition, largestSingleStock, positionTWD, totalStockValueTWD as calcTotalStockValueTWD } from '../lib/stockCalc';
 import type { DividendOutlookInput } from '../lib/dividendOutlook';
 import type { ReportPayload } from '../lib/reportEmail';
 import { budgetAlerts } from '../lib/categoryBudget';
@@ -256,6 +256,7 @@ export async function computeUserSnapshot(
     date: opts.date,
     monthlyPrincipalRepaid: pf.monthlyPrincipalRepaid,
     monthlyDebtPayment: pf.monthlyDebtPayment,
+    topStock: largestSingleStock(fin.stockItems, stockQuotes, fin.usdToTwd),
     detail: buildSnapshotDetail({
       combinedAssets: pf.combinedAssets,
       combinedLiabilities: pf.combinedLiabilities,

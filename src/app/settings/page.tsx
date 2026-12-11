@@ -58,13 +58,12 @@ export default function SettingsPage() {
   const handleSave = () => {
     if (!isGoogleLinked) {
       setUserName(localName.trim());
-      setUserEmail(localEmail.trim());
     }
     setSaved(true);
     toast('個人資訊已儲存');
   };
 
-  const hasChanges = !isGoogleLinked && (localName !== userName || localEmail !== userEmail);
+  const hasChanges = !isGoogleLinked && localName.trim() !== userName;
 
   const handleExport = () => {
     void exportBackup().then(() => toast('備份已下載'));
@@ -78,12 +77,12 @@ export default function SettingsPage() {
       try {
         const data = JSON.parse(ev.target?.result as string);
         if (!isBackupLike(data)) {
-          toast('無效的備份檔案');
+          toast('這個檔案不是備份檔，請選擇從本站下載的 JSON 檔', 'error');
           return;
         }
         setPendingBackup(data);
       } catch {
-        toast('解析備份失敗，請確認檔案格式');
+        toast('這個檔案不是備份檔，請選擇從本站下載的 JSON 檔', 'error');
       }
     };
     reader.readAsText(file);
@@ -102,12 +101,12 @@ export default function SettingsPage() {
       });
 
       if (hasCloudFailure) {
-        toast('備份已匯入，但雲端同步的部分失敗，請稍後再試', 'error');
+        toast('備份已還原，但雲端同步的部分失敗，請稍後再試', 'error');
       } else {
-        toast('備份已成功匯入');
+        toast('已還原備份');
       }
     } catch {
-      toast('匯入備份失敗，請稍後再試', 'error');
+      toast('還原備份失敗，請稍後再試', 'error');
     }
   };
 
@@ -115,15 +114,16 @@ export default function SettingsPage() {
     <>
       {pendingBackup && (
         <ConfirmDialog
-          message="匯入備份將覆蓋目前所有資料（資產、負債、股票、貸款、收支等），此操作無法還原。確定要繼續嗎？"
+          message="會用備份檔的內容覆蓋目前所有資料。為了安全，會先下載一份目前的資料，選錯檔案時可以用它還原。"
+          confirmLabel="還原並覆蓋"
           onConfirm={() => { void confirmImport(); }}
           onCancel={() => setPendingBackup(null)}
         />
       )}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">個人資訊設定</h1>
+        <h1 className="text-2xl font-bold text-gray-900">設定</h1>
         <p className="text-sm text-gray-500 mt-1">
-          {isGoogleLinked ? '姓名與信箱已與您的 Google 帳號同步' : '管理您的個人資料，資料僅儲存在本地設備中'}
+          {isGoogleLinked ? '姓名與信箱已與您的 Google 帳號同步' : '個人資料、匯率、備份與提醒都在這裡設定'}
         </p>
       </div>
 
@@ -148,7 +148,7 @@ export default function SettingsPage() {
               )}
               <div className="text-white">
                 <h2 className="font-bold text-lg">{localName || '使用者'}</h2>
-                <p className="text-sm text-white/70">{localEmail || '尚未設定信箱'}</p>
+                <p className="text-sm text-white/70">{isGoogleLinked ? localEmail : '未登入，資料只存在這台裝置'}</p>
               </div>
               {isGoogleLinked && (
                 <span className="ml-auto flex items-center gap-1 text-xs text-white/90 bg-white/15 px-2.5 py-1 rounded-full">
@@ -180,8 +180,8 @@ export default function SettingsPage() {
               </p>
             </div>
 
-            {/* Email Field */}
-            <div>
+            {/* 信件只會寄到登入的 Google 信箱,未登入時填了也用不到,所以不顯示 */}
+            {isGoogleLinked && <div>
               <label htmlFor="settings-email" className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
                 <Mail className="w-4 h-4 text-gray-400" />
                 個人信箱
@@ -190,15 +190,14 @@ export default function SettingsPage() {
                 id="settings-email"
                 type="email"
                 value={localEmail}
-                onChange={e => setLocalEmail(e.target.value)}
-                placeholder="your@email.com"
-                disabled={isGoogleLinked}
+                readOnly
+                disabled
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all bg-gray-50 focus:bg-white disabled:opacity-70 disabled:cursor-not-allowed"
               />
               <p className="text-xs text-gray-400 mt-1.5">
-                {isGoogleLinked ? '來自 Google 帳號，寄送報表時將作為收件人' : '寄送資產報表時將自動使用此信箱作為收件人'}
+                來自 Google 帳號，報表與提醒會寄到這裡
               </p>
-            </div>
+            </div>}
 
             {/* Save Button */}
             <div className="flex items-center justify-between pt-2">
@@ -231,7 +230,7 @@ export default function SettingsPage() {
               <Database className="w-5 h-5 text-indigo-600" />
               <h3 className="text-base font-bold text-gray-900">資料備份與還原</h3>
             </div>
-            <p className="text-sm text-gray-500 mt-1">將所有資產、負債、質押、股票等資料匯出為 JSON 檔案</p>
+            <p className="text-sm text-gray-500 mt-1">把所有資料存成一個檔案，換瀏覽器或電腦時可以還原</p>
           </div>
           <div className="p-6 flex flex-col sm:flex-row gap-4">
             <button
@@ -241,7 +240,7 @@ export default function SettingsPage() {
               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
-              匯出備份 (JSON)
+              下載備份
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
@@ -250,7 +249,7 @@ export default function SettingsPage() {
               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white text-gray-700 border border-gray-200 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Upload className="w-4 h-4" />
-              匯入備份
+              從備份還原
             </button>
             <input
               ref={fileInputRef}
@@ -315,7 +314,7 @@ export default function SettingsPage() {
             <ul className="text-sm text-indigo-700 space-y-1.5">
               <li>• 您的財務資料僅儲存於這個瀏覽器（localStorage），不會上傳到我們的資料庫</li>
               <li>• 查詢股價時，伺服器只會收到股票代號，不會收到持股數量或金額</li>
-              <li>• 清除瀏覽器資料將同時移除這些資料，請定期匯出備份</li>
+              <li>• 清除瀏覽器資料將同時移除這些資料，請定期下載備份</li>
               <li>• 若要跨裝置使用或避免資料遺失，可使用右上角「登入 Google 帳號」啟用雲端同步</li>
             </ul>
           )}

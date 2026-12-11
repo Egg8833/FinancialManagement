@@ -39,8 +39,8 @@ export function useBackup() {
     return body ? body.items.map(r => r.data) : asset.snapshots;
   };
 
-  /** 下載備份檔並記錄備份時間 */
-  const exportBackup = async () => {
+  /** 下載備份檔並記錄備份時間;tag 加在檔名裡,用來分辨「還原前」自動留存的備份 */
+  const exportBackup = async (tag = '') => {
     const snapshots = await loadFullSnapshots();
     const data = buildBackup({
       assets: asset.assets,
@@ -75,20 +75,23 @@ export function useBackup() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `compass-backup-${localDateStr()}.json`;
+    a.download = `compass-backup-${tag}${localDateStr()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     settings.setLastExportDate(new Date().toISOString());
   };
 
   /**
-   * 套用已解析的備份物件。overrides 可包裝個別 setter(例如設定頁要同步更新輸入框)。
+   * 套用已解析的備份物件(套用前自動下載一份目前的資料)。overrides 可包裝個別 setter(例如設定頁要同步更新輸入框)。
    * 登入 Google 時姓名/信箱以帳號為準,不被備份覆寫。
    */
-  const importBackup = (
+  const importBackup = async (
     data: Record<string, unknown>,
     overrides: Partial<ApplyBackupSetters> = {},
-  ): Promise<ApplyBackupResult> => applyBackup(data, {
+  ): Promise<ApplyBackupResult> => {
+    // 還原會覆蓋全部資料:先把目前的資料存成檔案,選錯檔案時還救得回來
+    await exportBackup('還原前-');
+    return applyBackup(data, {
     replaceAssets: asset.replaceAssets,
     replaceLiabilities: asset.replaceLiabilities,
     replaceSnapshots: asset.replaceSnapshots,
@@ -118,6 +121,7 @@ export function useBackup() {
     setFxAutoUpdate: settings.setFxAutoUpdate,
     ...overrides,
   }, { allowIdentityOverride: !isGoogleLinked });
+  };
 
   return { exportBackup, importBackup, ready: !syncing };
 }

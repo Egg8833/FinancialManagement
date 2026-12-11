@@ -109,6 +109,11 @@ describe('getPledgeAlertLevel', () => {
 });
 
 describe('buildReportPledgeRatios', () => {
+  it('沒有擔保品市值(未設定或無報價)不算危險,也沒有追繳缺口', () => {
+    const [r] = buildReportPledgeRatios([{ platform: 'A', ratio: 0, borrowValue: 1000000, collateralValue: 0 }]);
+    expect(r).toMatchObject({ isRed: false, isYellow: false, shortage: 0 });
+  });
+
   it('維持率 < 130% 標記 isRed,並計算追繳缺口 shortage', () => {
     const [r] = buildReportPledgeRatios([{ platform: 'A', ratio: 100, borrowValue: 1000000, collateralValue: 1000000 }]);
     expect(r.isRed).toBe(true);
@@ -322,13 +327,24 @@ describe('擔保品暫時查不到報價', () => {
   it('缺報價的以成本估計後仍安全時,不發警示(避免誤報追繳)', () => {
     // 有報價 100 萬、缺報價的成本 100 萬,借 100 萬:只看有報價的是 100%(誤報),實際約 200%
     const ratios = computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1), held('2330.TW', 1_000_000)], q, 32);
-    expect(ratios[0].unquoted).toEqual(['2330.TW']);
+    expect(ratios[0]).toMatchObject({ unquoted: ['2330.TW'], ratio: expect.closeTo(200), collateralValue: 2_000_000 });
     expect(getPledgeAlertLevel(ratios)).toBeNull();
   });
 
   it('缺報價的以成本估計後仍低於追繳線時,照樣警示', () => {
     const ratios = computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1), held('2330.TW', 100_000)], q, 32);
     expect(getPledgeAlertLevel(ratios)).toEqual({ level: 'danger', platform: '元大', ratio: expect.closeTo(110) });
+  });
+
+  it('負債頁的擔保品市值與警示用同一個數字', () => {
+    const stocks = [held('0050.TW', 1), held('2330.TW', 100_000)];
+    expect(computeCollateralByPlatform(stocks, q, 32)['元大']).toBe(computePledgeRatios(pledge(1), stocks, q, 32)[0].collateralValue);
+  });
+
+  it('整個平台都沒有報價時不估計,也不發警示', () => {
+    const ratios = computePledgeRatios(pledge(1_000_000), [held('2330.TW', 100_000)], q, 32);
+    expect(ratios[0]).toMatchObject({ ratio: 0, collateralValue: 0, unquoted: ['2330.TW'] });
+    expect(getPledgeAlertLevel(ratios)).toBeNull();
   });
 
   it('擔保品不完整時不提供追繳價', () => {

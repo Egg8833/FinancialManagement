@@ -196,7 +196,7 @@ export function DividendCalendar() {
                 {combined > 0
                   ? !f.show ? '****' : combined >= 10000
                     ? `${(combined / 10000).toFixed(1)}萬`
-                    : `${(combined / 1000).toFixed(0)}K`
+                    : Math.round(combined).toLocaleString('en-US')
                   : '—'}
               </p>
               {isPredicted && (

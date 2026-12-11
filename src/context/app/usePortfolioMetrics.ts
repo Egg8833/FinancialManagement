@@ -9,12 +9,11 @@ import { useAssetContext } from '../AssetContext';
 import { useAppStateContext } from '../AppStateContext';
 import { buildSnapshot } from '../../lib/snapshotUtils';
 import { buildSnapshotDetail } from '../../lib/snapshotDetail';
-import { getMarket, normalizeCollateralShares } from '../../lib/stockUtils';
-import { toTWDRate } from '../../lib/stockCalc';
 import { computeMonthCashflow, computeAverageMonthlyCashflow } from '../../lib/cashflowCalc';
 import { monthlyPrincipalRepayment } from '../../lib/loanUtils';
 import { useCashflowSources } from '../../hooks/useCashflowSources';
 import { toMarketSnapshot } from '../../lib/marketIndex';
+import { largestSingleStock } from '../../lib/stockCalc';
 
 /** 跨網域的衍生數值:淨值、本月收支、擔保品市值、與上月差額,以及「記錄今天快照」 */
 export function usePortfolioMetrics() {
@@ -38,15 +37,6 @@ export function usePortfolioMetrics() {
 
   const netWorth = totalAssets - totalLiabilities;
 
-  const totalCollateralValueTWD = useMemo(() => stockItems.reduce((sum, item) => {
-    const collateral = normalizeCollateralShares(item.collateralShares ?? 0, item.shares, getMarket(item.symbol));
-    if (!collateral) return sum;
-    // 擔保品維持率需要市價:無報價者不計(保守),不以成本代替
-    const quote = stockQuotes[item.symbol];
-    if (!quote) return sum;
-    return sum + quote.price * collateral * toTWDRate(item.symbol, quote, usdToTwd);
-  }, 0), [stockItems, stockQuotes, usdToTwd]);
-
   // 本月收支:與收支頁同一個函式(本月尚無紀錄時沿用最近一個月)
   const monthCf = useMemo(() => computeMonthCashflow(cashflowSources, currentMonthKey), [cashflowSources, currentMonthKey]);
   const currentRecord = monthCf.record;
@@ -58,6 +48,8 @@ export function usePortfolioMetrics() {
   // 健康分數用:還本金算回儲蓄、每月債務支出算還款負擔
   const monthlyPrincipalRepaid = useMemo(() => monthlyPrincipalRepayment(loans), [loans]);
   const monthlyDebtPayment = totalLoanMonthlyPayments + pledgeMonthlyInterest;
+  // 健康分數用:判斷是否過度集中在單一個股
+  const topStock = useMemo(() => largestSingleStock(stockItems, stockQuotes, usdToTwd), [stockItems, stockQuotes, usdToTwd]);
 
   const momDelta = useMemo(() => {
     if (snapshots.length < 2) return null;
@@ -86,19 +78,19 @@ export function usePortfolioMetrics() {
       assets, combinedAssets, totalAssets, totalLiabilities, netWorth,
       totalMonthlyIncome: avgMonthly.income, totalMonthlyExpense: avgMonthly.expense,
       monthlyNetCashFlow: avgMonthly.net, snapshots, detail,
-      monthlyPrincipalRepaid, monthlyDebtPayment,
+      monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
       market: toMarketSnapshot(marketQuotes),
     }));
   }, [assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, netWorth,
       stockItems, stockQuotes, marketQuotes, usdToTwd, currentRecord,
       totalMonthlyIncome, totalMonthlyExpense, snapshots, saveSnapshot,
-      monthlyPrincipalRepaid, monthlyDebtPayment, avgMonthly]);
+      monthlyPrincipalRepaid, monthlyDebtPayment, topStock, avgMonthly]);
 
   return {
     assetsLoading, syncing, netWorth, momDelta,
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    monthlyPrincipalRepaid, monthlyDebtPayment,
+    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
     avgMonthlyIncome: avgMonthly.income, avgMonthlyExpense: avgMonthly.expense, avgMonthlyNetCashFlow: avgMonthly.net,
-    totalCollateralValueTWD, takeSnapshot,
+    takeSnapshot,
   };
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { primaryButton, secondaryButton } from './ui/Field';
 import { useMemo, useState } from 'react';
 import { Sliders, Check, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { useSettingsContext } from '../context/SettingsContext';
@@ -125,7 +126,7 @@ export function PortfolioRebalance() {
                   <span className={`text-xs font-bold ${Math.abs(totalTarget - 100) < 1 ? 'text-emerald-600' : 'text-amber-600'}`}>
                     已分配 {totalTarget.toFixed(0)}%
                   </span>
-                  <button onClick={saveEditing} className="flex items-center gap-1 px-2 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700">
+                  <button onClick={saveEditing} className={primaryButton}>
                     <Check className="w-3 h-3" /> 儲存
                   </button>
                   <button aria-label="取消" title="取消" onClick={() => setIsEditing(false)} className="p-1 text-gray-400 hover:text-gray-600">
@@ -149,7 +150,7 @@ export function PortfolioRebalance() {
                         step="1"
                         value={draft[s] ?? '0'}
                         onChange={e => setDraft(prev => ({ ...prev, [s]: e.target.value }))}
-                        className="w-12 border border-gray-200 rounded px-1.5 py-0.5 text-xs text-right outline-none focus:border-indigo-400"
+                        className="w-16 border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white text-right outline-none focus:border-indigo-400"
                       />
                       <span className="text-xs text-gray-400">%</span>
                     </div>
@@ -166,9 +167,9 @@ export function PortfolioRebalance() {
               </p>
               <button
                 onClick={startEditing}
-                className="text-xs text-indigo-600 font-bold hover:text-indigo-800"
+                className={secondaryButton}
               >
-                {hasTargets ? '編輯目標' : '+ 設定目標'}
+                {hasTargets ? '編輯目標' : '設定目標'}
               </button>
             </div>
           )}

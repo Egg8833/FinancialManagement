@@ -254,12 +254,12 @@ export default function AnnualReviewPage() {
             <Section title="股利 vs 借款利息" icon={<Scale className="w-4 h-4 text-indigo-500" />}>
               {interest.any || div.total > 0 ? (
                 <div className="space-y-2 text-sm tabular-nums">
-                  <div className="flex justify-between"><span className="text-gray-600">股利收入</span><span className="font-semibold text-emerald-600">{fmt(div.total)}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">質押利息</span><span className="font-semibold text-rose-600">−{fmt(interest.pledge)}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">信貸利息</span><span className="font-semibold text-rose-600">−{fmt(interest.loan)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">股利收入</span><span className="font-semibold text-rose-600">{fmt(div.total)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">質押利息</span><span className="font-semibold text-emerald-600">−{fmt(interest.pledge)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">貸款利息</span><span className="font-semibold text-emerald-600">−{fmt(interest.loan)}</span></div>
                   <div className="flex justify-between border-t border-gray-100 pt-2">
                     <span className="font-bold text-gray-900">股利扣除利息</span>
-                    <span className={`font-bold ${div.total - interest.total >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{signed(div.total - interest.total)}</span>
+                    <span className={`font-bold ${div.total - interest.total >= 0 ? 'text-blue-700' : 'text-red-600'}`}>{signed(div.total - interest.total)}</span>
                   </div>
                   <p className="text-[11px] text-gray-400">
                     {year === thisYear ? '利息算到今天,' : ''}不含本金。股利大於利息,代表借錢投資的現金流打平還有剩。
@@ -301,8 +301,8 @@ export default function AnnualReviewPage() {
               icon={<HeartPulse className="w-4 h-4 text-rose-500" />}
               label="財務健康分數"
               value={healthChange ? `${healthChange.from} → ${healthChange.to}` : '—'}
-              tone={!healthChange ? 'neutral' : healthChange.to >= healthChange.from ? 'good' : 'bad'}
-              sub={healthChange ? '年初 → 最新一次紀錄' : '累積兩筆以上快照後會顯示'}
+              tone={!healthChange ? 'neutral' : healthChange.to >= healthChange.from ? 'good' : healthChange.rulesChanged ? 'neutral' : 'bad'}
+              sub={healthChange ? `年初 → 最新一次紀錄${healthChange.rulesChanged ? '。今年評分加入了投資集中度，前後分數不能直接比較' : ''}` : '累積兩筆以上快照後會顯示'}
             />
           </div>
 
