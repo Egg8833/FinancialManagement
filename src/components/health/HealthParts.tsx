@@ -85,7 +85,7 @@ export function MetricCard({ metric }: { metric: MetricResult }) {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-gray-800">{metric.label}</p>
-            <p className="text-xs text-gray-400 truncate">{metric.benchmark}</p>
+            <p className="text-xs text-gray-400">{metric.benchmark}</p>
           </div>
           <span className={`text-xl font-black ${scoreColor} shrink-0`}>{metric.score}</span>
         </div>

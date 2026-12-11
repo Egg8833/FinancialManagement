@@ -2,6 +2,7 @@
 
 import type { MonthCashflow } from '../../lib/cashflowCalc';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { SAVINGS_GOOD, SAVINGS_MIN } from '../../lib/healthScore';
 
 /**
  * 收支頁頂部的本月摘要(各分頁共用):收入、支出拆成「每月固定 / 本月一次性 / 自動帶入」,
@@ -30,11 +31,11 @@ export function MonthlySummaryCard({ cf }: { cf: MonthCashflow }) {
             <span className="text-xs text-gray-500">儲蓄率</span>
             <div className="w-20 bg-gray-200 rounded-full h-1.5">
               <div
-                className={`h-1.5 rounded-full ${savingsRate >= 30 ? 'bg-green-500' : savingsRate >= 15 ? 'bg-yellow-500' : 'bg-red-500'}`}
+                className={`h-1.5 rounded-full ${savingsRate >= SAVINGS_GOOD * 100 ? 'bg-green-500' : savingsRate >= SAVINGS_MIN * 100 ? 'bg-yellow-500' : 'bg-red-500'}`}
                 style={{ width: `${Math.min(100, Math.max(0, savingsRate))}%` }}
               />
             </div>
-            <span className={`text-xs font-bold ${savingsRate >= 30 ? 'text-green-700' : savingsRate >= 15 ? 'text-yellow-700' : 'text-red-700'}`}>
+            <span className={`text-xs font-bold ${savingsRate >= SAVINGS_GOOD * 100 ? 'text-green-700' : savingsRate >= SAVINGS_MIN * 100 ? 'text-yellow-700' : 'text-red-700'}`}>
               {savingsRate}%
             </span>
           </div>

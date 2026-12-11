@@ -33,9 +33,6 @@ const RULES: TaxRules[] = [
   },
 ];
 
-/** 已公告的最新所得年度(西元) */
-export const LATEST_TAX_YEAR = RULES[RULES.length - 1].rocYear + 1911;
-
 /** 某所得年度(西元)適用的規定;尚未公告的年度沿用最新一年,太早的年度用最舊一年 */
 export function taxRulesFor(year: number): TaxRules {
   return RULES.findLast(r => r.rocYear <= year - 1911) ?? RULES[0];

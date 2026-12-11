@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateHealthScore, type HealthScoreInput } from './healthScore';
+import { calculateHealthScore, spansRuleChange, type HealthScoreInput } from './healthScore';
 
 const base: HealthScoreInput = {
   totalMonthlyIncome: 100_000,
@@ -65,7 +65,7 @@ describe('calculateHealthScore', () => {
     expect(m.score).toBe(100);
   });
 
-  it('緊急備用金 6 個月 → liquidity score = 100', () => {
+  it('緊急預備金 6 個月 → liquidity score = 100', () => {
     const r = calculateHealthScore({ ...base, liquidAssets: 6 * 70_000, totalMonthlyExpense: 70_000 });
     expect(r.metrics.find(m => m.key === 'liquidity')!.score).toBe(100);
   });
@@ -214,5 +214,22 @@ describe('投資比率:占比過高與單一個股集中', () => {
     expect(calculateHealthScore(base).totalScore).toBe(calculateHealthScore({ ...base, topStock: null }).totalScore);
     expect(inv({ investmentAssets: 600_000 }).score).toBe(50);
     expect(inv({ investmentAssets: 0, topStock: null }).score).toBe(0);
+  });
+});
+
+describe('評分標準的說法', () => {
+  it('儲蓄率與預備金同時寫出最低與理想標準,名稱統一為緊急預備金', () => {
+    const m = calculateHealthScore(base).metrics;
+    expect(m.find(x => x.key === 'savings')!.benchmark).toBe('至少 20%，30% 以上為佳');
+    expect(m.find(x => x.key === 'liquidity')).toMatchObject({ label: '緊急預備金', benchmark: '至少 3 個月支出，6 個月為佳' });
+  });
+});
+
+describe('spansRuleChange', () => {
+  it('紀錄橫跨評分規則調整日時為 true,全在同一側或不足兩筆時為 false', () => {
+    expect(spansRuleChange(['2026-01-02', '2026-12-31'])).toBe(true);
+    expect(spansRuleChange(['2026-01-02', '2026-12-10'])).toBe(false);
+    expect(spansRuleChange(['2027-01-02', '2027-12-31'])).toBe(false);
+    expect(spansRuleChange([])).toBe(false);
   });
 });

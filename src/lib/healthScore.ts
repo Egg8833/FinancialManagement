@@ -58,17 +58,21 @@ export const HEALTH_WEIGHTS = {
 } as const;
 const WEIGHTS: Record<string, number> = HEALTH_WEIGHTS;
 
+/** 儲蓄率:至少 20%,30% 以上為佳(滿分) */
+export const SAVINGS_MIN = 0.2;
+export const SAVINGS_GOOD = 0.3;
+
 function calcSavings(input: HealthScoreInput): MetricResult {
   // 月結餘 + 還本金:還貸款本金是把負債變少,等同存錢(收支頁仍把它算成支出,因為現金確實付出去了)
   const saved = input.monthlyNetCashFlow + (input.monthlyPrincipalRepaid ?? 0);
   const rate = input.totalMonthlyIncome > 0 ? saved / input.totalMonthlyIncome : 0;
-  const score = toScore(rate, 0, 0.3);
+  const score = toScore(rate, 0, SAVINGS_GOOD);
   return {
     key: 'savings', label: '儲蓄率', score, rawValue: rate,
-    benchmark: input.monthlyPrincipalRepaid ? '建議 ≥ 30%（含貸款還本）' : '建議 ≥ 30%',
+    benchmark: `至少 20%，30% 以上為佳${input.monthlyPrincipalRepaid ? '（含貸款還本）' : ''}`,
     advice: saved < 0
       ? '每月入不敷出，需立即檢視支出結構'
-      : score < 60 ? '建議減少非必要支出或增加收入，目標儲蓄率 30%' : '',
+      : score < 60 ? '建議減少非必要支出或增加收入，先以儲蓄率 20% 為目標' : '',
   };
 }
 
@@ -76,8 +80,8 @@ function calcLiquidity(input: HealthScoreInput): MetricResult {
   const months = input.totalMonthlyExpense > 0 ? input.liquidAssets / input.totalMonthlyExpense : 0;
   const score = toScore(months, 1, 6);
   return {
-    key: 'liquidity', label: '緊急備用金', score, rawValue: months,
-    benchmark: '建議 ≥ 6 個月支出',
+    key: 'liquidity', label: '緊急預備金', score, rawValue: months,
+    benchmark: '至少 3 個月支出，6 個月為佳',
     advice: score < 60 ? `流動資金可支撐 ${months.toFixed(1)} 個月，建議增至 6 個月` : '',
   };
 }
@@ -111,7 +115,7 @@ function calcDebt(input: HealthScoreInput): MetricResult {
   };
 }
 
-/** 留足 6 個月備用金之後,還能動用的流動資金 */
+/** 留足 6 個月預備金之後,還能動用的流動資金 */
 export function idleCash(input: Pick<HealthScoreInput, 'liquidAssets' | 'totalMonthlyExpense'>): number {
   return Math.max(0, input.liquidAssets - 6 * input.totalMonthlyExpense);
 }
@@ -150,7 +154,7 @@ function calcInvestment(input: HealthScoreInput): MetricResult {
   } else if (toScore(ratio, 0, INVEST_RATIO_MIN) < 60) {
     advice.push(idleCash(input) > 0
       ? '可將閒置現金配置至長期投資，提升資產增值效率'
-      : '先留足 6 個月備用金，再從每月結餘逐步增加長期投資');
+      : '先留足 6 個月預備金，再從每月結餘逐步增加長期投資');
   }
   return {
     key: 'investment', label: '投資配置', score, rawValue: ratio,
@@ -197,6 +201,14 @@ function toGrade(score: number): HealthScoreResult['grade'] {
   if (score >= 60) return '普通';
   if (score >= 40) return '警示';
   return '危險';
+}
+
+/** 評分規則最近一次調整(納入投資過度集中)的日期;之前記錄的分數不重算 */
+const RULES_CHANGED_ON = '2026-12-11';
+
+/** 依日期排序的分數紀錄是否橫跨規則調整日(前後分數不能直接比較) */
+export function spansRuleChange(dates: string[]): boolean {
+  return dates.length > 1 && dates[0] < RULES_CHANGED_ON && dates[dates.length - 1] >= RULES_CHANGED_ON;
 }
 
 export function calculateHealthScore(input: HealthScoreInput): HealthScoreResult {

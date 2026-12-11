@@ -26,9 +26,17 @@ test.describe('證券戶總覽', () => {
     await expect(summary.getByText('共 3 個證券戶 · 2 檔標的', { exact: false })).toBeVisible();
 
     await summary.getByRole('button', { name: '依股票合併' }).click();
-    // 0050 市值 800,000 / 總市值 960,000 ≈ 83.3%,超過 30% 門檻
-    await expect(summary.getByText(/單檔超過總市值 30%/)).toBeVisible();
     await expect(summary.getByText('合計 2 檔')).toBeVisible();
+    // 0050 占總市值約 83%,但 ETF 本身已分散,不提示
+    await expect(summary.getByText(/單一個股超過總市值 30%/)).toHaveCount(0);
+
+    await page.addInitScript(() => localStorage.setItem('app-stocks-v1', JSON.stringify([
+      { id: 's1', symbol: '2330.TW', shares: 1000, avgCost: 600_000, platform: '元大' },
+      { id: 's2', symbol: '0050.TW', shares: 1000, avgCost: 150_000, platform: '元大' },
+    ])));
+    await page.goto('/stocks');
+    await summary.getByRole('button', { name: '依股票合併' }).click();
+    await expect(summary.getByText(/2330.*單一個股超過總市值 30%/)).toBeVisible();
   });
 });
 

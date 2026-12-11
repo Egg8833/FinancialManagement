@@ -201,6 +201,31 @@ test.describe('表單與提示', () => {
     await expect(page.getByText('單一個股集中', { exact: true })).toHaveCount(0);
   });
 
+  test('股票頁:只有 ETF 時不出現集中警示,單一個股才會', async ({ seeded: page }) => {
+    const price = { price: 200, changePercent: 0, currency: 'TWD' };
+    await page.route('**/api/quote**', route => route.fulfill({ json: { '2330.TW': price, '0050.TW': price } }));
+    for (const [symbol, warned] of [['0050.TW', false], ['2330.TW', true]] as const) {
+      await page.addInitScript(v => localStorage.setItem('app-stocks-v1', JSON.stringify(v)),
+        [{ id: 's1', symbol, shares: 1000, avgCost: 100_000, platform: '元大' }]);
+      await page.goto('/stocks');
+      await page.getByRole('button', { name: '績效與配置', exact: true }).click();
+      await expect(page.getByText('目前市值')).toBeVisible();
+      await expect(page.getByText('持倉集中度警示')).toHaveCount(warned ? 1 : 0);
+    }
+  });
+
+  test('貸款再融資試算:填入費用後顯示淨節省與回本時間', async ({ seeded: page }) => {
+    await page.goto('/debt');
+    await page.getByRole('button', { name: /貸款再融資試算/ }).click();
+    await page.getByLabel('新利率（%）').fill('1.5');
+    await expect(page.getByText('利息節省（未扣費用）')).toBeVisible();
+    await page.getByLabel(/^轉貸費用/).first().fill('30000');
+    await expect(page.getByText('扣掉費用後淨節省')).toBeVisible();
+    await expect(page.getByText(/約 \d+ 個月後回本/)).toBeVisible();
+    await page.getByLabel('新利率（%）').fill('0');
+    await expect(page.getByText('請輸入有效利率（0.1% - 30%）')).toBeVisible();
+  });
+
   test('新增資產:缺欄位時提示,成功後有完成訊息', async ({ seeded: page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: '新增項目' }).first().click();

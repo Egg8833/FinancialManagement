@@ -1,5 +1,5 @@
 import {
-  HEALTH_WEIGHTS, DEBT_RATIO_GOOD, INVEST_RATIO_MIN, INVEST_RATIO_MAX, STOCK_SHARE_GOOD,
+  HEALTH_WEIGHTS, DEBT_RATIO_GOOD, INVEST_RATIO_MIN, INVEST_RATIO_MAX, STOCK_SHARE_GOOD, SAVINGS_GOOD,
   idleCash, investmentBreakdown, type HealthScoreInput, type MetricResult,
 } from './healthScore';
 
@@ -48,7 +48,7 @@ export function buildHealthActions({
     const currentScore = Math.max(0, Math.min(100, Math.round(((liquidMonths - 1) / 5) * 100)));
     const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.liquidity);
     items.push({
-      key: 'liquidity', label: '緊急備用金',
+      key: 'liquidity', label: '緊急預備金',
       current: `${liquidMonths.toFixed(1)} 個月`,
       target: '6 個月',
       action: '一次性存入流動帳戶',
@@ -110,7 +110,7 @@ export function buildHealthActions({
       key: 'investment', label: '投資配置',
       current: `占總資產 ${(inv.ratio * 100).toFixed(1)}%`,
       target: `≥ ${INVEST_RATIO_MIN * 100}%`,
-      // 閒置現金(扣掉備用金)不夠補足差額時,不能叫人把沒有的現金轉去投資
+      // 閒置現金(扣掉預備金)不夠補足差額時,不能叫人把沒有的現金轉去投資
       action: idleCash({ liquidAssets, totalMonthlyExpense }) >= needed ? '將閒置現金轉入投資' : '逐步增加投資，還差',
       amount: needed, isMonthly: false,
       scoreGain: Math.round(investGain(inv.stockScore)),
@@ -123,8 +123,8 @@ export function buildHealthActions({
   // 與計分一致:還貸款本金算儲蓄
   const saved = monthlyNetCashFlow + monthlyPrincipalRepaid;
   const savingsRate = totalMonthlyIncome > 0 ? saved / totalMonthlyIncome : 0;
-  if (savingsRate < 0.30) {
-    const needed = Math.max(0, 0.30 * totalMonthlyIncome - saved);
+  if (savingsRate < SAVINGS_GOOD) {
+    const needed = Math.max(0, SAVINGS_GOOD * totalMonthlyIncome - saved);
     const currentScore = Math.max(0, Math.min(100, Math.round((savingsRate / 0.3) * 100)));
     const scoreGain = Math.round((100 - currentScore) * HEALTH_WEIGHTS.savings);
     items.push({

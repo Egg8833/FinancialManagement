@@ -6,7 +6,7 @@ const debtMetric = (score: number): MetricResult => ({
   key: 'debt', label: '負債', score, rawValue: 0, benchmark: '負債比 ≤ 30%', advice: '',
 });
 
-/** 各項都達標的基準狀態:6 個月備用金、投資 40%、儲蓄率 30%、負債滿分 */
+/** 各項都達標的基準狀態:6 個月預備金、投資 40%、儲蓄率 30%、負債滿分 */
 const healthy: HealthActionInput = {
   totalMonthlyIncome: 100_000,
   totalMonthlyExpense: 70_000,
@@ -24,7 +24,7 @@ describe('buildHealthActions', () => {
     expect(buildHealthActions(healthy)).toEqual([]);
   });
 
-  it('備用金不足:補足 6 個月支出,不到 3 個月為高優先', () => {
+  it('預備金不足:補足 6 個月支出,不到 3 個月為高優先', () => {
     const [a] = buildHealthActions({ ...healthy, liquidAssets: 140_000 }); // 2 個月
     expect(a).toMatchObject({ key: 'liquidity', amount: 280_000, isMonthly: false, priority: '高', href: '/' });
     // 2 個月 → 分數 20,補滿可加 (100-20)*0.2 = 16 分
@@ -61,7 +61,7 @@ describe('buildHealthActions', () => {
 });
 
 describe('投資比率的行動文字', () => {
-  it('扣掉 6 個月備用金後的閒置現金足夠時,建議轉入投資', () => {
+  it('扣掉 6 個月預備金後的閒置現金足夠時,建議轉入投資', () => {
     const [a] = buildHealthActions({ ...healthy, liquidAssets: 800_000, investmentAssets: 100_000 });
     expect(a).toMatchObject({ key: 'investment', action: '將閒置現金轉入投資', amount: 300_000 });
   });

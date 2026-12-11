@@ -5,7 +5,7 @@ import { Plus, Trash2, AlertTriangle } from 'lucide-react';
 import type { DividendRecord, StockItem, StockQuote } from '../../../types';
 import type { NextDividend } from '../../../lib/upcomingDividends';
 import type { PerformanceMetrics } from '../../../lib/performanceCalc';
-import { isUSDPosition } from '../../../lib/stockCalc';
+import { isSingleStock, isUSDPosition } from '../../../lib/stockCalc';
 import { CONCENTRATION_PCT } from '../../../lib/brokerageSummary';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
 import { perShareText } from '../../../lib/moneyFormat';
@@ -53,7 +53,7 @@ export function StockPerformanceRow({
   const [isAdding, setIsAdding] = useState(false);
 
   const m = metrics;
-  const isConcentrated = (weightPct ?? 0) >= CONCENTRATION_PCT;
+  const isConcentrated = isSingleStock(item.symbol, quote) && (weightPct ?? 0) >= CONCENTRATION_PCT;
   const badge = holdingPeriodBadge(m.holdingDays);
   const displayName = quote?.shortName ?? item.symbol;
   const currency: 'TWD' | 'USD' = isUSDPosition(item.symbol, quote) ? 'USD' : 'TWD';
