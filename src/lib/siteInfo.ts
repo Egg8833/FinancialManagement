@@ -23,3 +23,12 @@ export const INVESTMENT_DISCLAIMER =
 
 export const QUOTE_SOURCE_NOTICE =
   '報價資料來源：Yahoo Finance、臺灣證券交易所，可能延遲或有誤，實際價格以券商／交易所為準。';
+
+/** 網站正式網址(sitemap、分享預覽、canonical 用)。只在伺服器端呼叫並傳入 process.env */
+export function resolveSiteUrl(env: Record<string, string | undefined>): string {
+  // VERCEL_PROJECT_PRODUCTION_URL 由 Vercel 自動提供(不含 https://);有自訂網域時為自訂網域
+  const url = env.NEXT_PUBLIC_SITE_URL
+    || (env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`)
+    || 'http://localhost:3000';
+  return url.replace(/\/+$/, '');
+}
