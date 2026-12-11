@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useAssetContext } from '../../context/AssetContext';
 import { useSettingsContext } from '../../context/SettingsContext';
-import { calculateHealthScore } from '../../lib/healthScore';
+import { calculateHealthScore, spansRuleChange } from '../../lib/healthScore';
 import { buildHealthActions } from '../../lib/healthActions';
 import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
 import { PageIntro } from '../../components/ui/PageIntro';
@@ -42,9 +42,8 @@ export default function HealthPage() {
   const today = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
 
   // 健康分數趨勢資料（近 30 筆快照）
-  const scoreTrend = snapshots
-    .filter(s => s.healthScore !== undefined)
-    .slice(-30)
+  const scored = snapshots.filter(s => s.healthScore !== undefined).slice(-30);
+  const scoreTrend = scored
     .map(s => ({
       date: s.date.slice(5), // MM-DD
       score: s.healthScore!,
@@ -125,7 +124,7 @@ export default function HealthPage() {
         <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm mb-8">
           <h2 className="text-base font-bold text-gray-900 mb-4">健康分數歷史趨勢</h2>
           <HealthScoreTrendChart data={scoreTrend} />
-          <p className="text-xs text-gray-400 mt-2 text-center">每日自動快照時記錄，顯示最近 {scoreTrend.length} 筆。評分規則調整（例如加入投資集中度）後，分數可能和先前的紀錄有落差。</p>
+          <p className="text-xs text-gray-400 mt-2 text-center">每日自動快照時記錄，顯示最近 {scoreTrend.length} 筆{spansRuleChange(scored.map(s => s.date)) && '。這段期間評分加入了投資集中度，前後分數不能直接比較'}</p>
         </div>
       )}
 

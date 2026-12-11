@@ -51,6 +51,15 @@ describe('summarizeBrokerage', () => {
     expect(concentratedStocks(data).map(s => s.symbol)).toEqual(['2330.TW']);
   });
 
+  it('ETF 本身已分散,占比再高也不列為集中(與健康評分一致)', () => {
+    const etfOnly = [{ ...items[0], id: 'etf', symbol: '0050.TW', shares: 1000, avgCost: 100_000 }];
+    expect(concentratedStocks(summarizeBrokerage(etfOnly, {}, 30, new Map()))).toEqual([]);
+    const voo = [{ ...items[0], id: 'voo', symbol: 'VOO', shares: 10, avgCost: 5_000 }];
+    const quote = { price: 600, changePercent: 0, currency: 'USD', shortName: 'VOO' };
+    expect(concentratedStocks(summarizeBrokerage(voo, { VOO: { ...quote, isFund: true } }, 30, new Map()))).toEqual([]);
+    expect(concentratedStocks(summarizeBrokerage(voo, { VOO: { ...quote, isFund: false } }, 30, new Map()))).toHaveLength(1);
+  });
+
   it('沒有持股時回傳空結果', () => {
     const empty = summarizeBrokerage([], {}, 30, new Map());
     expect(empty.accounts).toEqual([]);

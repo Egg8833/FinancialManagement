@@ -1,9 +1,9 @@
 import type { StockItem, StockQuote } from '../types';
 import { getMarket, type Market } from './stockUtils';
-import { positionTWD, formatQty } from './stockCalc';
+import { positionTWD, formatQty, isSingleStock } from './stockCalc';
 import { platformOf } from './stockPortfolio';
 
-/** 單檔占總市值超過此比例時標示集中風險（與「績效與配置」分頁一致） */
+/** 單一個股（不含 ETF、基金）占比超過此值時標示集中風險；股票頁與健康評分共用 */
 export const CONCENTRATION_PCT = 30;
 
 export type BrokerageHolding = {
@@ -27,6 +27,8 @@ export type MergedStock = {
   symbol: string;
   name: string;
   market: Market;
+  /** 單一個股(不是 ETF 或基金) */
+  isSingle: boolean;
   shares: number;
   nativeCost: number;
   currencySymbol: string;
@@ -82,6 +84,7 @@ export function summarizeBrokerage(
         symbol: item.symbol,
         name: quote?.shortName || '',
         market: getMarket(item.symbol),
+        isSingle: isSingleStock(item.symbol, quote),
         shares: 0,
         nativeCost: 0,
         currencySymbol: rate === 1 ? 'NT$' : '$',
@@ -134,9 +137,9 @@ export function summarizeBrokerage(
   return { accounts: accountList, stocks, totals: { cost, value, dividend, profit: value - cost, twShares } };
 }
 
-/** 單檔占總市值達 CONCENTRATION_PCT 以上的標的 */
+/** 占總市值達 CONCENTRATION_PCT 以上的單一個股 */
 export function concentratedStocks(data: BrokerageSummaryData): MergedStock[] {
-  return data.stocks.filter(s => weightOf(s.valueTWD, data.totals.value) >= CONCENTRATION_PCT);
+  return data.stocks.filter(s => s.isSingle && weightOf(s.valueTWD, data.totals.value) >= CONCENTRATION_PCT);
 }
 
 type CsvRow = (string | number)[];

@@ -307,7 +307,6 @@ export default function DashboardPage() {
         <SnapshotTable
           snapshots={snapshots}
           showValues={showValues}
-          takeSnapshot={handleSnapshot}
           onDelete={removeSnapshot}
           loading={assetsLoading}
         />

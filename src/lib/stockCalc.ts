@@ -51,11 +51,18 @@ export function isTWEtf(symbol: string): boolean {
   return getMarket(symbol) === '台股' && /^00/.test(symbol);
 }
 
+/**
+ * 是不是單一個股(集中度警示與健康評分共用)。ETF 與基金本身已分散,不算;
+ * 海外標的還沒拿到類型(無報價或舊快取)時先當作不是,避免把 ETF 誤判成個股。
+ */
+export function isSingleStock(symbol: string, quote: StockQuote | undefined): boolean {
+  return getMarket(symbol) === '台股' ? !isTWEtf(symbol) : quote?.isFund === false;
+}
+
 export type TopStock = { name: string; valueTWD: number };
 
 /**
  * 市值最大的單一個股(跨證券戶合併同代號),健康分數判斷集中度用。
- * ETF 與基金本身已分散,不算;海外標的還沒拿到類型(無報價或舊快取)時先不判定,避免把 ETF 誤當個股扣分。
  */
 export function largestSingleStock(
   items: StockItem[], quotes: Record<string, StockQuote | undefined>, usdToTwd: number,
@@ -63,8 +70,7 @@ export function largestSingleStock(
   const values = new Map<string, number>();
   for (const item of items) {
     const quote = quotes[item.symbol];
-    const single = getMarket(item.symbol) === '台股' ? !isTWEtf(item.symbol) : quote?.isFund === false;
-    if (!single) continue;
+    if (!isSingleStock(item.symbol, quote)) continue;
     values.set(item.symbol, (values.get(item.symbol) ?? 0) + positionTWD(item, quote, usdToTwd).valueTWD);
   }
   let top: TopStock | null = null;

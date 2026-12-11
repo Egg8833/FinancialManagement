@@ -301,8 +301,8 @@ export default function AnnualReviewPage() {
               icon={<HeartPulse className="w-4 h-4 text-rose-500" />}
               label="財務健康分數"
               value={healthChange ? `${healthChange.from} → ${healthChange.to}` : '—'}
-              tone={!healthChange ? 'neutral' : healthChange.to >= healthChange.from ? 'good' : 'bad'}
-              sub={healthChange ? '年初 → 最新一次紀錄' : '累積兩筆以上快照後會顯示'}
+              tone={!healthChange ? 'neutral' : healthChange.to >= healthChange.from ? 'good' : healthChange.rulesChanged ? 'neutral' : 'bad'}
+              sub={healthChange ? `年初 → 最新一次紀錄${healthChange.rulesChanged ? '。今年評分加入了投資集中度，前後分數不能直接比較' : ''}` : '累積兩筆以上快照後會顯示'}
             />
           </div>
 

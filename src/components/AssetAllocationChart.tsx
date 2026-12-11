@@ -100,9 +100,6 @@ export function AssetAllocationChart({ combinedAssets, totalAssets, showValues }
                 </div>
               );
             })}
-            <p className="text-xs text-gray-400 pt-2 border-t border-gray-100">
-              參考：傳統 60/40 配置建議投資型佔 60%，穩定型佔 40%
-            </p>
           </div>
         </div>
       ) : (

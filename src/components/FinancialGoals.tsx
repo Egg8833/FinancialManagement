@@ -192,7 +192,7 @@ export function FinancialGoals() {
         <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center">
           <Target className="w-8 h-8 text-gray-300 mx-auto mb-2" />
           <p className="text-sm text-gray-400 mb-1">尚無財務目標</p>
-          <p className="text-xs text-gray-400">設定購屋、退休、緊急備用金等目標，追蹤存款進度</p>
+          <p className="text-xs text-gray-400">設定購屋、退休、緊急預備金等目標，追蹤存款進度</p>
           <p className="text-xs text-gray-500 mt-4 mb-2 font-medium">不知道從哪開始？點一下快速建立：</p>
           <div className="flex flex-wrap justify-center gap-2">
             {GOAL_TEMPLATES.map(t => (
