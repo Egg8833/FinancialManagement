@@ -1,25 +1,43 @@
-import { compareDividendTax, TAX_BRACKET_YEAR, type DividendTaxResult } from './dividendTax';
+import { compareDividendTax, type DividendTaxResult } from './dividendTax';
 
-/**
- * 綜合所得稅主要扣除額(114 年度,即 2025 年所得、2026 年 5 月申報)。
- * 財政部每年依物價指數調整,新年度公告後更新這裡與 dividendTax.ts 的級距即可。
- */
-export const TAX_RULES = {
-  year: TAX_BRACKET_YEAR,
+/** 綜合所得稅主要扣除額。財政部每年 11、12 月公告下一年度,公告後在 RULES 加一筆即可 */
+export interface TaxRules {
+  /** 民國年度(所得年度) */
+  rocYear: number;
   /** 免稅額(每人) */
-  exemption: 97_000,
+  exemption: number;
   /** 標準扣除額 */
-  standardSingle: 131_000,
-  standardMarried: 262_000,
+  standardSingle: number;
+  standardMarried: number;
   /** 薪資所得特別扣除額(每人,以薪資為上限) */
-  salaryDeduction: 218_000,
+  salaryDeduction: number;
   /** 儲蓄投資特別扣除額(存款利息等,每戶) */
-  savingsDeduction: 270_000,
+  savingsDeduction: number;
   /** 列舉:人身保險費每人上限 */
-  insurancePerPerson: 24_000,
+  insurancePerPerson: number;
   /** 列舉:自用住宅購屋借款利息上限(須先減除儲蓄投資特別扣除額) */
-  mortgageInterestCap: 300_000,
-} as const;
+  mortgageInterestCap: number;
+}
+
+/** 由舊到新。115 年度:財政部 114.11.27 台財稅字第 11404664070 號公告 */
+const RULES: TaxRules[] = [
+  {
+    rocYear: 114, exemption: 97_000, standardSingle: 131_000, standardMarried: 262_000, salaryDeduction: 218_000,
+    savingsDeduction: 270_000, insurancePerPerson: 24_000, mortgageInterestCap: 300_000,
+  },
+  {
+    rocYear: 115, exemption: 101_000, standardSingle: 136_000, standardMarried: 272_000, salaryDeduction: 227_000,
+    savingsDeduction: 270_000, insurancePerPerson: 24_000, mortgageInterestCap: 300_000,
+  },
+];
+
+/** 已公告的最新所得年度(西元) */
+export const LATEST_TAX_YEAR = RULES[RULES.length - 1].rocYear + 1911;
+
+/** 某所得年度(西元)適用的規定;尚未公告的年度沿用最新一年,太早的年度用最舊一年 */
+export function taxRulesFor(year: number): TaxRules {
+  return RULES.findLast(r => r.rocYear <= year - 1911) ?? RULES[0];
+}
 
 export interface IncomeTaxInput {
   /** 本人、配偶全年薪資 */
@@ -63,8 +81,8 @@ export interface IncomeTaxResult {
 const clamp0 = (n: number) => Math.max(0, n);
 
 /** 綜所稅粗估:未含基本生活費差額、身障/幼兒/長照等特別扣除與最低稅負制 */
-export function estimateIncomeTax(input: IncomeTaxInput): IncomeTaxResult {
-  const r = TAX_RULES;
+export function estimateIncomeTax(input: IncomeTaxInput, year: number): IncomeTaxResult {
+  const r = taxRulesFor(year);
   const people = 1 + (input.married ? 1 : 0) + clamp0(Math.floor(input.dependents));
   const exemptions = people * r.exemption;
   const salaryDeduction = Math.min(clamp0(input.salary), r.salaryDeduction)

@@ -5,7 +5,7 @@ import { useStickyState } from '../../hooks/useStickyState';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useTaxEstimate } from '../../hooks/useTaxEstimate';
-import { TAX_RULES } from '../../lib/incomeTax';
+import { taxRulesFor } from '../../lib/incomeTax';
 import { localDateStr } from '../../lib/dateUtils';
 
 /**
@@ -21,6 +21,7 @@ export function TaxHelperCard({ year }: { year: number }) {
     interestIncome, interestIsOverride, setInterestOverride, hasSalary, result,
   } = useTaxEstimate(year);
   const { dividends, insurancePremiums, loans } = data;
+  const rules = taxRulesFor(year);
   const isPastYear = year < Number(localDateStr().slice(0, 4));
   const input = 'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-right tabular-nums outline-none focus:border-indigo-400';
   const amountType = showValues ? 'number' : 'password';
@@ -121,8 +122,8 @@ export function TaxHelperCard({ year }: { year: number }) {
             <Option
               title="列舉扣除" best={result.useItemized} value={f.money(result.itemized.total)}
               lines={[
-                `保險費 ${f.money(result.itemized.insurance)}（每人上限 ${f.money(TAX_RULES.insurancePerPerson)}）`,
-                `房貸利息 ${f.money(result.itemized.mortgage)}（先扣儲蓄投資特別扣除，上限 ${f.money(TAX_RULES.mortgageInterestCap)}）`,
+                `保險費 ${f.money(result.itemized.insurance)}（每人上限 ${f.money(rules.insurancePerPerson)}）`,
+                `房貸利息 ${f.money(result.itemized.mortgage)}（先扣儲蓄投資特別扣除，上限 ${f.money(rules.mortgageInterestCap)}）`,
                 ...(result.itemized.other ? [`其他 ${f.money(result.itemized.other)}`] : []),
               ]}
             />
@@ -144,8 +145,8 @@ export function TaxHelperCard({ year }: { year: number }) {
           )}
 
           <p className="text-[11px] text-gray-400 leading-relaxed">
-            依 {TAX_RULES.year} 年度規定粗估：免稅額每人 {f.money(TAX_RULES.exemption)}、薪資特別扣除每人 {f.money(TAX_RULES.salaryDeduction)}、
-            儲蓄投資特別扣除 {f.money(TAX_RULES.savingsDeduction)}。未計入基本生活費差額、幼兒學前／長照／身障等特別扣除、70 歲以上免稅額、
+            依 {rules.rocYear} 年度規定粗估：免稅額每人 {f.money(rules.exemption)}、薪資特別扣除每人 {f.money(rules.salaryDeduction)}、
+            儲蓄投資特別扣除 {f.money(rules.savingsDeduction)}。未計入基本生活費差額、幼兒學前／長照／身障等特別扣除、70 歲以上免稅額、
             海外所得與最低稅負制；保費以全部保單計，實際須為本人、配偶或受扶養親屬的保單。實際稅額以財政部報稅系統為準。
           </p>
         </div>
