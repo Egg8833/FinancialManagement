@@ -27,6 +27,38 @@ test.describe('股利自動計入收支、年度回顧', () => {
     await expect(row.getByRole('button', { name: '刪除' })).toHaveCount(0);
   });
 
+  test('股利分頁算出扣掉稅與補充保費後的實際到手金額', async ({ seeded: page }) => {
+    await page.addInitScript(() => {
+      const y = new Date().getFullYear();
+      localStorage.setItem('app-dividends-v1', JSON.stringify([{
+        id: 'e2e-manual', symbol: '0056.TW', date: `${y}-01-15`, dividendPerShare: 10, shares: 10_000,
+        currency: 'TWD', source: 'manual', type: 'cash',
+      }]));
+      localStorage.setItem('compass-tax-helper-v1', JSON.stringify({
+        married: false, dependents: '0', salary: '1500000', spouseSalary: '', otherItemized: '', mortgageIds: [], interestOverride: { [y]: '0' },
+      }));
+    });
+    await page.goto('/stocks');
+    await page.getByRole('button', { name: '股利', exact: true }).first().click();
+    const toggle = page.getByRole('button', { name: /股利所得稅與實際到手/ });
+    await toggle.click();
+    await page.getByLabel('所得年度').selectOption({ index: 1 });
+    await expect(page.getByText('股利單獨以 28% 計稅')).toBeVisible();
+    const net = page.getByLabel('股利實際到手');
+    await expect(net).toContainText('健保補充保費');
+    await expect(net).toContainText('實際到手');
+
+    const amounts = (await net.innerText()).match(/[+−]? ?NT\$[\d,]+/g)!.map(t => ({
+      sign: t.startsWith('−') ? -1 : 1, value: Number(t.replace(/[^\d]/g, '')),
+    }));
+    const [cash, tax, nhi, takeHome] = amounts;
+    expect(cash.value).toBeGreaterThanOrEqual(100_000);
+    expect(takeHome.value).toBe(cash.value + tax.sign * tax.value + nhi.sign * nhi.value);
+
+    await page.getByRole('button', { name: '隱藏金額' }).first().click();
+    await expect(net).not.toContainText(/\d,\d{3}/);
+  });
+
   test('年度回顧顯示股利 vs 借款利息', async ({ seeded: page }) => {
     await page.goto('/review');
     const sec = page.locator('section').filter({ hasText: '股利 vs 借款利息' });

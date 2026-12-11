@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, hasHorizontalOverflow } from './fixtures';
 
 test.describe('負債頁:年度借款成本', () => {
   test.beforeEach(async ({ seeded: page }) => {
@@ -33,6 +33,23 @@ test.describe('負債頁:年度借款成本', () => {
 
     await page.getByRole('button', { name: '隱藏金額' }).first().click();
     await expect(card.getByText('25,000')).toHaveCount(0);
+  });
+
+  test('設定擔保品後,顯示再跌多少會被追繳與各檔追繳價', async ({ seeded: page }) => {
+    await page.addInitScript(() => {
+      const stocks = JSON.parse(localStorage.getItem('app-stocks-v1') ?? '[]');
+      // 元大 0050 3 張 × 200 = 60 萬擔保品、借 30 萬 → 追繳線 39 萬,再跌 35%、130 元
+      localStorage.setItem('app-stocks-v1', JSON.stringify(stocks.map((s: { id: string }) =>
+        s.id === 'e2e-0050-a' ? { ...s, collateralShares: 3000 } : s)));
+      localStorage.setItem('app-staking-v5', JSON.stringify([{
+        id: 'e2e-pledge', name: '0050 質押', protocol: '元大', amount: 300_000, value: 300_000, apy: 2.5, stakingType: 'borrow',
+      }]));
+    });
+    await page.goto('/debt');
+    const list = page.getByRole('region', { name: '追繳價' });
+    await expect(list).toContainText('再跌 35.0%');
+    await expect(list.getByRole('row', { name: /元大台灣50/ })).toContainText('130');
+    expect(await hasHorizontalOverflow(page)).toBe(false);
   });
 
   test('部分還款後開啟編輯,表單顯示還款後的金額(儲存不會把還款蓋回去)', async ({ seeded: page }) => {

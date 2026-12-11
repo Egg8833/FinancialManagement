@@ -1,9 +1,11 @@
 "use client";
 import { useState } from 'react';
 import { Plus, Check } from 'lucide-react';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { useStockContext } from '../../context/StockContext';
 import type { PledgeItem } from '../../types';
 import { PlatformDatalist, PLATFORM_DATALIST_ID } from '../stocks/PlatformDatalist';
+import { pledgeCallPrices } from '../../lib/pledgeCalc';
 import { getMarket, maxCollateralUnits } from '../../lib/stockUtils';
 import { SectionHeader } from './SectionHeader';
 import { PledgeRow } from './PledgeRow';
@@ -21,7 +23,8 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
   onUpdate: (id: string, data: Partial<PledgeItem>) => void;
   onDelete: (id: string, name: string) => void;
 }) {
-  const { stockItems } = useStockContext();
+  const { stockItems, stockQuotes } = useStockContext();
+  const { usdToTwd } = useSettingsContext();
   const [isAdding, setIsAdding] = useState(false);
 
   // 有台股持股（至少 1 張）的平台：質押借款的平台必須與這些名稱一致，才算得出維持率
@@ -116,7 +119,8 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
                 <PledgeRow key={item.id} item={item} onUpdate={data => onUpdate(item.id, data)} onDelete={() => onDelete(item.id, item.name)} />
               ))}
             </div>
-            <PledgeRatioCard platformName={platform} totalBorrowValue={platformBorrow} totalCollateralValueTWD={platformCollateral} />
+            <PledgeRatioCard platformName={platform} totalBorrowValue={platformBorrow} totalCollateralValueTWD={platformCollateral}
+              callPrices={pledgeCallPrices(platform, platformBorrow, stockItems, stockQuotes, usdToTwd)} />
           </div>
         );
       })}

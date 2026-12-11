@@ -10,9 +10,10 @@ import { useTaxEstimate } from '../../../hooks/useTaxEstimate';
 import {
   domesticDividends, DIVIDEND_CREDIT_CAP, SEPARATE_RATE,
 } from '../../../lib/dividendTax';
+import { dividendTakeHome } from '../../../lib/dividendTakeHome';
 import { taxRulesFor } from '../../../lib/incomeTax';
 
-/** 股利所得稅:合併計稅(8.5% 抵減)與分開計稅(28%)比較 */
+/** 股利所得稅:合併計稅(8.5% 抵減)與分開計稅(28%)比較,並算出扣掉稅與補充保費後的實際到手金額 */
 export function DividendTaxCard({ records, currentYear, month }: { records: DividendRecord[]; currentYear: number; month: number }) {
   const f = useMoneyFormat();
   // 5 月報稅季之前預設試算去年(要申報的那一年)
@@ -23,6 +24,7 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
   const dividends = estimate.data.dividends;
   const result = estimate.result.dividend;
   const ready = estimate.hasSalary;
+  const net = dividendTakeHome(records, year, estimate.result.netIncome, estimate.result.tax);
 
   if (dividends === 0 && domesticDividends(records, currentYear) === 0 && domesticDividends(records, currentYear - 1) === 0) return null;
 
@@ -37,11 +39,11 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
       >
         <Calculator className="w-4 h-4 text-indigo-500 shrink-0" />
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-bold text-gray-800">股利所得稅試算</span>
+          <span className="block text-sm font-bold text-gray-800">股利所得稅與實際到手</span>
           <span className="block text-xs text-gray-500 mt-0.5">
             {ready
-              ? <>{year} 年建議<b className="text-indigo-700">{result.better === 'combined' ? '合併計稅' : '分開計稅'}</b>，可少繳 {f.money(result.saving)}</>
-              : '比較合併計稅與分開計稅，看哪個比較省'}
+              ? <>{year} 年建議<b className="text-indigo-700">{result.better === 'combined' ? '合併計稅' : '分開計稅'}</b>，可少繳 {f.money(result.saving)}{net.cash > 0 && <>；扣掉稅費後到手 <b className="text-indigo-700">{f.money(net.takeHome)}</b></>}</>
+              : '比較合併計稅與分開計稅，並算出股利實際到手多少'}
           </span>
         </span>
         {open ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
@@ -51,8 +53,8 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
         <div className="px-4 pb-4 space-y-4 border-t border-gray-50 pt-4">
           <div className="flex flex-wrap items-start gap-4">
             <div>
-              <label className="block text-xs text-gray-500 mb-1">所得年度</label>
-              <select value={year} onChange={e => setYear(Number(e.target.value))} className="border rounded-lg p-2 text-sm bg-white">
+              <label htmlFor="dividend-tax-year" className="block text-xs text-gray-500 mb-1">所得年度</label>
+              <select id="dividend-tax-year" value={year} onChange={e => setYear(Number(e.target.value))} className="border rounded-lg p-2 text-sm bg-white">
                 <option value={currentYear - 1}>{currentYear - 1} 年</option>
                 <option value={currentYear}>{currentYear} 年（至今）</option>
               </select>
@@ -91,9 +93,24 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
               title="分開計稅"
               best={result.better === 'separate'}
               value={f.money(result.separateTax)}
-              detail={`其他所得課累進稅，股利單獨以 ${SEPARATE_RATE * 100}% 計稅`}
+              detail={`其他所得課累進稅，股利單獨以 ${(SEPARATE_RATE * 100).toFixed(0)}% 計稅`}
             />
           </div>
+
+          {net.cash > 0 && (
+            <dl aria-label="股利實際到手" className="rounded-xl border border-gray-100 px-4 py-3 text-sm space-y-1.5 tabular-nums">
+              <NetRow label={`${year} 年台股現金股利`} value={f.money(net.cash)} />
+              <NetRow
+                label={net.extraTax < 0 ? '因為股利少繳的所得稅' : '因為股利多繳的所得稅'}
+                value={`${net.extraTax < 0 ? '+' : '−'} ${f.money(Math.abs(net.extraTax))}`}
+              />
+              <NetRow label="健保補充保費" value={`− ${f.money(net.nhi)}`} />
+              <div className="flex justify-between gap-3 border-t border-gray-100 pt-2 text-base font-bold text-gray-900">
+                <dt>實際到手</dt>
+                <dd>{f.money(net.takeHome)}</dd>
+              </div>
+            </dl>
+          )}
 
           <p className="text-xs text-gray-500">
             股利併入後的最高邊際稅率為 <b>{(result.marginalWithDividends * 100).toFixed(0)}%</b>。一般來說邊際稅率 30% 以下選合併計稅較省，40% 時分開計稅較省；30% 級距要實際算過。
@@ -101,7 +118,7 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
           </>)}
           <p className="text-[11px] text-gray-400 leading-relaxed">
             依 {taxRulesFor(year).rocYear} 年度規定估算，只計台幣計價的股利（股票股利以面額計），美股等海外股利屬海外所得，不在此試算。
-            未計入二代健保補充保費、最低稅負制與其他抵減，實際稅額以財政部報稅系統為準。
+            所得稅以較省的計稅方式計算，股票股利也會計稅，但不列入到手金額。未計入最低稅負制與其他抵減，實際稅額以財政部報稅系統為準。
           </p>
           <p className="text-xs">
             <Link href="/review" className="text-indigo-600 hover:underline">到「年度回顧」的報稅小幫手</Link>
@@ -109,6 +126,15 @@ export function DividendTaxCard({ records, currentYear, month }: { records: Divi
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+function NetRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-gray-600">{label}</dt>
+      <dd className="font-medium text-gray-900">{value}</dd>
     </div>
   );
 }

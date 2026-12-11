@@ -8,6 +8,7 @@ import {
   simulatePortfolio,
   repaymentForTargetRatio,
   collateralForTargetRatio,
+  pledgeCallPrices,
 } from './pledgeCalc';
 import type { PledgeItem, StockItem, StockQuote } from '../types';
 
@@ -276,5 +277,38 @@ describe('simulatePortfolio', () => {
     expect(r.accounts).toEqual([]);
     expect(r.worst).toBeNull();
     expect(r.total.after.isCleared).toBe(true);
+  });
+});
+
+describe('pledgeCallPrices', () => {
+  const held = (o: Partial<StockItem>): StockItem =>
+    ({ id: Math.random().toString(), symbol: '0050.TW', shares: 10_000, avgCost: 0, collateralShares: 10_000, platform: '元大', ...o });
+  const q: Record<string, StockQuote> = {
+    '0050.TW': { price: 100, changePercent: 0, currency: 'TWD' },
+    '2330.TW': { price: 500, changePercent: 0, currency: 'TWD' },
+  };
+
+  it('單檔:算出還能跌幾 % 與碰到追繳線的股價', () => {
+    // 擔保品 100 萬、借 50 萬:追繳線 65 萬 → 跌 35%、65 元
+    const r = pledgeCallPrices('元大', 500_000, [held({})], q, 32)!;
+    expect(r.dropPct).toBeCloseTo(35);
+    expect(r.holdings).toEqual([{ symbol: '0050.TW', price: 100, callPrice: expect.closeTo(65) }]);
+  });
+
+  it('多檔以相同跌幅計算;同代號分筆合併成一列,只看這個平台', () => {
+    const r = pledgeCallPrices('元大', 1_000_000, [
+      held({ shares: 5_000, collateralShares: 5_000 }), held({ shares: 5_000, collateralShares: 5_000 }),
+      held({ symbol: '2330.TW', shares: 2_000, collateralShares: 2_000 }),
+      held({ platform: '永豐' }),
+    ], q, 32)!;
+    // 擔保品 200 萬、追繳線 130 萬 → 跌 35%
+    expect(r.dropPct).toBeCloseTo(35);
+    expect(r.holdings.map(h => [h.symbol, Math.round(h.callPrice)])).toEqual([['0050.TW', 65], ['2330.TW', 325]]);
+  });
+
+  it('已低於追繳線、沒有借款或沒有擔保品時不提供', () => {
+    expect(pledgeCallPrices('元大', 900_000, [held({})], q, 32)).toBeNull();
+    expect(pledgeCallPrices('元大', 0, [held({})], q, 32)).toBeNull();
+    expect(pledgeCallPrices('元大', 500_000, [held({ collateralShares: 0 })], q, 32)).toBeNull();
   });
 });
