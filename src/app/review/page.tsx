@@ -256,7 +256,7 @@ export default function AnnualReviewPage() {
                 <div className="space-y-2 text-sm tabular-nums">
                   <div className="flex justify-between"><span className="text-gray-600">股利收入</span><span className="font-semibold text-emerald-600">{fmt(div.total)}</span></div>
                   <div className="flex justify-between"><span className="text-gray-600">質押利息</span><span className="font-semibold text-rose-600">−{fmt(interest.pledge)}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">信貸利息</span><span className="font-semibold text-rose-600">−{fmt(interest.loan)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">貸款利息</span><span className="font-semibold text-rose-600">−{fmt(interest.loan)}</span></div>
                   <div className="flex justify-between border-t border-gray-100 pt-2">
                     <span className="font-bold text-gray-900">股利扣除利息</span>
                     <span className={`font-bold ${div.total - interest.total >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{signed(div.total - interest.total)}</span>

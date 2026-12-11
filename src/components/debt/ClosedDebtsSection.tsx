@@ -36,7 +36,7 @@ export function ClosedDebtsSection() {
     ...allLoans
       .filter(l => l.closedDate)
       .map(l => ({
-        key: `l-${l.id}`, kind: 'loan' as const, id: l.id, name: l.name, sub: `信貸・${l.bank}`,
+        key: `l-${l.id}`, kind: 'loan' as const, id: l.id, name: l.name, sub: `貸款・${l.bank}`,
         closedDate: l.closedDate!, principal: originalLoanAmount(l).amount,
       })),
   ].sort((a, b) => b.closedDate.localeCompare(a.closedDate)), [allLoans, allPledgeItems]);

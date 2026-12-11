@@ -50,13 +50,13 @@ export function CashflowPageHeader({
         cf={cf}
       />
 
-      <div className="flex items-center gap-2 mb-6">
-        <div className="flex gap-1 p-1 bg-gray-100 rounded-xl">
+      <div className="flex items-center gap-1.5 sm:gap-2 mb-6">
+        <div className="flex sm:gap-1 p-1 bg-gray-100 rounded-xl">
           {(['flow', 'category', 'annual'] as const).map(tab => (
             <button
               key={tab}
               onClick={() => onTabChange(tab)}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+              className={`px-2.5 sm:px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
                 activeTab === tab ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >

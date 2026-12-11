@@ -57,13 +57,13 @@ export function EditableLiabilityRow({ item, onUpdate, onDelete }: EditableLiabi
   }
 
   return (
-    <div className="group flex items-center justify-between p-4 rounded-xl border border-gray-100 bg-white hover:border-indigo-200 transition-colors relative">
-      <div className="flex items-center gap-4">
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-sm ${item.icon === 'building' ? 'bg-sky-100 text-sky-600' : 'bg-violet-100 text-violet-600'}`}>
+    <div className="group relative flex items-center justify-between gap-3 p-4 rounded-xl border border-gray-100 bg-white hover:border-indigo-200 transition-colors">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center shadow-sm ${item.icon === 'building' ? 'bg-sky-100 text-sky-600' : 'bg-violet-100 text-violet-600'}`}>
           {item.icon === 'building' ? <Building2 className="w-5 h-5" /> : <CreditCard className="w-5 h-5" />}
         </div>
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <h5 className="font-bold text-gray-900 text-sm">{item.name}</h5>
             {item.id.startsWith('auto-') && (
               <span className="px-1.5 py-0.5 bg-indigo-100 text-indigo-700 text-[10px] font-bold rounded uppercase tracking-wider animate-pulse">Live</span>
@@ -72,16 +72,17 @@ export function EditableLiabilityRow({ item, onUpdate, onDelete }: EditableLiabi
           <p className="text-xs text-gray-500">{item.description}</p>
         </div>
       </div>
-      <div className="text-right">
+      <div className="flex items-center gap-1 shrink-0">
         <div className="font-bold text-gray-900">{mf.dec(item.amount)}</div>
-      </div>
-      
+
       {!item.id.startsWith('auto-') && (
-        <div className="absolute right-2 -top-3 opacity-0 group-hover:opacity-100 flex gap-1 transition-opacity bg-white shadow-sm border border-gray-100 rounded-lg p-1">
+        // 有滑鼠時浮在右上角(不佔位,金額才會對齊);觸控裝置直接排在金額右邊
+        <div className="reveal-on-hover flex gap-0.5 -mr-2 hover-device:absolute hover-device:right-2 hover-device:-top-3 hover-device:mr-0 hover-device:p-1 hover-device:bg-white hover-device:shadow-sm hover-device:border hover-device:border-gray-100 hover-device:rounded-lg">
           <button aria-label="編輯負債" title="編輯負債" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
           <button aria-label="刪除負債" title="刪除負債" onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       )}
+      </div>
     </div>
   );
 }

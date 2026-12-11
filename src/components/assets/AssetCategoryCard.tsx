@@ -175,7 +175,7 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
           </div>
           <div className="flex items-center gap-1 mt-1">
             {(onUpdateCategory || onDeleteCategory) && (
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex gap-1 reveal-on-hover">
                 {onUpdateCategory && (
                   <button aria-label="編輯類別" title="編輯類別" onClick={startEditCard} className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
                     <Pencil className="w-3.5 h-3.5" />

@@ -38,3 +38,21 @@ test.describe('財務健康', () => {
     await expect(page.getByRole('heading', { name: '升級行動計畫' })).toBeVisible();
   });
 });
+
+test.describe('觸控裝置', () => {
+  test('沒有滑鼠時,編輯與刪除按鈕仍看得到', async ({ seeded: page, isMobile }) => {
+    test.skip(!isMobile, '桌機以滑鼠移上去顯示');
+    await page.goto('/');
+    for (const name of ['編輯項目', '編輯負債', '編輯目標']) {
+      const button = page.getByRole('button', { name }).first();
+      await expect(button).toBeAttached();
+      // 透明度可能設在外層,逐層相乘才是實際看到的
+      const opacity = await button.evaluate(el => {
+        let o = 1;
+        for (let n: Element | null = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+        return o;
+      });
+      expect(opacity, name).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+});

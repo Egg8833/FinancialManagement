@@ -32,8 +32,8 @@ export function AssetAllocationChart({ combinedAssets, totalAssets, showValues }
   const stablePct = (100 - parseFloat(growthPct)).toFixed(1);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
-      <div className="flex items-center justify-between mb-4">
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mt-8 mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h3 className="text-base font-bold text-gray-900">資產配置分析</h3>
         <div className="flex gap-4 text-xs">
           <span className="flex items-center gap-1.5 text-indigo-600 font-medium">

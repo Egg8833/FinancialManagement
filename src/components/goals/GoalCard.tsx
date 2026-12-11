@@ -185,7 +185,7 @@ export function GoalCard({
             )}
           </div>
         </div>
-        <div className="opacity-0 group-hover:opacity-100 flex gap-1">
+        <div className="reveal-on-hover flex gap-1">
           <button aria-label="編輯目標" title="編輯目標" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600"><Pencil className="w-3.5 h-3.5" /></button>
           <button aria-label="刪除目標" title="刪除目標" onClick={onDelete} className="p-1 text-gray-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>

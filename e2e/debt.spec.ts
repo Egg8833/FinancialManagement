@@ -27,7 +27,7 @@ test.describe('負債頁:年度借款成本', () => {
     // 前年還沒借款
     await card.getByRole('button', { name: '上一年' }).click();
     await card.getByRole('button', { name: '上一年' }).click();
-    await expect(card.getByText(/沒有質押借款或信貸還款/)).toBeVisible();
+    await expect(card.getByText(/沒有質押借款或貸款還款/)).toBeVisible();
     await card.getByRole('button', { name: '下一年' }).click();
     await card.getByRole('button', { name: '下一年' }).click();
 
@@ -83,7 +83,7 @@ test.describe('負債頁:年度借款成本', () => {
     await expect(closed).toBeVisible();
 
     // 年度借款成本仍有今年(還清前)的利息
-    await expect(cost.getByText(/沒有質押借款或信貸還款/)).toHaveCount(0);
+    await expect(cost.getByText(/沒有質押借款或貸款還款/)).toHaveCount(0);
     await cost.getByRole('button', { name: '各筆明細' }).click();
     await expect(cost.getByText(/還清/).first()).toBeVisible();
 

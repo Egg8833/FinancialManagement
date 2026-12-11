@@ -269,12 +269,12 @@ export default function StocksPage() {
 
               return (
                 <div key={platform} className={groupIdx > 0 ? 'mt-4' : ''}>
-                  <div className={`flex items-center justify-between px-6 py-2.5 ${color.bg} border-y ${color.border}`}>
+                  <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 sm:px-6 py-2.5 ${color.bg} border-y ${color.border}`}>
                     <div className="flex items-center gap-2.5">
                       <span className={`w-1 h-4 rounded-full ${color.bar} inline-block`} />
                       <span className={`text-xs font-semibold ${color.text} tracking-wide`}>{platform}</span>
                     </div>
-                    <div className="flex items-center gap-6 text-xs tabular-nums">
+                    <div className="flex items-center flex-wrap gap-x-4 sm:gap-x-6 text-xs tabular-nums">
                       <span className="text-gray-500">市值 <span className="font-semibold text-gray-700">{f.num(gValueTWD)}</span></span>
                       <span className="text-gray-500">成本 <span className="font-semibold text-gray-700">{f.num(gCostTWD)}</span></span>
                       <span className={`font-semibold ${gProfit >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>

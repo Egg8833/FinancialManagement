@@ -69,7 +69,7 @@ export function MetricCard({ metric }: { metric: MetricResult }) {
       return `${(metric.rawValue * 100).toFixed(1)}%`;
     }
     if (metric.key === 'liquidity') return `${metric.rawValue.toFixed(1)} 個月`;
-    return metric.rawValue > 0 ? `比較最近 ${metric.rawValue} 個月` : '尚無資料';
+    return metric.rawValue >= 2 ? `比較最近 ${metric.rawValue} 個月` : '資料累積中';
   })();
 
   return (
@@ -140,16 +140,16 @@ export function ActionPlan({ items, showValues }: { items: HealthAction[]; showV
                   </div>
                 </div>
               </div>
-              <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 shrink-0">
-                <div className="text-right">
+              <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 shrink-0">
+                <div className="sm:text-right">
                   <p className="text-xs text-gray-400">{item.action}</p>
                   <p className="text-base font-black text-gray-900">
                     {showValues ? <>{item.isMonthly ? '每月 ' : ''}NT${Math.round(item.amount).toLocaleString()}</> : '****'}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-gray-400">總分提升</p>
-                  <p className="text-base font-black text-emerald-600">+{item.scoreGain} 分</p>
+                  <p className="text-xs text-gray-400 whitespace-nowrap">總分提升</p>
+                  <p className="text-base font-black text-emerald-600 whitespace-nowrap">+{item.scoreGain} 分</p>
                 </div>
                 <Link
                   href={item.href}

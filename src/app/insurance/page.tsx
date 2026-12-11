@@ -187,7 +187,7 @@ export default function InsurancePage() {
         {policies.length === 0 && !adding && (
           <div className="py-12 text-center text-gray-400 text-sm">
             <ShieldCheck className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-            尚未新增保單，按右上角「新增保單」開始
+            尚未新增保單，按上方「新增保單」開始
           </div>
         )}
       </div>

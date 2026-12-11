@@ -55,9 +55,9 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
 
   return (
     <div>
-      <SectionHeader title="信貸" color="bg-rose-500">
+      <SectionHeader title="貸款" color="bg-rose-500">
         <button onClick={() => setIsAdding(v => !v)} className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 transition-colors">
-          <Plus className="w-3.5 h-3.5" /> 新增信貸
+          <Plus className="w-3.5 h-3.5" /> 新增貸款
         </button>
       </SectionHeader>
 
@@ -71,7 +71,7 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
             </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div><label className="block text-xs text-gray-500 mb-1">名稱</label><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="信貸A" className="w-full border rounded-lg p-2 text-sm" /></div>
+            <div><label className="block text-xs text-gray-500 mb-1">名稱</label><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="如：房貸、車貸、信貸" className="w-full border rounded-lg p-2 text-sm" /></div>
             <div><label className="block text-xs text-gray-500 mb-1">銀行</label><input type="text" value={bank} onChange={e => setBank(e.target.value)} placeholder="樂天" className="w-full border rounded-lg p-2 text-sm" /></div>
             <div><label className="block text-xs text-gray-500 mb-1">初始貸款金額</label><input type="number" value={initPrincipal} onChange={e => setInitPrincipal(e.target.value)} placeholder="1000000" className="w-full border rounded-lg p-2 text-sm" /></div>
             <div><label className="block text-xs text-gray-500 mb-1">目前餘額</label><input type="number" value={principal} onChange={e => setPrincipal(e.target.value)} placeholder="800000" className="w-full border rounded-lg p-2 text-sm" /></div>
@@ -99,7 +99,7 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
           <RevolvingLoanCard key={l.id} loan={l} onDelete={() => onDelete(l.id, `${l.name}（${l.bank}）`)} onUpdate={data => onUpdate(l.id, data)} />
         ))}
         {installmentLoans.length === 0 && revolvingLoans.length === 0 && !isAdding && (
-          <div className="py-8 text-center text-gray-400 text-sm bg-white rounded-2xl border border-dashed border-gray-200">尚無信貸項目</div>
+          <div className="py-8 text-center text-gray-400 text-sm bg-white rounded-2xl border border-dashed border-gray-200">尚無貸款項目</div>
         )}
       </div>
     </div>

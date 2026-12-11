@@ -130,7 +130,7 @@ export function EditableAssetRow({ item, staleMonths, onConfirm, onUpdate, onDel
         )}
       </div>
       <span className="font-medium text-gray-900 mx-4">{mf.dec(item.amount)}</span>
-      <div className={`flex gap-1 transition-opacity ${item.id.startsWith('auto-') ? 'invisible' : 'opacity-60 sm:opacity-0 sm:group-hover:opacity-100'}`}>
+      <div className={`flex gap-1 ${item.id.startsWith('auto-') ? 'invisible' : 'reveal-on-hover'}`}>
         <button aria-label="編輯項目" title="編輯項目" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
         <button aria-label="刪除項目" title="刪除項目" onClick={handleDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>

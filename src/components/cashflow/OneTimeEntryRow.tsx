@@ -48,7 +48,7 @@ export const OneTimeEntryRow = memo(function OneTimeEntryRow({ entry, onDelete }
           {mf.dec(entry.amount)}
         </span>
         {isAutoEntry(entry) ? <span className="w-[26px]" aria-hidden /> : (
-        <div className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+        <div className="reveal-on-hover">
           <button
             aria-label="刪除"
             onClick={onDelete}

@@ -39,7 +39,7 @@ export function MergedStockTable({ data }: { data: BrokerageSummaryData }) {
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-240">
+        <table className="w-full text-sm [&_td:first-child]:whitespace-nowrap [&_th]:whitespace-nowrap min-w-240">
           <thead>
             <tr className="text-xs text-gray-400 border-b border-gray-100">
               <th className="text-left font-medium px-6 py-3">標的</th>

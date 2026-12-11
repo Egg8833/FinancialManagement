@@ -134,3 +134,27 @@ describe('calculateHealthScore', () => {
     expect(r.metrics.find(m => m.key === 'growth')!.score).toBe(100);
   });
 });
+
+describe('淨資產趨勢的建議文字', () => {
+  const growth = (values: number[]) => calculateHealthScore({
+    totalMonthlyIncome: 100_000, totalMonthlyExpense: 70_000, monthlyNetCashFlow: 30_000,
+    totalAssets: 1_000_000, totalLiabilities: 0, liquidAssets: 420_000, investmentAssets: 400_000,
+    snapshots: values.map((netWorth, i) => ({ netWorth, date: `2026-0${i + 1}-28` })),
+  }).metrics.find(m => m.key === 'growth')!;
+
+  it('紀錄不到兩個月:說明還在累積,不能說成下降', () => {
+    for (const values of [[], [100]]) {
+      expect(growth(values).advice).not.toContain('下降');
+      expect(growth(values).advice).toContain('累積');
+    }
+  });
+
+  it('有漲有跌不算下降趨勢', () => {
+    expect(growth([100, 120, 110]).advice).not.toContain('下降');
+  });
+
+  it('連續下降才提示下降趨勢;持續上升沒有建議', () => {
+    expect(growth([120, 110, 100]).advice).toContain('下降');
+    expect(growth([100, 110, 120]).advice).toBe('');
+  });
+});

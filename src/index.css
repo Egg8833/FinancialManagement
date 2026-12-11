@@ -5,6 +5,9 @@
    元件不需加 dark: class;真的需要個別調整時仍可用 dark: 變體。 */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* 有滑鼠(可以移上去)的裝置 */
+@custom-variant hover-device (@media (hover: hover));
+
 @theme {
   --font-sans: 'Inter', 'Roboto', sans-serif;
   
@@ -201,4 +204,15 @@ html.theme-switching *::after {
 @media print {
   .no-print { display: none !important; }
   body { background: #fff !important; }
+}
+
+/* 滑鼠移到 .group(或 .group/cell)上才顯示的操作按鈕。
+   觸控裝置沒有「移上去」,直接淡淡顯示,否則手機、平板會找不到編輯與刪除。 */
+@utility reveal-on-hover {
+  opacity: 0.6;
+  transition: opacity 150ms;
+  @media (hover: hover) {
+    opacity: 0;
+    .group:hover &, .group\/cell:hover &, &:focus-within, &:focus-visible { opacity: 1; }
+  }
 }

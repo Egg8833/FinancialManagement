@@ -1,4 +1,4 @@
-import { HEALTH_WEIGHTS, DEBT_RATIO_GOOD, type MetricResult } from './healthScore';
+import { HEALTH_WEIGHTS, DEBT_RATIO_GOOD, idleCash, type MetricResult } from './healthScore';
 
 /** 健康頁「升級行動計畫」的一項:達到該指標滿分所需的具體金額與預估加分 */
 export type HealthAction = {
@@ -82,7 +82,8 @@ export function buildHealthActions({
       key: 'investment', label: '投資比率',
       current: `${(investRatio * 100).toFixed(1)}%`,
       target: '≥ 40%',
-      action: '將閒置現金轉入投資',
+      // 閒置現金(扣掉備用金)不夠補足差額時,不能叫人把沒有的現金轉去投資
+      action: idleCash({ liquidAssets, totalMonthlyExpense }) >= needed ? '將閒置現金轉入投資' : '逐步增加投資，還差',
       amount: needed, isMonthly: false,
       scoreGain,
       priority: investRatio < 0.15 ? '中' : '低',

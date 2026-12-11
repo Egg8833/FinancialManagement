@@ -102,13 +102,20 @@ function calcDebt(input: HealthScoreInput): MetricResult {
   };
 }
 
+/** 留足 6 個月備用金之後,還能動用的流動資金 */
+export function idleCash(input: Pick<HealthScoreInput, 'liquidAssets' | 'totalMonthlyExpense'>): number {
+  return Math.max(0, input.liquidAssets - 6 * input.totalMonthlyExpense);
+}
+
 function calcInvestment(input: HealthScoreInput): MetricResult {
   const ratio = input.totalAssets > 0 ? input.investmentAssets / input.totalAssets : 0;
   const score = toScore(ratio, 0, 0.4);
   return {
     key: 'investment', label: '投資比率', score, rawValue: ratio,
     benchmark: '建議 ≥ 40%',
-    advice: score < 60 ? '可將閒置現金配置至長期投資，提升資產增值效率' : '',
+    advice: score >= 60 ? '' : idleCash(input) > 0
+      ? '可將閒置現金配置至長期投資，提升資產增值效率'
+      : '先留足 6 個月備用金，再從每月結餘逐步增加長期投資',
   };
 }
 
@@ -126,16 +133,20 @@ export function monthEndSnapshots<T extends Snapshot>(snapshots: T[]): T[] {
 function calcGrowth(input: HealthScoreInput): MetricResult {
   const recent = monthEndSnapshots(input.snapshots).slice(-3);
   let score = 50;
+  let advice = '每月紀錄累積兩個月以上後開始評分，目前先以中間值計算';
   if (recent.length >= 2) {
     const allUp = recent.every((s, i) => i === 0 || s.netWorth > recent[i - 1].netWorth);
     const allDown = recent.every((s, i) => i === 0 || s.netWorth < recent[i - 1].netWorth);
     if (allUp) score = 100;
     else if (allDown) score = 0;
+    advice = allUp ? '' : allDown
+      ? '近期淨資產呈下降趨勢，建議檢視資產與負債變化'
+      : '近幾個月淨資產沒有持續上升，可到總覽查看每月變化';
   }
   return {
     key: 'growth', label: '淨資產成長趨勢', score, rawValue: recent.length,
     benchmark: '近 3 個月持續上升',
-    advice: score < 60 ? '近期淨資產呈下降趨勢，建議檢視資產與負債變化' : '',
+    advice,
   };
 }
 

@@ -109,7 +109,7 @@ export const CashFlowRow = memo(function CashFlowRow({ item, type, onUpdate, onD
           <span className="font-bold text-sm tabular-nums text-gray-900">
             {mf.dec(item.amount)}
           </span>
-          <div className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 flex gap-0.5 transition-opacity">
+          <div className="reveal-on-hover flex gap-0.5">
             <button
               onClick={startEdit}
               aria-label={`編輯「${item.name}」`}

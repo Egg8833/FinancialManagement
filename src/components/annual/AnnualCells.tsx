@@ -146,7 +146,7 @@ export function EditableFixedCell({ defaultValue, override, onSave, onReset }: E
           <button
             onClick={onReset}
             title="還原預設值"
-            className="opacity-0 group-hover/cell:opacity-100 p-0.5 text-gray-300 hover:text-rose-400 transition-opacity"
+            className="reveal-on-hover p-0.5 text-gray-300 hover:text-rose-400"
           >
             <RotateCcw className="w-3 h-3" />
           </button>
@@ -159,7 +159,7 @@ export function EditableFixedCell({ defaultValue, override, onSave, onReset }: E
           title="點擊修改此月金額"
         >
           {mf.dec(displayValue)}
-          <Pencil className="w-2.5 h-2.5 opacity-0 group-hover/cell:opacity-60 transition-opacity" />
+          <Pencil className="w-2.5 h-2.5 reveal-on-hover" />
         </span>
         {isOverridden && (
           <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" title="已覆寫" />
