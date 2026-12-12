@@ -5,6 +5,7 @@ import type { BrowserOptions, Breadcrumb, ErrorEvent } from '@sentry/nextjs';
  * - 未設定 NEXT_PUBLIC_SENTRY_DSN 或非正式建置時完全停用
  * - 不送使用者資訊、cookie、請求內容與標頭、堆疊區域變數;不開 Session Replay、不收效能追蹤
  * - 丟掉 console 紀錄(可能含金額等資料)
+ * - 不送工作階段(使用狀態)紀錄:預設每次開頁都會送一筆,我們只需要錯誤回報
  */
 export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -59,6 +60,7 @@ export function baseSentryOptions(): BrowserOptions {
       mcp: { inputs: false, outputs: false },
     },
     tracesSampleRate: 0,
+    integrations: defaults => defaults.filter(i => i.name !== 'BrowserSession'),
     beforeSend: scrubEvent,
     beforeBreadcrumb: b => (keepBreadcrumb(b) ? b : null),
   };
