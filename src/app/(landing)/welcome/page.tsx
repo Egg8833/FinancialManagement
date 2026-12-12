@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { BrandLogo } from '../../../components/BrandLogo';
 import { INVESTMENT_DISCLAIMER } from '../../../lib/siteInfo';
 import { VISITED_COOKIE, VISITED_MAX_AGE } from '../../../lib/landing';
+import { resolveSiteUrl } from '../../../lib/siteInfo';
 import styles from './welcome.module.css';
 
 /**
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 const SAMPLE = [268, 274, 271, 283, 290, 286, 297, 305, 301, 312, 321, 328];
 const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
-const W = 560, H = 240, PAD_X = 8, PAD_TOP = 28, PAD_BOTTOM = 16;
+const W = 560, H = 240, PAD_X = 8, PAD_TOP = 28, PAD_BOTTOM = 30;
 const MIN = 260, MAX = 335;
 const pointAt = (v: number, i: number) => ({
   x: PAD_X + (i * (W - PAD_X * 2)) / (SAMPLE.length - 1),
@@ -24,7 +25,8 @@ const pointAt = (v: number, i: number) => ({
 });
 const POINTS = SAMPLE.map(pointAt);
 const LINE = POINTS.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-const AREA = `${LINE} L${POINTS.at(-1)!.x.toFixed(1)} ${H} L${POINTS[0].x.toFixed(1)} ${H} Z`;
+const BASE_Y = H - PAD_BOTTOM + 8;
+const AREA = `${LINE} L${POINTS.at(-1)!.x.toFixed(1)} ${BASE_Y} L${POINTS[0].x.toFixed(1)} ${BASE_Y} Z`;
 const LAST = POINTS.at(-1)!;
 
 /** 最近 6 個月的月變化(%) */
@@ -44,10 +46,26 @@ const FEATURES: { name: string; text: string }[] = [
 /** 用過網站但還沒有造訪紀錄的訪客(資料在瀏覽器裡):補上紀錄直接進 app,不必再按一次 */
 const RETURNING_GUEST_SCRIPT = `(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i)||'';if(k.indexOf('app-')===0||k.indexOf('compass-')===0){document.cookie='${VISITED_COOKIE}=1; Max-Age=${VISITED_MAX_AGE}; Path=/; SameSite=Lax';location.replace('/');return;}}}catch(e){}})();`;
 
+/** 搜尋引擎的結構化資料:免費的理財網頁應用 */
+function structuredData(): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: '資產羅盤 Compass',
+    url: resolveSiteUrl(process.env),
+    description: '追蹤資產、負債、現金流與台美股投資，計算淨資產走勢與財務健康分數的個人理財工具。',
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Web',
+    inLanguage: 'zh-TW',
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'TWD' },
+  }).replace(/</g, '\\u003c');
+}
+
 export default function WelcomePage() {
   return (
     <div className={styles.page}>
       <script dangerouslySetInnerHTML={{ __html: RETURNING_GUEST_SCRIPT }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
       <header className={styles.header}>
         <span className={styles.brand}>
           <BrandLogo className={styles.logo} />
@@ -88,6 +106,8 @@ export default function WelcomePage() {
               ))}
               <path d={AREA} fill="url(#welcome-area)" />
               <path d={LINE} className={styles.line} pathLength={1} />
+              <text x={PAD_X} y={H - 4} className={styles.axis}>1月</text>
+              <text x={W - PAD_X} y={H - 4} className={styles.axis} textAnchor="end">12月</text>
               <circle cx={LAST.x} cy={LAST.y} r="7" className={styles.dotHalo} />
               <circle cx={LAST.x} cy={LAST.y} r="4" className={styles.dot} />
             </svg>

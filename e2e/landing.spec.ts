@@ -9,6 +9,8 @@ test.describe('首頁介紹頁', () => {
     expect(html).toContain('正往哪個方向走');
     expect(html).toContain('你的資料放在哪裡');
     expect(html).toContain('rel="canonical"');
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
+    expect(ld).toMatchObject({ '@type': 'WebApplication', applicationCategory: 'FinanceApplication', inLanguage: 'zh-TW' });
 
     await page.goto('/');
     await expect(page).toHaveURL(/\/$/);
