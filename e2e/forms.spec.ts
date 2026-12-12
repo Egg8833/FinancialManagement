@@ -132,6 +132,22 @@ test.describe('表單與提示', () => {
     await expect(page.getByText('填完資料就有分數')).toBeVisible();
   });
 
+  test('空白新使用者的首頁收起沒有內容的區塊,財務目標按了才展開', async ({ seeded: page }) => {
+    await seedBlank(page);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: '資產分佈' })).toBeVisible();
+    await expect(page.getByText('今日變化')).toHaveCount(0);
+    await expect(page.getByText('本月收入')).toHaveCount(0);
+    await expect(page.getByText('淨值歷史趨勢')).toHaveCount(0);
+    await expect(page.getByText(/每日資產紀錄/)).toHaveCount(0);
+    // 財務健康卡照常引導填寫
+    await expect(page.getByText('填完資料就有分數')).toBeVisible();
+    // 財務目標縮成一行,展開後是完整的目標區
+    await expect(page.getByText('尚無財務目標')).toHaveCount(0);
+    await page.getByRole('button', { name: '設定財務目標' }).click();
+    await expect(page.getByText('尚無財務目標')).toBeVisible();
+  });
+
   test('未登入:自動報表停用並說明原因,不顯示信箱欄位', async ({ seeded: page }) => {
     await page.goto('/settings');
     await expect(page.getByRole('button', { name: '登入後啟用' })).toBeVisible();
