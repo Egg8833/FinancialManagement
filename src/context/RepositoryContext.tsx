@@ -76,8 +76,15 @@ export function RepositoryProvider({ children }: { children: ReactNode }) {
         }
   ), [mode]);
 
+  // 登入狀態每次重新確認(例如切回分頁)都會讓這裡重新渲染;value 固定下來,
+  // 底下的資產、收支等 context 與各頁面才不會跟著全部重新渲染
+  const value = useMemo(
+    () => ({ repos, mode, sessionStatus: status, guestHinted }),
+    [repos, mode, status, guestHinted],
+  );
+
   return (
-    <RepositoryContext.Provider value={{ repos, mode, sessionStatus: status, guestHinted }}>
+    <RepositoryContext.Provider value={value}>
       {children}
     </RepositoryContext.Provider>
   );

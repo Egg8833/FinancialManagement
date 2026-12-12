@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { Check, X, ShieldCheck } from 'lucide-react';
-import { useSettingsContext } from '../../context/SettingsContext';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { AmountInput } from '../ui/AmountInput';
 import { inputClass } from '../ui/Field';
 
@@ -10,13 +10,12 @@ export function QuotaBar({ limit, setLimit, totalBorrow }: {
   setLimit: (v: number) => void;
   totalBorrow: number;
 }) {
-  const { showValues } = useSettingsContext();
+  // 金額一律經過 useMoneyFormat:隱藏金額時總額度、剩餘額度都遮住
+  const f = useMoneyFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [input, setInput] = useState('');
   const save = () => { setLimit(Number(input) || 0); setIsEditing(false); };
   const available = limit - totalBorrow;
-  const availableWan = (Math.abs(available) / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 });
-  const limitWan = (limit / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 });
 
   return (
     <div className="bg-indigo-50 border border-indigo-100 rounded-xl px-5 py-3 flex items-center justify-between gap-4 flex-wrap">
@@ -25,7 +24,7 @@ export function QuotaBar({ limit, setLimit, totalBorrow }: {
         <span className="text-sm font-medium">剩餘可借款額度</span>
         {limit > 0 && (
           <span className={`text-lg font-bold ${available < 0 ? 'text-rose-600' : 'text-indigo-700'}`}>
-            {showValues ? `${available < 0 ? '−' : ''}${availableWan} 萬` : '****'}
+            {f.show && available < 0 ? '−' : ''}{f.wan(Math.abs(available))}
           </span>
         )}
       </div>
@@ -46,7 +45,7 @@ export function QuotaBar({ limit, setLimit, totalBorrow }: {
             onClick={() => { setInput(limit > 0 ? String(limit) : ''); setIsEditing(true); }}
             className="font-bold text-indigo-700 hover:underline"
           >
-            {limit > 0 ? `${limitWan} 萬` : '點擊設定'}
+            {limit > 0 ? f.wan(limit) : '點擊設定'}
           </button>
         )}
       </div>

@@ -126,8 +126,9 @@ function reportKpis(data: ReportPayload): string {
   </div>`;
 }
 
+/** 現金流顏色與 app 首頁一致:收入紅、支出綠(台灣慣例),結餘正數藍、負數紅 */
 function reportCashflow(data: ReportPayload): string {
-  const netColor = data.monthlyNetCashFlow >= 0 ? '#10b981' : '#ef4444';
+  const netColor = data.monthlyNetCashFlow >= 0 ? '#1d4ed8' : C_RED;
   return `
   <div style="padding:20px 28px 0;">
     <div style="background:#fafafa;border-radius:10px;padding:16px 20px;">
@@ -135,11 +136,11 @@ function reportCashflow(data: ReportPayload): string {
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <tr>
           <td style="padding:4px 0;color:#6b7280;">每月收入</td>
-          <td style="padding:4px 0;text-align:right;font-weight:600;color:#059669;">${emailMoney(data.totalMonthlyIncome)}</td>
+          <td style="padding:4px 0;text-align:right;font-weight:600;color:${C_RED};">${emailMoney(data.totalMonthlyIncome)}</td>
         </tr>
         <tr>
           <td style="padding:4px 0;color:#6b7280;">每月支出</td>
-          <td style="padding:4px 0;text-align:right;font-weight:600;color:#dc2626;">${emailMoney(data.totalMonthlyExpense)}</td>
+          <td style="padding:4px 0;text-align:right;font-weight:600;color:${C_GREEN};">${emailMoney(data.totalMonthlyExpense)}</td>
         </tr>
         <tr style="border-top:1px solid #e5e7eb;">
           <td style="padding:8px 0 0;font-weight:700;color:#374151;">本月結餘</td>
