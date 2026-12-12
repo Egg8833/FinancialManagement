@@ -19,6 +19,7 @@ import BottomTabBar from './BottomTabBar';
 import { SiteFooter } from './SiteFooter';
 import { AppShellSkeleton, MainSkeleton } from './AppShellSkeleton';
 import { visitedCookieString } from '../lib/landing';
+import { waitForSession } from '../lib/guestHint';
 
 /** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
 const LEGAL_PATHS = new Set(['/privacy', '/terms']);
@@ -78,7 +79,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
   const isLegalPage = LEGAL_PATHS.has(pathname);
   const [mounted, setMounted] = useState(false);
   const { status: sessionStatus } = useSession();
-  const { mode } = useRepositories();
+  const { mode, guestHinted } = useRepositories();
   const { assetsLoading, syncing } = usePortfolioSummary();
 
   useEffect(() => {
@@ -149,9 +150,9 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
 
   // 掛載前(伺服器輸出與首次 hydration)與登入狀態確認中:顯示靜態外框。
   // 確認前若直接渲染,已登入的使用者會先看到訪客模式的本機/範例資料,再跳成雲端資料。
-  // 有本機雲端快取時已直接進雲端模式(見 RepositoryContext),不必等確認。
+  // 有本機雲端快取時已直接進雲端模式(見 RepositoryContext);上次確認是未登入時直接顯示訪客資料,都不必等確認。
   // 法律頁面不依賴使用者資料,直接顯示內容(不需 JS 也能閱讀)。
-  const ready = mounted && !(sessionStatus === 'loading' && mode === 'guest');
+  const ready = mounted && !waitForSession({ sessionStatus, mode, guestHinted });
   // 外框(導覽列、新手引導)先畫出來,頁面內容在背景渲染(可中斷、不會讓畫面卡住一兩秒)
   const contentReady = useDeferredValue(ready);
   if (!ready) {

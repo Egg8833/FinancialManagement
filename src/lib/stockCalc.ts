@@ -297,10 +297,16 @@ export function formatQty(shares: number, market: Market): string {
 
 // ─── 開盤時間 ────────────────────────────────────────────────────────────────
 
+// 建立帶時區的 Intl.DateTimeFormat 很慢(要載入時區資料),每個時區只建一次
+const zonedFormatters = new Map<string, Intl.DateTimeFormat>();
+
 export function zonedMinutes(now: Date, timeZone: string): { weekday: string; minutes: number } {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(now);
+  let fmt = zonedFormatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    zonedFormatters.set(timeZone, fmt);
+  }
+  const parts = fmt.formatToParts(now);
   const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
   return { weekday: get('weekday'), minutes: Number(get('hour')) * 60 + Number(get('minute')) };
 }

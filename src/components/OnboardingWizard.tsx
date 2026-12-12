@@ -9,7 +9,7 @@ import { useRepositories } from '../context/RepositoryContext';
 import { useEscape } from '../hooks/useEscape';
 import { isDemoAssets } from '../lib/demoData';
 import { PersonaPicker } from './onboarding/DemoDialogs';
-import { ImportModal } from './ImportModal';
+import { ImportModal } from './lazyDialogs';
 
 /**
  * 第一次進站的歡迎視窗：讓使用者選擇「先看範例（三種人設）」、「從空白開始」或「匯入 Excel」。

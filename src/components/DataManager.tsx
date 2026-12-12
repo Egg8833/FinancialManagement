@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Mail, ChevronDown, Database } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import { ImportModal } from './ImportModal';
+import { ImportModal, EmailReportSender } from './lazyDialogs';
 import { useEscape } from '../hooks/useEscape';
 import { useBackup } from '../hooks/useBackup';
 import { ConfirmDialog } from './ConfirmDialog';
 import { isBackupLike } from '../lib/backup';
-import { EmailReportSender } from './EmailReportSender';
 
 /** 頂部「資料」選單:下載備份、還原備份、匯入 CSV/Excel、寄送報表 */
 export function DataManager() {

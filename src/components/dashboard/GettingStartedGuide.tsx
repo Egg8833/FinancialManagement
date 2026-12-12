@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from 'react';
+import { signInWithGoogle } from '../../lib/googleSignIn';
 import Link from 'next/link';
-import { signIn } from 'next-auth/react';
 import { Rocket, Check, ChevronDown, ChevronUp, X, ArrowRight, PartyPopper, HeartPulse, Flame } from 'lucide-react';
 import { useGoals, usePortfolioSummary } from '../../context/AppContext';
 import { useAssetContext } from '../../context/AssetContext';
@@ -11,7 +11,7 @@ import { useStockContext } from '../../context/StockContext';
 import { useRepositories } from '../../context/RepositoryContext';
 import { useStickyState } from '../../hooks/useStickyState';
 import { isDemoId } from '../../lib/demoData';
-import { ImportModal } from '../ImportModal';
+import { ImportModal } from '../lazyDialogs';
 import { GETTING_STARTED_HIDDEN_KEY } from '../../lib/onboardingKeys';
 
 type Step = {
@@ -121,7 +121,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
         done: mode === 'cloud',
         optional: true,
         cta: '使用 Google 登入',
-        onClick: () => { void signIn('google'); },
+        onClick: () => { void signInWithGoogle(); },
       },
     ];
   }, [isDemoData, assets, cashflowTemplate, monthlyRecords, stockItems, goals, mode, onClearDemo]);

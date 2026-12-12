@@ -63,6 +63,21 @@ test.describe('各頁面', () => {
     await expect(page.getByRole('heading', { name: '淨值歷史趨勢' })).toBeVisible();
   });
 
+  test('上次確認是未登入:不等登入狀態確認就顯示內容;沒確認過的仍要等', async ({ seeded: page }) => {
+    const slowSession = () => page.route('**/api/auth/session', async route => {
+      await new Promise(r => setTimeout(r, 8000));
+      await route.fulfill({ json: null });
+    });
+    await slowSession();
+    await page.goto('/');
+    // 第一次:還沒確認過,登入狀態回來前只顯示外框
+    await expect(page.getByRole('status', { name: '載入中' })).toBeVisible();
+    await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 });
+    // 確認未登入後重新整理:不等登入狀態就顯示內容
+    await page.reload();
+    await expect(page.locator('main h1').first()).toBeVisible({ timeout: 4000 });
+  });
+
   test('報稅小幫手:未成年子女與 70 歲以上的免稅額加成會降低稅額', async ({ seeded: page }) => {
     await page.goto('/review');
     const card = page.locator('section', { hasText: '報稅小幫手' }).last();

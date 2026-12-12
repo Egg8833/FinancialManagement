@@ -1,6 +1,7 @@
 "use client";
 
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
+import { signInWithGoogle } from '../../lib/googleSignIn';
 import { Bell, CheckCircle } from 'lucide-react';
 import { primaryButton } from '../ui/Field';
 import { SignInConsentNote } from '../SignInConsentNote';
@@ -34,7 +35,7 @@ export function ReportScheduleCard() {
               <p className="text-sm text-indigo-900">信件會寄到登入的 Google 信箱，所以要先登入才能使用。</p>
               <SignInConsentNote className="mt-1" />
             </div>
-            <button onClick={() => { void signIn('google'); }} className={primaryButton}>登入後啟用</button>
+            <button onClick={() => { void signInWithGoogle(); }} className={primaryButton}>登入後啟用</button>
           </div>
         )}
         <fieldset disabled={!signedIn} className="space-y-4 disabled:opacity-50">
