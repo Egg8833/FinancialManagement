@@ -29,6 +29,11 @@ type Step = {
 };
 
 function scrollToId(id: string) {
+  // 記在網址上:首頁看到 #section-goals 會展開收合的財務目標
+  if (window.location.hash !== `#${id}`) {
+    window.history.replaceState(null, '', `#${id}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 

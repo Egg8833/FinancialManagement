@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Plus, Camera, Target } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { HeroKPI } from '../../components/HeroKPI';
@@ -85,6 +85,15 @@ export default function DashboardPage() {
   const demoPersona = useMemo(() => (isDemoData ? detectDemoPersona(assets) : null), [isDemoData, assets]);
   const [demoDismissed, setDemoDismissed] = useState(false);
   const [goalsExpanded, setGoalsExpanded] = useState(false);
+  // 從入門清單或年度回顧前往財務目標(#section-goals)時,收合的目標區直接展開
+  useEffect(() => {
+    const expandIfTargeted = () => {
+      if (window.location.hash === '#section-goals') setGoalsExpanded(true);
+    };
+    expandIfTargeted();
+    window.addEventListener('hashchange', expandIfTargeted);
+    return () => window.removeEventListener('hashchange', expandIfTargeted);
+  }, []);
 
 
   // 新手（尚無足夠歷史快照）時，淨值趨勢圖以目前數字模擬一條「範例趨勢」給使用者預覽
