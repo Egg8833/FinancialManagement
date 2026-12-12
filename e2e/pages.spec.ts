@@ -52,6 +52,17 @@ test.describe('各頁面', () => {
     expect(res.headers()['content-type']).toContain('image/png');
   });
 
+  test('首頁圖表捲到附近才載入,捲下去後正常顯示', async ({ seeded: page, isMobile }) => {
+    await page.goto('/');
+    await expect(page.locator('main h1').first()).toBeVisible();
+    // 手機首屏離圖表很遠:還沒載入
+    if (isMobile) await expect(page.getByRole('heading', { name: '資產配置分析' })).toHaveCount(0);
+    await page.getByRole('heading', { name: '負債明細' }).scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 2000);
+    await expect(page.getByRole('heading', { name: '資產配置分析' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '淨值歷史趨勢' })).toBeVisible();
+  });
+
   test('報稅小幫手:未成年子女與 70 歲以上的免稅額加成會降低稅額', async ({ seeded: page }) => {
     await page.goto('/review');
     const card = page.locator('section', { hasText: '報稅小幫手' }).last();
