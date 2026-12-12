@@ -11,13 +11,13 @@ const blank: HomeLayoutInput = {
 describe('homeLayout 首頁要顯示哪些區塊', () => {
   it('完全空白的新使用者:收起空白的今日變化、收支摘要、走勢與每日紀錄,財務目標縮成一行', () => {
     expect(homeLayout(blank)).toEqual({
-      showToday: false, showCashflow: false, showTrend: false, collapseGoals: true,
+      compactKpi: true, showToday: false, showCashflow: false, showTrend: false, collapseGoals: true,
     });
   });
 
   it('有資產就全部顯示', () => {
     expect(homeLayout({ ...blank, totalAssets: 1000 })).toEqual({
-      showToday: true, showCashflow: true, showTrend: true, collapseGoals: false,
+      compactKpi: false, showToday: true, showCashflow: true, showTrend: true, collapseGoals: false,
     });
   });
 
@@ -27,7 +27,7 @@ describe('homeLayout 首頁要顯示哪些區塊', () => {
 
   it('載入中先不收起,避免資料到了畫面跳動', () => {
     expect(homeLayout({ ...blank, assetsLoading: true })).toEqual({
-      showToday: true, showCashflow: true, showTrend: true, collapseGoals: false,
+      compactKpi: false, showToday: true, showCashflow: true, showTrend: true, collapseGoals: false,
     });
   });
 

@@ -225,6 +225,7 @@ export default function DashboardPage() {
         setNetWorthGoal={setNetWorthGoal}
         monthlyNetCashFlow={avgMonthlyNetCashFlow}
         momDelta={momDelta}
+        compact={layout.compactKpi}
       />
       </div>
 

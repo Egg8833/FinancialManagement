@@ -54,6 +54,8 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
   const { toast } = useToast();
 
   const categoryTotal = category.items.reduce((sum, item) => sum + item.amount, 0);
+  // 還沒有項目:不顯示 NT$0,說明與「新增項目」靠近一點,空白新手的首頁短一些
+  const isEmpty = category.items.length === 0;
   // 太久沒更新的手動項目(股票等自動項目不算)
   const staleItems = staleItemsOf(category);
   const confirmItems = (ids: string[]) => {
@@ -156,7 +158,7 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
           </div>
         </div>
       ) : (
-        <div className="flex justify-between items-start mb-4">
+        <div className={`flex justify-between items-start ${isEmpty ? 'mb-2' : 'mb-4'}`}>
           <div>
             <div className="flex flex-wrap items-center gap-1.5 mb-2">
               <div className={`inline-block px-3 py-1 rounded-full ${category.bgClass} text-xs font-medium text-gray-700 border border-white/50`}>
@@ -172,7 +174,7 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
                 </button>
               )}
             </div>
-            <h4 className="font-bold text-2xl text-gray-900">{fmt.money(categoryTotal)}</h4>
+            {!isEmpty && <h4 className="font-bold text-2xl text-gray-900">{fmt.money(categoryTotal)}</h4>}
           </div>
           <div className="flex items-center gap-1 mt-1">
             {(onUpdateCategory || onDeleteCategory) && (
@@ -201,10 +203,10 @@ export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, on
         </div>
       )}
 
-      {!isEditingCard && <p className="text-sm text-gray-500 mb-4">{category.description}</p>}
+      {!isEditingCard && <p className={`text-sm text-gray-500 ${isEmpty ? 'mb-2' : 'mb-4'}`}>{category.description}</p>}
 
       {!collapsed && (
-        <div className="space-y-1 pt-4 border-t border-gray-50 flex-grow">
+        <div className={`space-y-1 flex-grow ${isEmpty ? '' : 'pt-4 border-t border-gray-50'}`}>
           {onReorderAssetItems ? (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={realItems.map(i => i.id)} strategy={verticalListSortingStrategy}>
