@@ -236,7 +236,7 @@ export function PortfolioRebalance() {
                 </div>
               )}
               <p className="text-[10px] text-gray-400 pt-1">
-                * 建議金額依目前組合總市值 NT${(portfolioTotal / 10000).toFixed(0)}萬 計算，僅供參考，不構成投資建議。
+                * 建議金額依目前組合總市值 {f.show ? `NT$${f.wan(portfolioTotal, 0)}` : f.wan(portfolioTotal)} 計算，僅供參考，不構成投資建議。
               </p>
             </div>
           )}
