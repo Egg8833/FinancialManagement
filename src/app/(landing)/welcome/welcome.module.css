@@ -9,6 +9,7 @@
   --rise: #e11d48;
   --fall: #059669;
   min-height: 100vh;
+  color-scheme: light;
   background: var(--paper);
   color: var(--ink);
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -133,6 +134,7 @@
   stroke-dashoffset: 0;
   animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) both;
 }
+.axis { fill: var(--ink-soft); font-size: 13px; }
 .dot { fill: var(--brand); }
 .dotHalo { fill: var(--brand); opacity: .18; }
 @keyframes draw { from { stroke-dashoffset: 1; } }
