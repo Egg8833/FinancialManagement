@@ -8,8 +8,8 @@ export function SiteFooter() {
       <p>{QUOTE_SOURCE_NOTICE}</p>
       <p className="flex flex-wrap gap-x-3 gap-y-1">
         <span>© {new Date().getFullYear()} {SITE_INFO.siteName}</span>
-        <Link href="/privacy" className="hover:text-indigo-600 hover:underline">隱私權政策</Link>
-        <Link href="/terms" className="hover:text-indigo-600 hover:underline">服務條款</Link>
+        <Link href="/privacy" prefetch={false} className="hover:text-indigo-600 hover:underline">隱私權政策</Link>
+        <Link href="/terms" prefetch={false} className="hover:text-indigo-600 hover:underline">服務條款</Link>
       </p>
     </footer>
   );
