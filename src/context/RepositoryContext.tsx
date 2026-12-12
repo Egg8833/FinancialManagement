@@ -8,6 +8,7 @@ import { createLocalRepository } from '../repositories/localRepository';
 import { createRemoteRepository } from '../repositories/remoteRepository';
 import { DEFAULT_DEMO_ASSETS, DEFAULT_DEMO_LIABILITIES } from '../lib/demoData';
 import { clearCloudCache, hasCloudCache, setCloudCacheUser } from '../lib/cloudCache';
+import { hasGuestHint, setGuestHint } from '../lib/guestHint';
 
 export const LOCAL_KEYS = {
   assets: 'app-assets-v1',
@@ -32,6 +33,8 @@ interface RepositoryContextType {
   repos: Repos;
   mode: 'guest' | 'cloud';
   sessionStatus: 'loading' | 'authenticated' | 'unauthenticated';
+  /** 上次確認是未登入:登入狀態確認前可直接顯示訪客資料 */
+  guestHinted: boolean;
 }
 
 const RepositoryContext = createContext<RepositoryContextType | undefined>(undefined);
@@ -51,11 +54,12 @@ export function RepositoryProvider({ children }: { children: ReactNode }) {
   // 伺服器輸出與 hydration 一律視為沒有快取,避免不一致。
   const hinted = useSyncExternalStore(noopSubscribe, hasCloudCache, () => false);
   const mode: 'guest' | 'cloud' = status === 'authenticated' || (status === 'loading' && hinted) ? 'cloud' : 'guest';
+  const guestHinted = useSyncExternalStore(noopSubscribe, hasGuestHint, () => false);
 
   const userId = session?.user?.id;
   useEffect(() => {
-    if (status === 'authenticated' && userId) setCloudCacheUser(userId);
-    else if (status === 'unauthenticated') clearCloudCache();
+    if (status === 'authenticated' && userId) { setCloudCacheUser(userId); setGuestHint(false); }
+    else if (status === 'unauthenticated') { clearCloudCache(); setGuestHint(true); }
   }, [status, userId]);
 
   const repos = useMemo<Repos>(() => (
@@ -73,7 +77,7 @@ export function RepositoryProvider({ children }: { children: ReactNode }) {
   ), [mode]);
 
   return (
-    <RepositoryContext.Provider value={{ repos, mode, sessionStatus: status }}>
+    <RepositoryContext.Provider value={{ repos, mode, sessionStatus: status, guestHinted }}>
       {children}
     </RepositoryContext.Provider>
   );
