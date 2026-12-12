@@ -10,6 +10,7 @@ import { LiabilitiesCard } from '../../components/LiabilityComponents';
 import { HealthScoreCard } from '../../components/HealthScoreCard';
 import { FinancialGoals } from '../../components/FinancialGoals';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
+import { LoadWhenVisible } from '../../components/ui/LoadWhenVisible';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 import { useDataActions, usePortfolioSummary, useGoals } from '../../context/AppContext';
@@ -286,22 +287,27 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <ErrorBoundary>
-        <AssetAllocationChart
-          combinedAssets={combinedAssets}
-          totalAssets={totalAssets}
-          showValues={showValues}
-        />
-      </ErrorBoundary>
+      {/* 圖表在首屏下方:捲到附近才載入 recharts,首次開站不必下載、執行 */}
+      <LoadWhenVisible fallback={<ChartSkeleton height="h-48" />}>
+        <ErrorBoundary>
+          <AssetAllocationChart
+            combinedAssets={combinedAssets}
+            totalAssets={totalAssets}
+            showValues={showValues}
+          />
+        </ErrorBoundary>
+      </LoadWhenVisible>
 
-      <ErrorBoundary>
-        <NetWorthChart
-          snapshots={snapshots}
-          showValues={showValues}
-          loading={assetsLoading}
-          previewSnapshots={previewSnapshots}
-        />
-      </ErrorBoundary>
+      <LoadWhenVisible fallback={<ChartSkeleton height="h-56" />}>
+        <ErrorBoundary>
+          <NetWorthChart
+            snapshots={snapshots}
+            showValues={showValues}
+            loading={assetsLoading}
+            previewSnapshots={previewSnapshots}
+          />
+        </ErrorBoundary>
+      </LoadWhenVisible>
       {/* 每日紀錄(預設收合)緊接在走勢圖下方:點任一天看細項 */}
       <div className="mb-8 -mt-2">
         <SnapshotTable

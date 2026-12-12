@@ -2,11 +2,13 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { SITE_INFO } from '../../lib/siteInfo';
 
-export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
+export function LegalPage({ title, updatedDate, children }: { title: string; updatedDate?: string; children: ReactNode }) {
   return (
     <article className="max-w-3xl mx-auto bg-white rounded-2xl border border-gray-100 shadow-sm px-6 py-8 sm:px-10">
       <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-      <p className="text-sm text-gray-500 mt-2">生效日期：{SITE_INFO.effectiveDate}</p>
+      <p className="text-sm text-gray-500 mt-2">
+        生效日期：{SITE_INFO.effectiveDate}{updatedDate && `；最後更新：${updatedDate}`}
+      </p>
       <div className="mt-8 space-y-8 text-[15px] leading-7 text-gray-700">{children}</div>
       <div className="mt-10 pt-6 border-t border-gray-100 flex flex-wrap gap-4 text-sm">
         <Link href="/privacy" className="text-indigo-600 hover:underline">隱私權政策</Link>

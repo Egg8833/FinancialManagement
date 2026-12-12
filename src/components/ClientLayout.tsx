@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useState, useRef } from 'react';
+import { ReactNode, useDeferredValue, useEffect, useState, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { SessionProvider, useSession } from 'next-auth/react';
 import { Navbar } from './Navbar';
@@ -17,7 +17,7 @@ import { OnboardingWizard } from './OnboardingWizard';
 import { ImportPromptModal } from './ImportPromptModal';
 import BottomTabBar from './BottomTabBar';
 import { SiteFooter } from './SiteFooter';
-import { AppShellSkeleton } from './AppShellSkeleton';
+import { AppShellSkeleton, MainSkeleton } from './AppShellSkeleton';
 import { visitedCookieString } from '../lib/landing';
 
 /** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
@@ -151,7 +151,10 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
   // 確認前若直接渲染,已登入的使用者會先看到訪客模式的本機/範例資料,再跳成雲端資料。
   // 有本機雲端快取時已直接進雲端模式(見 RepositoryContext),不必等確認。
   // 法律頁面不依賴使用者資料,直接顯示內容(不需 JS 也能閱讀)。
-  if (!mounted || (sessionStatus === 'loading' && mode === 'guest')) {
+  const ready = mounted && !(sessionStatus === 'loading' && mode === 'guest');
+  // 外框(導覽列、新手引導)先畫出來,頁面內容在背景渲染(可中斷、不會讓畫面卡住一兩秒)
+  const contentReady = useDeferredValue(ready);
+  if (!ready) {
     return <AppShellSkeleton>{isLegalPage ? children : undefined}</AppShellSkeleton>;
   }
 
@@ -172,7 +175,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
         </div>
       )}
       <main key={pathname} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-16 md:pb-5 page-enter">
-        {children}
+        {contentReady || isLegalPage ? children : <MainSkeleton />}
       </main>
       <div className="no-print"><SiteFooter /></div>
       {!isLegalPage && <OnboardingWizard />}
