@@ -154,6 +154,22 @@ test.describe('表單與提示', () => {
     await expect(page.getByText('尚無財務目標')).toBeVisible();
   });
 
+  test('空白新使用者:從入門清單或年度回顧前往財務目標時直接展開', async ({ seeded: page }) => {
+    await seedBlank(page);
+    await page.addInitScript(() => localStorage.removeItem('compass-getting-started-hidden'));
+    await page.goto('/');
+    // 手機只顯示下一步,要先展開全部步驟
+    const showAll = page.getByRole('button', { name: /查看全部 \d+ 個步驟/ });
+    await expect(page.getByText('新手入門')).toBeVisible();
+    if (await showAll.isVisible()) await showAll.click();
+    await page.getByRole('button', { name: '建立目標' }).click();
+    await expect(page.getByText('尚無財務目標')).toBeVisible();
+    // 年度回顧的「設定第一個目標」連到 /#section-goals
+    await page.goto('/review');
+    await page.getByRole('link', { name: '設定第一個目標' }).click();
+    await expect(page.getByText('尚無財務目標')).toBeVisible();
+  });
+
   test('未登入:自動報表停用並說明原因,不顯示信箱欄位', async ({ seeded: page }) => {
     await page.goto('/settings');
     await expect(page.getByRole('button', { name: '登入後啟用' })).toBeVisible();

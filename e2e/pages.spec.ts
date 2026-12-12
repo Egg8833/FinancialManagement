@@ -52,6 +52,22 @@ test.describe('各頁面', () => {
     expect(res.headers()['content-type']).toContain('image/png');
   });
 
+  test('不預先下載隱私權政策、服務條款的內容(很少人點,手機側欄的連結也會被預先載入)', async ({ seeded: page }) => {
+    const legal: string[] = [];
+    page.on('request', r => {
+      const u = new URL(r.url());
+      if (/^\/(privacy|terms)$/.test(u.pathname) && r.headers()['next-router-prefetch']) legal.push(u.pathname);
+    });
+    // 等主要分頁的內容預先載入過,證明預先載入已經跑完一輪
+    const navPrefetched = page.waitForRequest(r =>
+      new URL(r.url()).pathname === '/debt' && (r.headers()['next-router-segment-prefetch'] ?? '').includes('__PAGE__'));
+    await page.goto('/');
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await navPrefetched;
+    await page.waitForTimeout(1500);
+    expect(legal).toEqual([]);
+  });
+
   test('首頁圖表捲到附近才載入,捲下去後正常顯示', async ({ seeded: page, isMobile }) => {
     await page.goto('/');
     await expect(page.locator('main h1').first()).toBeVisible();
