@@ -1,34 +1,34 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useCashFlowContext } from '../../context/CashFlowContext';
-import { useCashflowSources } from '../../hooks/useCashflowSources';
-import { useBillsContext } from '../../context/BillsContext';
-import { useSettingsContext } from '../../context/SettingsContext';
-import type { CashFlowItem, AnnualEntryCategory, MonthRecord } from '../../types';
-import { monthKey } from '../../lib/utils';
-import { AnnualTracker } from '../../components/AnnualTracker';
-import { useToast } from '../../context/ToastContext';
-import { removeById, restoreInto } from '../../lib/undo';
+import { useCashFlowContext } from '../../../context/CashFlowContext';
+import { useCashflowSources } from '../../../hooks/useCashflowSources';
+import { useBillsContext } from '../../../context/BillsContext';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import type { CashFlowItem, AnnualEntryCategory, MonthRecord } from '../../../types';
+import { monthKey } from '../../../lib/utils';
+import { AnnualTracker } from '../../../components/AnnualTracker';
+import { useToast } from '../../../context/ToastContext';
+import { removeById, restoreInto } from '../../../lib/undo';
 import dynamic from 'next/dynamic';
-import { ChartSkeleton } from '../../components/ui/Skeleton';
-import { CashflowPageHeader } from '../../components/cashflow/CashflowPageHeader';
-import { CashflowFilterBar } from '../../components/cashflow/CashflowFilterBar';
-import { FixedItemsSection } from '../../components/cashflow/FixedItemsSection';
-import { OneTimeEntriesSection } from '../../components/cashflow/OneTimeEntriesSection';
-import { matchesKeyword } from '../../components/cashflow/entryCategories';
-import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord, computeMonthCashflow } from '../../lib/cashflowCalc';
-import { useAppStateContext } from '../../context/AppStateContext';
-import { buildCashflowCsvRows } from '../../lib/cashflowExport';
-import { downloadCSV } from '../../lib/stockCalc';
+import { ChartSkeleton } from '../../../components/ui/Skeleton';
+import { CashflowPageHeader } from '../../../components/cashflow/CashflowPageHeader';
+import { CashflowFilterBar } from '../../../components/cashflow/CashflowFilterBar';
+import { FixedItemsSection } from '../../../components/cashflow/FixedItemsSection';
+import { OneTimeEntriesSection } from '../../../components/cashflow/OneTimeEntriesSection';
+import { matchesKeyword } from '../../../components/cashflow/entryCategories';
+import { ONE_TIME_INCOME_CATEGORIES, resolveMonthRecord, computeMonthCashflow } from '../../../lib/cashflowCalc';
+import { useAppStateContext } from '../../../context/AppStateContext';
+import { buildCashflowCsvRows } from '../../../lib/cashflowExport';
+import { downloadCSV } from '../../../lib/stockCalc';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const CategoryAnalysisTab = dynamic(
-  () => import('../../components/cashflow/CategoryAnalysisTab').then(m => ({ default: m.CategoryAnalysisTab })),
+  () => import('../../../components/cashflow/CategoryAnalysisTab').then(m => ({ default: m.CategoryAnalysisTab })),
   { loading: () => <ChartSkeleton height="h-64" />, ssr: false }
 );
 const MonthTrendChart = dynamic(
-  () => import('../../components/cashflow/MonthTrendChart').then(m => ({ default: m.MonthTrendChart })),
+  () => import('../../../components/cashflow/MonthTrendChart').then(m => ({ default: m.MonthTrendChart })),
   { loading: () => <ChartSkeleton height="h-56" />, ssr: false }
 );
 

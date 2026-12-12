@@ -2,7 +2,7 @@ import {
   Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ReferenceLine, ResponsiveContainer, AreaChart, Area,
 } from 'recharts';
-import type { runMonteCarlo } from '../../lib/fireCalc';
+import type { runMonteCarlo } from '../../../lib/fireCalc';
 import { useFormatTWD } from './shared';
 
 interface MonteCarloSectionProps {

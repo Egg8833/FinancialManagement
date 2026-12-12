@@ -2,52 +2,52 @@
 
 import { useState, useEffect } from 'react';
 import { Plus, RotateCcw, ArrowUpDown } from 'lucide-react';
-import { useSettingsContext } from '../../context/SettingsContext';
-import { useStockContext } from '../../context/StockContext';
-import type { StockItem } from '../../types';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import { useStockContext } from '../../../context/StockContext';
+import type { StockItem } from '../../../types';
 import dynamic from 'next/dynamic';
-import { StockRow } from '../../components/stocks/StockRow';
-import { AddStockForm } from '../../components/stocks/AddStockForm';
-import { PriceAlertBanner } from '../../components/stocks/PriceAlertBanner';
-import { StocksSummaryCards } from '../../components/stocks/StocksSummaryCards';
-import { getMarket } from '../../lib/stockUtils';
-import { positionTWD, checkPriceAlert, marketOpenStatus } from '../../lib/stockCalc';
-import { filterSortHoldings, groupByPlatform, platformOf, portfolioTotals, type HoldingView } from '../../lib/stockPortfolio';
-import { ChartSkeleton } from '../../components/ui/Skeleton';
-import { StocksDividendTab } from '../../components/stocks/StocksDividendTab';
-import { ErrorBoundary } from '../../components/ErrorBoundary';
-import { SoldStocksTable } from '../../components/stocks/SoldStocksTable';
-import { PlatformDatalist } from '../../components/stocks/PlatformDatalist';
-import { QUOTE_SOURCE_NOTICE } from '../../lib/siteInfo';
-import { PageIntro } from '../../components/ui/PageIntro';
-import { Term } from '../../components/ui/Term';
-import { useToast } from '../../context/ToastContext';
-import { useMoneyFormat } from '../../hooks/useMoneyFormat';
-import { useDividendSync } from '../../hooks/useDividendSync';
-import { useStockActions } from '../../hooks/useStockActions';
+import { StockRow } from '../../../components/stocks/StockRow';
+import { AddStockForm } from '../../../components/stocks/AddStockForm';
+import { PriceAlertBanner } from '../../../components/stocks/PriceAlertBanner';
+import { StocksSummaryCards } from '../../../components/stocks/StocksSummaryCards';
+import { getMarket } from '../../../lib/stockUtils';
+import { positionTWD, checkPriceAlert, marketOpenStatus } from '../../../lib/stockCalc';
+import { filterSortHoldings, groupByPlatform, platformOf, portfolioTotals, type HoldingView } from '../../../lib/stockPortfolio';
+import { ChartSkeleton } from '../../../components/ui/Skeleton';
+import { StocksDividendTab } from '../../../components/stocks/StocksDividendTab';
+import { ErrorBoundary } from '../../../components/ErrorBoundary';
+import { SoldStocksTable } from '../../../components/stocks/SoldStocksTable';
+import { PlatformDatalist } from '../../../components/stocks/PlatformDatalist';
+import { QUOTE_SOURCE_NOTICE } from '../../../lib/siteInfo';
+import { PageIntro } from '../../../components/ui/PageIntro';
+import { Term } from '../../../components/ui/Term';
+import { useToast } from '../../../context/ToastContext';
+import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
+import { useDividendSync } from '../../../hooks/useDividendSync';
+import { useStockActions } from '../../../hooks/useStockActions';
 
 const StocksPerformanceTab = dynamic(
-  () => import('../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
+  () => import('../../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
   { loading: () => <ChartSkeleton />, ssr: false }
 );
 const PortfolioRebalance = dynamic(
-  () => import('../../components/PortfolioRebalance').then(m => ({ default: m.PortfolioRebalance })),
+  () => import('../../../components/PortfolioRebalance').then(m => ({ default: m.PortfolioRebalance })),
   { loading: () => <ChartSkeleton />, ssr: false }
 );
 const PortfolioTrendChart = dynamic(
-  () => import('../../components/stocks/PortfolioTrendChart').then(m => ({ default: m.PortfolioTrendChart })),
+  () => import('../../../components/stocks/PortfolioTrendChart').then(m => ({ default: m.PortfolioTrendChart })),
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
 );
 const BrokerageSummary = dynamic(
-  () => import('../../components/stocks/BrokerageSummary').then(m => ({ default: m.BrokerageSummary })),
+  () => import('../../../components/stocks/BrokerageSummary').then(m => ({ default: m.BrokerageSummary })),
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
 );
 const MarketOverview = dynamic(
-  () => import('../../components/stocks/MarketOverview').then(m => ({ default: m.MarketOverview })),
+  () => import('../../../components/stocks/MarketOverview').then(m => ({ default: m.MarketOverview })),
   { loading: () => <ChartSkeleton height="h-28" />, ssr: false }
 );
 const StockSectorChart = dynamic(
-  () => import('../../components/StockSectorChart').then(m => ({ default: m.StockSectorChart })),
+  () => import('../../../components/StockSectorChart').then(m => ({ default: m.StockSectorChart })),
   { loading: () => <ChartSkeleton height="h-40" />, ssr: false }
 );
 

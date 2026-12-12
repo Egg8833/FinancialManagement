@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { useMoneyFormat } from '../../hooks/useMoneyFormat';
-import { MASK } from '../../lib/moneyFormat';
+import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
+import { MASK } from '../../../lib/moneyFormat';
 
 export function SliderInput({ label, value, onChange, min, max, step, format }: {
   label: string; value: number; onChange: (v: number) => void;

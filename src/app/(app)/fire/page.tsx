@@ -1,19 +1,19 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { usePortfolioSummary } from '../../context/AppContext';
-import { useSettingsContext } from '../../context/SettingsContext';
-import { calculateFire, runMonteCarlo, type FireResult } from '../../lib/fireCalc';
+import { usePortfolioSummary } from '../../../context/AppContext';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import { calculateFire, runMonteCarlo, type FireResult } from '../../../lib/fireCalc';
 import { SliderInput, NumberInput, RetirementAgeNote, formatTWD } from './shared';
 import { FireProgressCard } from './FireProgressCard';
 import { FireMilestones } from './FireMilestones';
 import { CoastFireCard } from './CoastFireCard';
 import { SwrSensitivityCard } from './SwrSensitivityCard';
 import dynamic from 'next/dynamic';
-import { ChartSkeleton } from '../../components/ui/Skeleton';
-import { PageIntro } from '../../components/ui/PageIntro';
-import { Term } from '../../components/ui/Term';
-import { useStickyState } from '../../hooks/useStickyState';
+import { ChartSkeleton } from '../../../components/ui/Skeleton';
+import { PageIntro } from '../../../components/ui/PageIntro';
+import { Term } from '../../../components/ui/Term';
+import { useStickyState } from '../../../hooks/useStickyState';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS

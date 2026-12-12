@@ -2,19 +2,19 @@
 
 import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { usePortfolioSummary } from '../../context/AppContext';
-import { useAssetContext } from '../../context/AssetContext';
-import { useSettingsContext } from '../../context/SettingsContext';
-import { calculateHealthScore, spansRuleChange } from '../../lib/healthScore';
-import { buildHealthActions } from '../../lib/healthActions';
-import { Skeleton, ChartSkeleton } from '../../components/ui/Skeleton';
-import { PageIntro } from '../../components/ui/PageIntro';
-import { Term } from '../../components/ui/Term';
-import { GRADE_BG, CircularScore, MetricCard, ActionPlan, MissingData } from '../../components/health/HealthParts';
+import { usePortfolioSummary } from '../../../context/AppContext';
+import { useAssetContext } from '../../../context/AssetContext';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import { calculateHealthScore, spansRuleChange } from '../../../lib/healthScore';
+import { buildHealthActions } from '../../../lib/healthActions';
+import { Skeleton, ChartSkeleton } from '../../../components/ui/Skeleton';
+import { PageIntro } from '../../../components/ui/PageIntro';
+import { Term } from '../../../components/ui/Term';
+import { GRADE_BG, CircularScore, MetricCard, ActionPlan, MissingData } from '../../../components/health/HealthParts';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
 const HealthScoreTrendChart = dynamic(
-  () => import('../../components/HealthScoreTrendChart').then(m => ({ default: m.HealthScoreTrendChart })),
+  () => import('../../../components/HealthScoreTrendChart').then(m => ({ default: m.HealthScoreTrendChart })),
   { loading: () => <ChartSkeleton height="h-44" />, ssr: false }
 );
 

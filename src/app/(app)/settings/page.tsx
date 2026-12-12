@@ -3,19 +3,19 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { User, Mail, Save, CheckCircle, Download, Upload, Database, Cloud, GraduationCap, RotateCcw, Palette } from 'lucide-react';
-import { ThemeSegmented } from '../../components/ThemeToggle';
-import { useAssetContext } from '../../context/AssetContext';
-import { useSettingsContext } from '../../context/SettingsContext';
-import { useToast } from '../../context/ToastContext';
-import { isBackupLike } from '../../lib/backup';
-import { useBackup } from '../../hooks/useBackup';
+import { ThemeSegmented } from '../../../components/ThemeToggle';
+import { useAssetContext } from '../../../context/AssetContext';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import { useToast } from '../../../context/ToastContext';
+import { isBackupLike } from '../../../lib/backup';
+import { useBackup } from '../../../hooks/useBackup';
 import Link from 'next/link';
-import { DeleteAccountCard } from '../../components/DeleteAccountCard';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { resetGuideStorage } from '../../lib/onboardingKeys';
-import { isDemoAssets } from '../../lib/demoData';
-import { ReportScheduleCard } from '../../components/settings/ReportScheduleCard';
-import { FxRatesCard } from '../../components/settings/FxRatesCard';
+import { DeleteAccountCard } from '../../../components/DeleteAccountCard';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { resetGuideStorage } from '../../../lib/onboardingKeys';
+import { isDemoAssets } from '../../../lib/demoData';
+import { ReportScheduleCard } from '../../../components/settings/ReportScheduleCard';
+import { FxRatesCard } from '../../../components/settings/FxRatesCard';
 
 export default function SettingsPage() {
   const { userName, setUserName, userEmail, setUserEmail, setOnboardingDone } = useSettingsContext();

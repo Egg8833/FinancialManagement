@@ -3,48 +3,48 @@
 import { useState, useMemo } from 'react';
 import { Plus, Camera } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { HeroKPI } from '../components/HeroKPI';
-import { AssetCategoryCard } from '../components/assets/AssetCategoryCard';
-import type { AssetDraft } from '../lib/assetDraft';
-import { LiabilitiesCard } from '../components/LiabilityComponents';
-import { HealthScoreCard } from '../components/HealthScoreCard';
-import { FinancialGoals } from '../components/FinancialGoals';
-import { ChartSkeleton } from '../components/ui/Skeleton';
-import { ErrorBoundary } from '../components/ErrorBoundary';
+import { HeroKPI } from '../../components/HeroKPI';
+import { AssetCategoryCard } from '../../components/assets/AssetCategoryCard';
+import type { AssetDraft } from '../../lib/assetDraft';
+import { LiabilitiesCard } from '../../components/LiabilityComponents';
+import { HealthScoreCard } from '../../components/HealthScoreCard';
+import { FinancialGoals } from '../../components/FinancialGoals';
+import { ChartSkeleton } from '../../components/ui/Skeleton';
+import { ErrorBoundary } from '../../components/ErrorBoundary';
 
-import { useDataActions, usePortfolioSummary, useGoals } from '../context/AppContext';
-import { netWorthGoalOf, upsertNetWorthGoal } from '../lib/goalUtils';
-import { useAssetContext } from '../context/AssetContext';
-import { useLoanContext } from '../context/LoanContext';
-import { useSettingsContext } from '../context/SettingsContext';
-import { CashflowSummaryBar } from '../components/dashboard/CashflowSummaryBar';
-import { TodaySummary } from '../components/dashboard/TodaySummary';
-import { SnapshotTable } from '../components/dashboard/SnapshotTable';
-import { GettingStartedGuide } from '../components/dashboard/GettingStartedGuide';
-import { AssetsSectionHint, LiabilitiesSectionHint } from '../components/dashboard/DashboardHints';
-import { ClearDemoDialog } from '../components/onboarding/DemoDialogs';
-import { DemoDataBanner } from '../components/dashboard/DemoDataBanner';
-import { EmptyAssetsPrompt } from '../components/dashboard/EmptyAssetsPrompt';
-import { useRepositories } from '../context/RepositoryContext';
-import { useToast } from '../context/ToastContext';
-import { removeById } from '../lib/undo';
-import { withItemTimestamps } from '../lib/assetFreshness';
+import { useDataActions, usePortfolioSummary, useGoals } from '../../context/AppContext';
+import { netWorthGoalOf, upsertNetWorthGoal } from '../../lib/goalUtils';
+import { useAssetContext } from '../../context/AssetContext';
+import { useLoanContext } from '../../context/LoanContext';
+import { useSettingsContext } from '../../context/SettingsContext';
+import { CashflowSummaryBar } from '../../components/dashboard/CashflowSummaryBar';
+import { TodaySummary } from '../../components/dashboard/TodaySummary';
+import { SnapshotTable } from '../../components/dashboard/SnapshotTable';
+import { GettingStartedGuide } from '../../components/dashboard/GettingStartedGuide';
+import { AssetsSectionHint, LiabilitiesSectionHint } from '../../components/dashboard/DashboardHints';
+import { ClearDemoDialog } from '../../components/onboarding/DemoDialogs';
+import { DemoDataBanner } from '../../components/dashboard/DemoDataBanner';
+import { EmptyAssetsPrompt } from '../../components/dashboard/EmptyAssetsPrompt';
+import { useRepositories } from '../../context/RepositoryContext';
+import { useToast } from '../../context/ToastContext';
+import { removeById } from '../../lib/undo';
+import { withItemTimestamps } from '../../lib/assetFreshness';
 import {
   buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
-} from '../lib/demoData';
-import { dashboardAlerts, liquidAssetsOf } from '../lib/dashboardAlerts';
-import { budgetAlerts } from '../lib/categoryBudget';
-import { resolveMonthRecord } from '../lib/cashflowCalc';
-import { useCashFlowContext } from '../context/CashFlowContext';
-import { DashboardAlerts } from '../components/dashboard/DashboardAlerts';
-import { AddCategoryForm } from '../components/dashboard/AddCategoryForm';
+} from '../../lib/demoData';
+import { dashboardAlerts, liquidAssetsOf } from '../../lib/dashboardAlerts';
+import { budgetAlerts } from '../../lib/categoryBudget';
+import { resolveMonthRecord } from '../../lib/cashflowCalc';
+import { useCashFlowContext } from '../../context/CashFlowContext';
+import { DashboardAlerts } from '../../components/dashboard/DashboardAlerts';
+import { AddCategoryForm } from '../../components/dashboard/AddCategoryForm';
 
 const NetWorthChart = dynamic(
-  () => import('../components/NetWorthChart').then(m => ({ default: m.NetWorthChart })),
+  () => import('../../components/NetWorthChart').then(m => ({ default: m.NetWorthChart })),
   { loading: () => <ChartSkeleton height="h-56" />, ssr: false }
 );
 const AssetAllocationChart = dynamic(
-  () => import('../components/AssetAllocationChart').then(m => ({ default: m.AssetAllocationChart })),
+  () => import('../../components/AssetAllocationChart').then(m => ({ default: m.AssetAllocationChart })),
   { loading: () => <ChartSkeleton height="h-48" />, ssr: false }
 );
 

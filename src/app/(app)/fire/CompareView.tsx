@@ -6,9 +6,9 @@ import {
   ReferenceLine, ResponsiveContainer, Legend,
 } from 'recharts';
 import type { ReactNode } from 'react';
-import { usePortfolioSummary } from '../../context/AppContext';
-import { useSettingsContext } from '../../context/SettingsContext';
-import { calculateFire } from '../../lib/fireCalc';
+import { usePortfolioSummary } from '../../../context/AppContext';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import { calculateFire } from '../../../lib/fireCalc';
 import { SliderInput, NumberInput, RetirementAgeNote, formatTWD } from './shared';
 
 type ScenarioParams = {

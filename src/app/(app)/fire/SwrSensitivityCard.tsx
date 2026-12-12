@@ -1,4 +1,4 @@
-import { calculateFire } from '../../lib/fireCalc';
+import { calculateFire } from '../../../lib/fireCalc';
 
 const SWR_OPTIONS = [3.5, 4.0, 4.5];
 

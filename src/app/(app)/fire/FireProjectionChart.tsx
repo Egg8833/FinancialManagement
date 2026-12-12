@@ -2,7 +2,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ReferenceLine, ResponsiveContainer, Legend,
 } from 'recharts';
-import type { FireResult, FireScenario } from '../../lib/fireCalc';
+import type { FireResult, FireScenario } from '../../../lib/fireCalc';
 import { useFormatTWD } from './shared';
 
 const SCENARIO_COLORS = {

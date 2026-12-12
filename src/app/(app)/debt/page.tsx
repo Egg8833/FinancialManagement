@@ -2,41 +2,41 @@
 
 import { useState, useMemo, useEffect, useEffectEvent, type ReactNode } from 'react';
 import { AlertTriangle, AlertOctagon } from 'lucide-react';
-import { usePortfolioSummary } from '../../context/AppContext';
-import { useLoanContext } from '../../context/LoanContext';
-import { useSettingsContext } from '../../context/SettingsContext';
-import { useBillsContext } from '../../context/BillsContext';
-import { useStockContext } from '../../context/StockContext';
-import type { PledgeItem, LoanItem } from '../../types';
-import { PledgeAlertBanner } from '../../components/PledgeAlertBanner';
-import { removeById, restoreInto } from '../../lib/undo';
-import { daysBetween } from '../../lib/todaySummary';
-import { localDateStr } from '../../lib/dateUtils';
-import { dueText } from '../../lib/dueText';
-import { useToast } from '../../context/ToastContext';
+import { usePortfolioSummary } from '../../../context/AppContext';
+import { useLoanContext } from '../../../context/LoanContext';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import { useBillsContext } from '../../../context/BillsContext';
+import { useStockContext } from '../../../context/StockContext';
+import type { PledgeItem, LoanItem } from '../../../types';
+import { PledgeAlertBanner } from '../../../components/PledgeAlertBanner';
+import { removeById, restoreInto } from '../../../lib/undo';
+import { daysBetween } from '../../../lib/todaySummary';
+import { localDateStr } from '../../../lib/dateUtils';
+import { dueText } from '../../../lib/dueText';
+import { useToast } from '../../../context/ToastContext';
 import dynamic from 'next/dynamic';
-import { ChartSkeleton } from '../../components/ui/Skeleton';
-import { ErrorBoundary } from '../../components/ErrorBoundary';
-import { AnnualDebtCostCard } from '../../components/debt/AnnualDebtCostCard';
-import { ClosedDebtsSection } from '../../components/debt/ClosedDebtsSection';
-import { CreditCardSection } from '../../components/debt/CreditCardSection';
+import { ChartSkeleton } from '../../../components/ui/Skeleton';
+import { ErrorBoundary } from '../../../components/ErrorBoundary';
+import { AnnualDebtCostCard } from '../../../components/debt/AnnualDebtCostCard';
+import { ClosedDebtsSection } from '../../../components/debt/ClosedDebtsSection';
+import { CreditCardSection } from '../../../components/debt/CreditCardSection';
 
 const LoanRefinanceCalc = dynamic(
-  () => import('../../components/LoanRefinanceCalc').then(m => ({ default: m.LoanRefinanceCalc })),
+  () => import('../../../components/LoanRefinanceCalc').then(m => ({ default: m.LoanRefinanceCalc })),
   { loading: () => <ChartSkeleton />, ssr: false }
 );
 const LoanPayoffTimeline = dynamic(
-  () => import('../../components/LoanPayoffTimeline').then(m => ({ default: m.LoanPayoffTimeline })),
+  () => import('../../../components/LoanPayoffTimeline').then(m => ({ default: m.LoanPayoffTimeline })),
   { loading: () => <ChartSkeleton />, ssr: false }
 );
-import { isPaymentDue, totalMonthlyLoanPayments } from '../../lib/loanUtils';
-import { LoanSection } from '../../components/debt/LoanSection';
-import { BorrowSection } from '../../components/debt/BorrowSection';
-import { PaymentDueDialog } from '../../components/debt/PaymentDueDialog';
-import { computePledgeRatios, computeCollateralByPlatform, getPledgeAlertLevel } from '../../lib/pledgeCalc';
-import { PageIntro } from '../../components/ui/PageIntro';
-import { Term } from '../../components/ui/Term';
-import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { isPaymentDue, totalMonthlyLoanPayments } from '../../../lib/loanUtils';
+import { LoanSection } from '../../../components/debt/LoanSection';
+import { BorrowSection } from '../../../components/debt/BorrowSection';
+import { PaymentDueDialog } from '../../../components/debt/PaymentDueDialog';
+import { computePledgeRatios, computeCollateralByPlatform, getPledgeAlertLevel } from '../../../lib/pledgeCalc';
+import { PageIntro } from '../../../components/ui/PageIntro';
+import { Term } from '../../../components/ui/Term';
+import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
 
 type DebtSection = 'loan' | 'card' | 'pledge';
 const DEBT_SECTIONS: DebtSection[] = ['loan', 'card', 'pledge'];

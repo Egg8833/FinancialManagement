@@ -2,20 +2,20 @@
 
 import { useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, ShieldCheck, CalendarClock } from 'lucide-react';
-import type { InsurancePolicy } from '../../types';
-import { useBillsContext } from '../../context/BillsContext';
-import { usePortfolioSummary } from '../../context/AppContext';
-import { useToast } from '../../context/ToastContext';
-import { useMoneyFormat } from '../../hooks/useMoneyFormat';
-import { localDateStr } from '../../lib/dateUtils';
-import { removeById, restoreInto } from '../../lib/undo';
+import type { InsurancePolicy } from '../../../types';
+import { useBillsContext } from '../../../context/BillsContext';
+import { usePortfolioSummary } from '../../../context/AppContext';
+import { useToast } from '../../../context/ToastContext';
+import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
+import { localDateStr } from '../../../lib/dateUtils';
+import { removeById, restoreInto } from '../../../lib/undo';
 import {
   INSURANCE_TYPE_LABELS, FREQUENCY_LABELS, annualPremium, isPaidUp, payEndDate, nextPremiumDate,
   premiumsByMonth, summaryByType, daysBetween, premiumDates,
-} from '../../lib/insurance';
-import { primaryButton } from '../../components/ui/Field';
-import { PageIntro } from '../../components/ui/PageIntro';
-import { PolicyForm, type PolicyInput } from '../../components/insurance/PolicyForm';
+} from '../../../lib/insurance';
+import { primaryButton } from '../../../components/ui/Field';
+import { PageIntro } from '../../../components/ui/PageIntro';
+import { PolicyForm, type PolicyInput } from '../../../components/insurance/PolicyForm';
 
 /** 保費占年收入的參考上限(常見建議約 10%) */
 const PREMIUM_INCOME_RATIO_HINT = 0.1;

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LegalPage, LegalSection, LegalList } from '../../components/legal/LegalPage';
-import { SITE_INFO } from '../../lib/siteInfo';
+import { LegalPage, LegalSection, LegalList } from '../../../components/legal/LegalPage';
+import { SITE_INFO } from '../../../lib/siteInfo';
 
 export const metadata: Metadata = {
   title: '隱私權政策',

@@ -8,23 +8,23 @@ import {
   Trophy, ThumbsDown, Target, HeartPulse, Sparkles, ChevronLeft, ChevronRight,
   Scale,
 } from 'lucide-react';
-import { usePortfolioSummary } from '../../context/AppContext';
-import { useStockContext } from '../../context/StockContext';
-import { TaxHelperCard } from '../../components/review/TaxHelperCard';
-import { useSettingsContext } from '../../context/SettingsContext';
-import { useToast } from '../../context/ToastContext';
-import { formatMoney, MASK } from '../../lib/moneyFormat';
-import { localDateStr } from '../../lib/dateUtils';
-import { ChartSkeleton } from '../../components/ui/Skeleton';
-import { downloadShareImage } from '../../components/review/shareImage';
-import { StatCard, Section } from '../../components/review/ReviewParts';
-import { useAnnualReview } from '../../hooks/useAnnualReview';
+import { usePortfolioSummary } from '../../../context/AppContext';
+import { useStockContext } from '../../../context/StockContext';
+import { TaxHelperCard } from '../../../components/review/TaxHelperCard';
+import { useSettingsContext } from '../../../context/SettingsContext';
+import { useToast } from '../../../context/ToastContext';
+import { formatMoney, MASK } from '../../../lib/moneyFormat';
+import { localDateStr } from '../../../lib/dateUtils';
+import { ChartSkeleton } from '../../../components/ui/Skeleton';
+import { downloadShareImage } from '../../../components/review/shareImage';
+import { StatCard, Section } from '../../../components/review/ReviewParts';
+import { useAnnualReview } from '../../../hooks/useAnnualReview';
 import {
   buildShareImageInput, pctStr, reviewHighlights, shortSymbol as short, type ReviewSummary,
-} from '../../lib/annualReviewSummary';
+} from '../../../lib/annualReviewSummary';
 
 const ReviewNetWorthChart = dynamic(
-  () => import('../../components/review/ReviewNetWorthChart').then(m => ({ default: m.ReviewNetWorthChart })),
+  () => import('../../../components/review/ReviewNetWorthChart').then(m => ({ default: m.ReviewNetWorthChart })),
   { loading: () => <ChartSkeleton height="h-56" />, ssr: false },
 );
 
