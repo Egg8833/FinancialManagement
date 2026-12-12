@@ -5,9 +5,8 @@ import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
 import { useRepositories } from '../context/RepositoryContext';
 import { useAppStateContext } from '../context/AppStateContext';
-import {
-  buildAutoDividendRecords, earliestBuyDate, isUSDPosition, type DividendPosition,
-} from '../lib/stockCalc';
+import { buildAutoDividendRecords, isUSDPosition, type DividendPosition } from '../lib/stockCalc';
+import { dividendFetchPlan, mergeSyncedDividends } from '../lib/dividendSync';
 import { apiFetch } from '../lib/apiClient';
 
 // 每次載入頁面只自動同步一次(股票頁與績效分頁共用)
@@ -26,13 +25,7 @@ export function useDividendSync({ auto = false }: { auto?: boolean } = {}) {
 
   const sync = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     const positions: DividendPosition[] = [...stockItems, ...soldStocks];
-    const fromBySymbol = new Map<string, string>();
-    for (const p of positions) {
-      const d = earliestBuyDate(p);
-      if (!d) continue;
-      const cur = fromBySymbol.get(p.symbol);
-      if (!cur || d < cur) fromBySymbol.set(p.symbol, d);
-    }
+    const fromBySymbol = dividendFetchPlan(positions);
     if (fromBySymbol.size === 0) return;
 
     setIsSyncing(true);
@@ -46,12 +39,7 @@ export function useDividendSync({ auto = false }: { auto?: boolean } = {}) {
       );
       const ok = results.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []));
       const failed = results.length - ok.length;
-      const synced = new Set(ok.map(r => r.symbol));
-
-      setDividendRecords(prev => [
-        ...prev.filter(r => !(r.source === 'auto' && synced.has(r.symbol))),
-        ...ok.flatMap(r => r.records),
-      ]);
+      setDividendRecords(prev => mergeSyncedDividends(prev, ok));
       if (silent) return;
       if (ok.length === 0) toast('股利同步失敗，請稍後再試', 'error');
       else if (failed > 0) toast(`股利已同步，${failed} 檔查詢失敗`, 'error');
