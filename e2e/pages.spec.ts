@@ -39,6 +39,19 @@ test.describe('各頁面', () => {
     expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
   });
 
+  test('分享預覽:伺服器 HTML 帶 OpenGraph / Twitter 標籤,預覽圖可取得', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    for (const tag of ['og:title', 'og:description', 'og:image', 'og:url', 'og:site_name', 'og:locale']) {
+      expect(html, tag).toContain(`property="${tag}"`);
+    }
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+    expect(image).toBeTruthy();
+    const res = await request.get(new URL(image!).pathname + new URL(image!).search);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('image/png');
+  });
+
   test('報稅小幫手:未成年子女與 70 歲以上的免稅額加成會降低稅額', async ({ seeded: page }) => {
     await page.goto('/review');
     const card = page.locator('section', { hasText: '報稅小幫手' }).last();

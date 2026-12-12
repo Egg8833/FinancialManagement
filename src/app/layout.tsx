@@ -14,6 +14,16 @@ export const metadata: Metadata = {
   },
   description: '追蹤資產、負債、現金流與投資，掌握你的財務方向',
   applicationName: '資產羅盤',
+  // 分享到 LINE / FB / X 的預覽;預覽圖為同目錄的 opengraph-image.png
+  openGraph: {
+    type: 'website',
+    locale: 'zh_TW',
+    siteName: '資產羅盤 Compass',
+    title: '資產羅盤 Compass - 個人資產管理',
+    description: '追蹤資產、負債、現金流與投資，掌握你的財務方向',
+    url: '/',
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({
