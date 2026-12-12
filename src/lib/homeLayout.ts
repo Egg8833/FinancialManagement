@@ -15,6 +15,8 @@ export interface HomeLayoutInput {
 }
 
 export interface HomeLayout {
+  /** 只顯示淨資產卡(總資產、總負債都是 0,先不佔版面) */
+  compactKpi: boolean;
   /** 今日變化(淨值變化、持股損益、扣款、配息) */
   showToday: boolean;
   /** 本月收支摘要 */
@@ -29,6 +31,7 @@ export function homeLayout(i: HomeLayoutInput): HomeLayout {
   // 載入中先當作有資料,避免資料到了區塊才冒出來、畫面跳動
   const blank = !i.assetsLoading && !i.isDemoData && i.totalAssets === 0 && i.totalLiabilities === 0;
   return {
+    compactKpi: blank,
     showToday: !blank,
     showCashflow: !blank || i.totalMonthlyIncome > 0 || i.totalMonthlyExpense > 0,
     showTrend: !blank || i.snapshotCount > 0,
