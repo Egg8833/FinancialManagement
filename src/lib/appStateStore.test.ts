@@ -75,6 +75,25 @@ describe('createAppStateStore', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it('雲端回傳的物件鍵順序不同(Postgres jsonb 會重排)但內容相同:仍視為沒變,不送出', async () => {
+    // jsonb 依鍵長度重排:id, date, type, shares, source, symbol...
+    const { repo } = fakeRepo([{ id: 'divs', value: [{ id: 'a', date: '2026-01-01', type: 'cash', shares: 10, symbol: '2330.TW' }] }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    expect(await store.setValue('divs', [{ id: 'a', symbol: '2330.TW', date: '2026-01-01', shares: 10, type: 'cash' }])).toBe(true);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('鍵順序無關,但陣列順序、巢狀內容不同仍算有變', async () => {
+    const { repo } = fakeRepo([{ id: 'k', value: { list: [1, 2], nested: { a: 1, b: 2 } } }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    await store.setValue('k', { nested: { b: 2, a: 1 }, list: [2, 1] });
+    expect(repo.update).toHaveBeenCalledTimes(1);
+    await store.setValue('k', { nested: { b: 3, a: 1 }, list: [2, 1] });
+    expect(repo.update).toHaveBeenCalledTimes(2);
+  });
+
   it('寫回與已確認值相同、但前一筆不同值仍在送出中:照常送出(不能讓舊的樂觀值留下)', async () => {
     const { repo } = fakeRepo([{ id: 'a', value: 1 }]);
     const store = createAppStateStore(repo);

@@ -8,7 +8,7 @@ import { useSettingsContext } from '../context/SettingsContext';
 import { useStockContext } from '../context/StockContext';
 import { useGoals, usePortfolioSummary } from '../context/AppContext';
 import { useBillsContext } from '../context/BillsContext';
-import { buildBackup, applyBackup, type ApplyBackupSetters, type ApplyBackupResult } from '../lib/backup';
+import { buildBackup, applyBackup, type ApplyBackupSetters, type ApplyBackupResult, type BuildBackupInput } from '../lib/backup';
 import { localDateStr } from '../lib/dateUtils';
 import { useRepositories } from '../context/RepositoryContext';
 import type { AssetSnapshot } from '../types';
@@ -42,7 +42,8 @@ export function useBackup() {
   /** 下載備份檔並記錄備份時間;tag 加在檔名裡,用來分辨「還原前」自動留存的備份 */
   const exportBackup = async (tag = '') => {
     const snapshots = await loadFullSnapshots();
-    const data = buildBackup({
+    // Required:備份新增欄位時這裡沒接上就編譯失敗,不會默默漏備份
+    const input: Required<BuildBackupInput> = {
       assets: asset.assets,
       liabilities: asset.liabilities,
       snapshots,
@@ -70,7 +71,8 @@ export function useBackup() {
       billReminder: bills.billReminder,
       fxRates: settings.fxRates,
       fxAutoUpdate: settings.fxAutoUpdate,
-    });
+    };
+    const data = buildBackup(input);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -91,36 +93,37 @@ export function useBackup() {
   ): Promise<ApplyBackupResult> => {
     // 還原會覆蓋全部資料:先把目前的資料存成檔案,選錯檔案時還救得回來
     await exportBackup('還原前-');
-    return applyBackup(data, {
-    replaceAssets: asset.replaceAssets,
-    replaceLiabilities: asset.replaceLiabilities,
-    replaceSnapshots: asset.replaceSnapshots,
-    setPledgeItems: loan.setPledgeItems,
-    setLoans: loan.setLoans,
-    setStockItems: stock.setStockItems,
-    setSoldStocks: stock.setSoldStocks,
-    setMonthlyRecords: cash.setMonthlyRecords,
-    setCashflowTemplate: cash.setCashflowTemplate,
-    setAnnualEntries: cash.setAnnualEntries,
-    setBorrowingLimits: loan.setBorrowingLimits,
-    setCustomCategories: cash.setCustomCategories,
-    setUserName: settings.setUserName,
-    setUserEmail: settings.setUserEmail,
-    setGoals,
-    setDividendRecords: stock.setDividendRecords,
-    setCategoryBudgets: cash.setCategoryBudgets,
-    setFireSettings: settings.setFireSettings,
-    setLifeEvents: settings.setLifeEvents,
-    setReportSchedule: settings.setReportSchedule,
-    setDividendReminder: settings.setDividendReminder,
-    setPriceAlertEmail: settings.setPriceAlertEmail,
-    setCreditCards: bills.setCreditCards,
-    setInsurancePolicies: bills.setInsurancePolicies,
-    setBillReminder: bills.setBillReminder,
-    setFxRates: settings.setFxRates,
-    setFxAutoUpdate: settings.setFxAutoUpdate,
-    ...overrides,
-  }, { allowIdentityOverride: !isGoogleLinked });
+    // Required:可選的 setter 漏接時還原會默默略過該欄位,這裡強制全部接上
+    const setters: Required<ApplyBackupSetters> = {
+      replaceAssets: asset.replaceAssets,
+      replaceLiabilities: asset.replaceLiabilities,
+      replaceSnapshots: asset.replaceSnapshots,
+      setPledgeItems: loan.setPledgeItems,
+      setLoans: loan.setLoans,
+      setStockItems: stock.setStockItems,
+      setSoldStocks: stock.setSoldStocks,
+      setMonthlyRecords: cash.setMonthlyRecords,
+      setCashflowTemplate: cash.setCashflowTemplate,
+      setAnnualEntries: cash.setAnnualEntries,
+      setBorrowingLimits: loan.setBorrowingLimits,
+      setCustomCategories: cash.setCustomCategories,
+      setUserName: settings.setUserName,
+      setUserEmail: settings.setUserEmail,
+      setGoals,
+      setDividendRecords: stock.setDividendRecords,
+      setCategoryBudgets: cash.setCategoryBudgets,
+      setFireSettings: settings.setFireSettings,
+      setLifeEvents: settings.setLifeEvents,
+      setReportSchedule: settings.setReportSchedule,
+      setDividendReminder: settings.setDividendReminder,
+      setPriceAlertEmail: settings.setPriceAlertEmail,
+      setCreditCards: bills.setCreditCards,
+      setInsurancePolicies: bills.setInsurancePolicies,
+      setBillReminder: bills.setBillReminder,
+      setFxRates: settings.setFxRates,
+      setFxAutoUpdate: settings.setFxAutoUpdate,
+    };
+    return applyBackup(data, { ...setters, ...overrides }, { allowIdentityOverride: !isGoogleLinked });
   };
 
   return { exportBackup, importBackup, ready: !syncing };

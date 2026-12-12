@@ -18,6 +18,7 @@ import { ImportPromptModal } from './ImportPromptModal';
 import BottomTabBar from './BottomTabBar';
 import { SiteFooter } from './SiteFooter';
 import { AppShellSkeleton } from './AppShellSkeleton';
+import { visitedCookieString } from '../lib/landing';
 
 /** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
 const LEGAL_PATHS = new Set(['/privacy', '/terms']);
@@ -82,6 +83,8 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
+    // 用過 app 的人下次進「/」直接進 app,不再看首頁介紹頁(見 src/proxy.ts)
+    document.cookie = visitedCookieString();
   }, []);
 
   // 列印(匯出 PDF)時一律用淺色,印完再恢復
