@@ -140,6 +140,12 @@ test.describe('表單與提示', () => {
     await expect(page.getByText('本月收入')).toHaveCount(0);
     await expect(page.getByText('淨值歷史趨勢')).toHaveCount(0);
     await expect(page.getByText(/每日資產紀錄/)).toHaveCount(0);
+    // 總資產、總負債都是 0,只留淨資產卡;空的類別卡不顯示 NT$0
+    await expect(page.getByText('含股票市值，股價即時更新')).toHaveCount(0);
+    await expect(page.getByText('記下資產與負債後')).toBeVisible();
+    await page.getByRole('button', { name: /建立常用類別/ }).click();
+    await expect(page.getByRole('button', { name: '新增項目' })).toHaveCount(4);
+    await expect(page.locator('#section-assets h4')).toHaveCount(0);
     // 財務健康卡照常引導填寫
     await expect(page.getByText('填完資料就有分數')).toBeVisible();
     // 財務目標縮成一行,展開後是完整的目標區

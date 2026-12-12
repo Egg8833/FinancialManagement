@@ -13,9 +13,11 @@ interface HeroKPIProps {
   setNetWorthGoal: (goal: number) => void;
   monthlyNetCashFlow: number;
   momDelta: number | null;
+  /** 還沒有任何資產、負債:只顯示淨資產卡,總資產/總負債兩張 0 元卡先不佔版面 */
+  compact?: boolean;
 }
 
-export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabilities, showValues, netWorthGoal, setNetWorthGoal, monthlyNetCashFlow, momDelta }: HeroKPIProps) {
+export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabilities, showValues, netWorthGoal, setNetWorthGoal, monthlyNetCashFlow, momDelta, compact = false }: HeroKPIProps) {
   const fmt = useMoneyFormat();
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState('');
@@ -52,13 +54,16 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div className={compact ? 'mb-8' : 'grid grid-cols-1 md:grid-cols-3 gap-6 mb-8'}>
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">
         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
           <Wallet className="w-24 h-24 text-indigo-600" />
         </div>
         <p className="text-sm font-medium text-gray-500 mb-2">我的淨資產 (TWD)</p>
         <h2 className="text-4xl font-bold text-gray-900 mb-2">{fmt.money(netWorth)}</h2>
+        {compact && (
+          <p className="text-sm text-gray-500 mb-2">記下資產與負債後，這裡會算出你的淨資產（資產減負債）。</p>
+        )}
         {momDelta !== null && (
           <div className={`inline-flex items-center gap-1 text-xs font-semibold mb-3 px-2.5 py-1 rounded-full ${momDelta >= 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}>
             {momDelta >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
@@ -144,6 +149,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
         )}
       </div>
 
+      {!compact && (<>
       <div className="bg-white rounded-2xl p-6 shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-gray-100 relative overflow-hidden">
         <p className="text-sm font-medium text-gray-500 mb-2">總資產</p>
         <h2 className="text-3xl font-bold text-gray-900 mb-2">{fmt.money(totalAssets)}</h2>
@@ -162,6 +168,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
           <span>負債是淨資產的 {netWorth > 0 ? `${(totalLiabilities / netWorth).toFixed(2)} 倍` : netWorth < 0 ? '—（負債大於資產）' : '—'}</span>
         </div>
       </div>
+      </>)}
     </div>
   );
 });
