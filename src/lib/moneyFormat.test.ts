@@ -48,3 +48,12 @@ describe('signedMoney / perShareText', () => {
     expect(perShareText(1234.5)).toBe('1,234.5');
   });
 });
+
+describe('grouped(共用格式器)', () => {
+  it('與 toLocaleString 結果相同', async () => {
+    const { grouped } = await import('./moneyFormat');
+    for (const [n, d] of [[1234567.891, 3], [0.00012, 4], [-9876.5, 0], [-0, 3], [1e21, 2], [12.3456, 1]] as const) {
+      expect(grouped(n, d)).toBe(n.toLocaleString('en-US', { maximumFractionDigits: d }));
+    }
+  });
+});

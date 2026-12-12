@@ -19,19 +19,24 @@ export function AppShellSkeleton({ children }: { children?: ReactNode }) {
         </div>
       </header>
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-        {children ?? (
-          <div role="status" aria-label="載入中">
-            <Skeleton className="h-7 w-40 mb-5" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <KPISkeleton />
-              <KPISkeleton />
-              <KPISkeleton />
-              <KPISkeleton />
-            </div>
-            <ChartSkeleton height="h-64" />
-          </div>
-        )}
+        {children ?? <MainSkeleton />}
       </main>
+    </div>
+  );
+}
+
+/** 頁面內容區的骨架(外框已顯示、內容還在渲染時也會用到) */
+export function MainSkeleton() {
+  return (
+    <div role="status" aria-label="載入中">
+      <Skeleton className="h-7 w-40 mb-5" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <KPISkeleton />
+        <KPISkeleton />
+        <KPISkeleton />
+        <KPISkeleton />
+      </div>
+      <ChartSkeleton height="h-64" />
     </div>
   );
 }

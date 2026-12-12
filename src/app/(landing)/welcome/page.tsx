@@ -3,6 +3,8 @@ import { BrandLogo } from '../../../components/BrandLogo';
 import { INVESTMENT_DISCLAIMER } from '../../../lib/siteInfo';
 import { VISITED_COOKIE, VISITED_MAX_AGE } from '../../../lib/landing';
 import { resolveSiteUrl } from '../../../lib/siteInfo';
+import { SiteAnalytics } from '../../../components/SiteAnalytics';
+import { analyticsEnabled } from '../../../lib/analytics';
 import styles from './welcome.module.css';
 
 /**
@@ -168,6 +170,7 @@ export default function WelcomePage() {
           <a href="/terms">服務條款</a>
         </p>
       </footer>
+      {analyticsEnabled() && <SiteAnalytics landing />}
     </div>
   );
 }

@@ -8,8 +8,8 @@ import { AssetCategoryCard } from '../../components/assets/AssetCategoryCard';
 import type { AssetDraft } from '../../lib/assetDraft';
 import { LiabilitiesCard } from '../../components/LiabilityComponents';
 import { HealthScoreCard } from '../../components/HealthScoreCard';
-import { FinancialGoals } from '../../components/FinancialGoals';
 import { ChartSkeleton } from '../../components/ui/Skeleton';
+import { LoadWhenVisible } from '../../components/ui/LoadWhenVisible';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 import { useDataActions, usePortfolioSummary, useGoals } from '../../context/AppContext';
@@ -19,7 +19,6 @@ import { useLoanContext } from '../../context/LoanContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { CashflowSummaryBar } from '../../components/dashboard/CashflowSummaryBar';
 import { TodaySummary } from '../../components/dashboard/TodaySummary';
-import { SnapshotTable } from '../../components/dashboard/SnapshotTable';
 import { GettingStartedGuide } from '../../components/dashboard/GettingStartedGuide';
 import { AssetsSectionHint, LiabilitiesSectionHint } from '../../components/dashboard/DashboardHints';
 import { ClearDemoDialog } from '../../components/onboarding/DemoDialogs';
@@ -42,6 +41,15 @@ import { AddCategoryForm } from '../../components/dashboard/AddCategoryForm';
 const NetWorthChart = dynamic(
   () => import('../../components/NetWorthChart').then(m => ({ default: m.NetWorthChart })),
   { loading: () => <ChartSkeleton height="h-56" />, ssr: false }
+);
+// 首屏下方的內容:拆成獨立檔案,閒置時才載入、渲染(見 LoadWhenVisible idle)
+const SnapshotTable = dynamic(
+  () => import('../../components/dashboard/SnapshotTable').then(m => ({ default: m.SnapshotTable })),
+  { ssr: false }
+);
+const FinancialGoals = dynamic(
+  () => import('../../components/FinancialGoals').then(m => ({ default: m.FinancialGoals })),
+  { ssr: false }
 );
 const AssetAllocationChart = dynamic(
   () => import('../../components/AssetAllocationChart').then(m => ({ default: m.AssetAllocationChart })),
@@ -286,34 +294,43 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <ErrorBoundary>
-        <AssetAllocationChart
-          combinedAssets={combinedAssets}
-          totalAssets={totalAssets}
-          showValues={showValues}
-        />
-      </ErrorBoundary>
+      {/* 圖表在首屏下方:捲到附近才載入 recharts,首次開站不必下載、執行 */}
+      <LoadWhenVisible fallback={<ChartSkeleton height="h-48" />}>
+        <ErrorBoundary>
+          <AssetAllocationChart
+            combinedAssets={combinedAssets}
+            totalAssets={totalAssets}
+            showValues={showValues}
+          />
+        </ErrorBoundary>
+      </LoadWhenVisible>
 
-      <ErrorBoundary>
-        <NetWorthChart
-          snapshots={snapshots}
-          showValues={showValues}
-          loading={assetsLoading}
-          previewSnapshots={previewSnapshots}
-        />
-      </ErrorBoundary>
+      <LoadWhenVisible fallback={<ChartSkeleton height="h-56" />}>
+        <ErrorBoundary>
+          <NetWorthChart
+            snapshots={snapshots}
+            showValues={showValues}
+            loading={assetsLoading}
+            previewSnapshots={previewSnapshots}
+          />
+        </ErrorBoundary>
+      </LoadWhenVisible>
       {/* 每日紀錄(預設收合)緊接在走勢圖下方:點任一天看細項 */}
       <div className="mb-8 -mt-2">
-        <SnapshotTable
-          snapshots={snapshots}
-          showValues={showValues}
-          onDelete={removeSnapshot}
-          loading={assetsLoading}
-        />
+        <LoadWhenVisible idle fallback={<div className="h-14" />}>
+          <SnapshotTable
+            snapshots={snapshots}
+            showValues={showValues}
+            onDelete={removeSnapshot}
+            loading={assetsLoading}
+          />
+        </LoadWhenVisible>
       </div>
 
       <div id="section-goals" className="scroll-mt-24">
-        <FinancialGoals />
+        <LoadWhenVisible idle fallback={<div className="h-48" />}>
+          <FinancialGoals />
+        </LoadWhenVisible>
       </div>
 
     </div>

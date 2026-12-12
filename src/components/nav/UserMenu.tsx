@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
+import { signInWithGoogle } from '../../lib/googleSignIn';
 import Link from 'next/link';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { Trash2, Settings, Cloud, LogOut, CalendarRange } from 'lucide-react';
 import { signOutAndClear } from '../../lib/signOutAndClear';
 import { useEscape } from '../../hooks/useEscape';
@@ -99,7 +100,7 @@ export function UserMenu({ onRequestClear }: { onRequestClear: () => void }) {
           ) : (
             <>
               <button
-                onClick={() => { setAssetMenuOpen(false); signIn('google'); }}
+                onClick={() => { setAssetMenuOpen(false); signInWithGoogle(); }}
                 className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-indigo-600 hover:bg-indigo-50 transition-colors"
               >
                 <GoogleIcon className="w-4 h-4" />

@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  const { siteName, operatorName, contactEmail, dataRegion } = SITE_INFO;
+  const { siteName, operatorName, contactEmail, dataRegion, privacyUpdatedDate } = SITE_INFO;
   return (
-    <LegalPage title="隱私權政策">
+    <LegalPage title="隱私權政策" updatedDate={privacyUpdatedDate}>
       <p>
         {siteName}（以下稱「本服務」）由 {operatorName}（以下稱「我們」）營運。我們依照《個人資料保護法》（以下稱「個資法」）
         說明本服務如何蒐集、處理、利用及保護您的個人資料。使用本服務即表示您已閱讀並了解本政策。
@@ -58,13 +58,15 @@ export default function PrivacyPage() {
           <><strong>電子郵件寄送服務</strong>：寄送報表與提醒信，信件內容包含您的財務摘要，會經過郵件服務商並存放在您的收件匣。</>,
           <><strong>Yahoo Finance、臺灣證券交易所</strong>：我們的伺服器只會向它們查詢股票代號的報價與名稱，不會傳送您的身分或持股數量。</>,
           <><strong>Sentry（錯誤監控）</strong>：網站或伺服器發生程式錯誤時，會將錯誤訊息、發生位置（程式碼行號、頁面網址）與瀏覽器版本傳給 Sentry，用來找出並修正問題。我們設定為<strong>不傳送</strong>您的財務資料、帳號資訊、Cookie 與請求內容，也不錄製畫面；瀏覽器端的錯誤經由本站轉送，Sentry 不會直接取得您的 IP 位址。</>,
+          <><strong>Vercel Web Analytics（匿名使用統計）</strong>：記錄造訪的頁面路徑（不含網址參數）、來源網站、時間、粗略地區（國家、縣市）、作業系統、瀏覽器與裝置類型，用來了解哪些功能有人使用。訪客以連線資訊產生的雜湊值區分、24 小時後捨棄，不與個人或 IP 位址綁定；不使用 Cookie，也不會傳送您的財務資料或帳號資訊。</>,
           <><strong>Parqet（股票 logo 圖示）</strong>：您的瀏覽器會直接向 assets.parqet.com 下載美股持股的 logo 圖片，對方因此可以取得您的 IP 位址與所查詢的股票代號（台股不會發出這項請求）。</>,
         ]} />
       </LegalSection>
 
       <LegalSection title="六、Cookie 與本機儲存">
         <p>
-          我們只使用登入所需的必要 Cookie（維持登入狀態與防止跨站請求偽造），不使用廣告或追蹤 Cookie，也沒有第三方分析工具（錯誤監控 Sentry 不使用 Cookie，見上一節）。
+          我們只使用必要的 Cookie：登入所需的 Cookie（維持登入狀態與防止跨站請求偽造），以及一個只記錄「用過本網站」的 Cookie（compass_visited，讓您下次開啟首頁直接進入工具、不再顯示介紹頁，不含任何個人資料，保存一年）。
+          我們不使用廣告或追蹤 Cookie；匿名使用統計與錯誤監控都不使用 Cookie（見上一節）。
           本機模式的資料與部分介面偏好（例如隱私遮蔽開關）存放在瀏覽器的 localStorage。
           我們也使用 Service Worker 快取網站的靜態檔案以支援離線開啟，登出時會清除這些快取。
         </p>
