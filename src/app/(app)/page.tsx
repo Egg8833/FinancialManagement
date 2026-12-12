@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from 'react';
-import { Plus, Camera } from 'lucide-react';
+import { Plus, Camera, Target } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { HeroKPI } from '../../components/HeroKPI';
 import { AssetCategoryCard } from '../../components/assets/AssetCategoryCard';
@@ -32,6 +32,7 @@ import {
   buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
 } from '../../lib/demoData';
 import { dashboardAlerts, liquidAssetsOf } from '../../lib/dashboardAlerts';
+import { homeLayout } from '../../lib/homeLayout';
 import { budgetAlerts } from '../../lib/categoryBudget';
 import { resolveMonthRecord } from '../../lib/cashflowCalc';
 import { useCashFlowContext } from '../../context/CashFlowContext';
@@ -83,6 +84,7 @@ export default function DashboardPage() {
   const isDemoData = useMemo(() => isDemoAssets(assets), [assets]);
   const demoPersona = useMemo(() => (isDemoData ? detectDemoPersona(assets) : null), [isDemoData, assets]);
   const [demoDismissed, setDemoDismissed] = useState(false);
+  const [goalsExpanded, setGoalsExpanded] = useState(false);
 
 
   // 新手（尚無足夠歷史快照）時，淨值趨勢圖以目前數字模擬一條「範例趨勢」給使用者預覽
@@ -105,6 +107,13 @@ export default function DashboardPage() {
     void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: new Date().toISOString() }))])
       .catch(() => toast('儲存失敗，請稍後再試', 'error'));
   };
+
+  // 完全空白的新使用者先收起沒有內容的區塊,手機第一屏就能接到「資產分佈」
+  const layout = homeLayout({
+    assetsLoading, isDemoData, totalAssets, totalLiabilities,
+    totalMonthlyIncome, totalMonthlyExpense,
+    snapshotCount: snapshots.length, goalCount: goals.length,
+  });
 
   const liquidAssets = useMemo(() => liquidAssetsOf(assets), [assets]);
   // 緊急預備金看平均月支出(繳保費的月份不會突然變短)
@@ -219,18 +228,20 @@ export default function DashboardPage() {
       />
       </div>
 
-      <TodaySummary showReview={snapshots.length >= 2 || totalAssets > 0} />
+      {layout.showToday && <TodaySummary showReview={snapshots.length >= 2 || totalAssets > 0} />}
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-10">
-        <div className="min-w-0 lg:col-span-6">
-          <CashflowSummaryBar
-            totalMonthlyIncome={totalMonthlyIncome}
-            totalMonthlyExpense={totalMonthlyExpense}
-            monthlyNetCashFlow={monthlyNetCashFlow}
-            runwayMonths={runwayMonths}
-          />
-        </div>
-        <div className="min-w-0 lg:col-span-4">
+        {layout.showCashflow && (
+          <div className="min-w-0 lg:col-span-6">
+            <CashflowSummaryBar
+              totalMonthlyIncome={totalMonthlyIncome}
+              totalMonthlyExpense={totalMonthlyExpense}
+              monthlyNetCashFlow={monthlyNetCashFlow}
+              runwayMonths={runwayMonths}
+            />
+          </div>
+        )}
+        <div className={layout.showCashflow ? 'min-w-0 lg:col-span-4' : 'min-w-0 lg:col-span-10'}>
           <HealthScoreCard />
         </div>
       </div>
@@ -305,32 +316,52 @@ export default function DashboardPage() {
         </ErrorBoundary>
       </LoadWhenVisible>
 
-      <LoadWhenVisible fallback={<ChartSkeleton height="h-56" />}>
-        <ErrorBoundary>
-          <NetWorthChart
-            snapshots={snapshots}
-            showValues={showValues}
-            loading={assetsLoading}
-            previewSnapshots={previewSnapshots}
-          />
-        </ErrorBoundary>
-      </LoadWhenVisible>
-      {/* 每日紀錄(預設收合)緊接在走勢圖下方:點任一天看細項 */}
-      <div className="mb-8 -mt-2">
-        <LoadWhenVisible idle fallback={<div className="h-14" />}>
-          <SnapshotTable
-            snapshots={snapshots}
-            showValues={showValues}
-            onDelete={removeSnapshot}
-            loading={assetsLoading}
-          />
-        </LoadWhenVisible>
-      </div>
+      {layout.showTrend && (
+        <>
+          <LoadWhenVisible fallback={<ChartSkeleton height="h-56" />}>
+            <ErrorBoundary>
+              <NetWorthChart
+                snapshots={snapshots}
+                showValues={showValues}
+                loading={assetsLoading}
+                previewSnapshots={previewSnapshots}
+              />
+            </ErrorBoundary>
+          </LoadWhenVisible>
+          {/* 每日紀錄(預設收合)緊接在走勢圖下方:點任一天看細項 */}
+          <div className="mb-8 -mt-2">
+            <LoadWhenVisible idle fallback={<div className="h-14" />}>
+              <SnapshotTable
+                snapshots={snapshots}
+                showValues={showValues}
+                onDelete={removeSnapshot}
+                loading={assetsLoading}
+              />
+            </LoadWhenVisible>
+          </div>
+        </>
+      )}
 
+      {/* 入門清單的「建立目標」會捲到這裡,收合時也保留錨點 */}
       <div id="section-goals" className="scroll-mt-24">
-        <LoadWhenVisible idle fallback={<div className="h-48" />}>
-          <FinancialGoals />
-        </LoadWhenVisible>
+        {layout.collapseGoals && !goalsExpanded ? (
+          <div className="mt-8 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-gray-200 bg-white px-5 py-4">
+            <Target className="w-5 h-5 shrink-0 text-indigo-500" />
+            <p className="min-w-0 flex-1 text-sm text-gray-500">
+              記下資產後，可以設定緊急預備金、購屋頭期款等目標，追蹤存款進度。
+            </p>
+            <button
+              onClick={() => setGoalsExpanded(true)}
+              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50"
+            >
+              設定財務目標
+            </button>
+          </div>
+        ) : (
+          <LoadWhenVisible idle fallback={<div className="h-48" />}>
+            <FinancialGoals />
+          </LoadWhenVisible>
+        )}
       </div>
 
     </div>
