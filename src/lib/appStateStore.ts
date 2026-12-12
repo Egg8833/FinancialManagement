@@ -25,10 +25,19 @@ export interface AppStateStoreOptions {
 }
 
 /** 以 JSON 內容比較兩個值(參考不同但內容相同視為相同) */
+/** 物件鍵依字母排序後序列化:雲端 jsonb 會重排鍵的順序,不能讓順序差異被當成「值變了」 */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_k, v: unknown) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+    const obj = v as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(obj).sort().map(k => [k, obj[k]]));
+  });
+}
+
 function sameJson(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   try {
-    return JSON.stringify(a) === JSON.stringify(b);
+    return stableJson(a) === stableJson(b);
   } catch {
     return false;
   }

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import '../index.css';
-import { ClientLayout } from '../components/ClientLayout';
 import { THEME_INIT_SCRIPT } from '../lib/theme';
 import { resolveSiteUrl } from '../lib/siteInfo';
 
@@ -14,6 +13,16 @@ export const metadata: Metadata = {
   },
   description: '追蹤資產、負債、現金流與投資，掌握你的財務方向',
   applicationName: '資產羅盤',
+  // 分享到 LINE / FB / X 的預覽;預覽圖為同目錄的 opengraph-image.png
+  openGraph: {
+    type: 'website',
+    locale: 'zh_TW',
+    siteName: '資產羅盤 Compass',
+    title: '資產羅盤 Compass - 個人資產管理',
+    description: '追蹤資產、負債、現金流與投資，掌握你的財務方向',
+    url: '/',
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({
@@ -33,7 +42,8 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="資產羅盤" />
       </head>
       <body>
-        <ClientLayout>{children}</ClientLayout>
+        {/* app 的外框在 (app)/layout.tsx;首頁介紹頁 (landing) 不需要 app 的 JS */}
+        {children}
         {/* Service Worker 只在正式環境註冊:開發模式的 chunk 檔名不含 hash,
             被 SW 快取後會一直拿到舊程式碼;開發時順手移除先前註冊的 SW 與快取。 */}
         <Script id="sw-register" strategy="afterInteractive">{process.env.NODE_ENV === 'production' ? `
