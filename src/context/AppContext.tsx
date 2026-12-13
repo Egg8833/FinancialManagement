@@ -103,7 +103,7 @@ function AppContextBridge({ children }: { children: ReactNode }) {
     avgMonthlyIncome, avgMonthlyExpense, avgMonthlyNetCashFlow,
     takeSnapshot,
   } = usePortfolioMetrics();
-  const { clearAllData, loadDemoDataset, clearDemoData } = useDataActionHandlers(setGoals, syncing);
+  const { clearAllData, loadDemoDataset, clearDemoData } = useDataActionHandlers(goals, setGoals, syncing);
 
   useAutoDailySnapshot({ syncing, netWorth, takeSnapshot });
   useLegacyUsdMigration(syncing);

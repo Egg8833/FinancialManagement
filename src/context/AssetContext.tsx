@@ -52,8 +52,15 @@ interface AssetContextType {
   replaceAssets(data: AssetCategory[]): Promise<void>;
   replaceLiabilities(data: LiabilityItem[]): Promise<void>;
   replaceSnapshots(data: AssetSnapshot[]): Promise<void>;
-  /** 整批換掉資產與負債,成功後再清空快照;換資產失敗時 reject,快照與其他資料都不動 */
-  resetAssetData(data: { assets: AssetCategory[]; liabilities: LiabilityItem[] }, beforeClearSnapshots?: () => void): Promise<void>;
+  /**
+   * 整批換掉資產與負債,成功後再清空快照(keepSnapshots 時保留);
+   * 換資產失敗時 reject,快照與其他資料都不動
+   */
+  resetAssetData(
+    data: { assets: AssetCategory[]; liabilities: LiabilityItem[] },
+    beforeClearSnapshots?: () => void,
+    opts?: { keepSnapshots?: boolean },
+  ): Promise<void>;
 }
 
 const AssetContext = createContext<AssetContextType | undefined>(undefined);
@@ -221,9 +228,11 @@ export function AssetProvider({
   const resetAssetData = useCallback(async (
     data: { assets: AssetCategory[]; liabilities: LiabilityItem[] },
     beforeClearSnapshots?: () => void,
+    opts?: { keepSnapshots?: boolean },
   ) => {
     await Promise.all([replaceAssets(data.assets), replaceLiabilities(data.liabilities)]);
     beforeClearSnapshots?.();
+    if (opts?.keepSnapshots) return;
     // 快照最後清:換資料的途中淨資產會變動,可能觸發當天自動快照
     await replaceSnapshots([]);
   }, [replaceAssets, replaceLiabilities, replaceSnapshots]);
