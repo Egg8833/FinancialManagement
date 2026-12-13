@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildPreviewSnapshots, GOAL_TEMPLATES, ASSET_CATEGORY_TEMPLATES,
-  DEMO_PERSONAS, buildDemoDataset, isDemoAssets, isDemoId, detectDemoPersona,
+  DEMO_PERSONAS, buildDemoDataset, isDemoId, detectDemoPersona,
   annuityPayment, nextPaymentDateFrom,
 } from './demoData';
+import { countDemoAndOwn } from './demoCleanup';
 import { cardDueStatus } from './creditCard';
 import { premiumDates } from './insurance';
 import { daysBetween } from './todaySummary';
@@ -52,10 +53,10 @@ describe('templates', () => {
 describe('demo personas', () => {
   const today = new Date(2026, 11, 1);
 
-  it('每個人設都含 l1（首頁靠它辨識範例），且所有股票/貸款/收支/目標 id 皆可被辨識為範例', () => {
+  it('每個人設整份都被辨識為範例（沒有一筆算成自己的資料），且股票/貸款/收支/目標 id 皆為 demo- 前綴', () => {
     for (const p of DEMO_PERSONAS) {
       const d = p.build(today);
-      expect(isDemoAssets(d.assets)).toBe(true);
+      expect(countDemoAndOwn(d).own).toBe(0);
       const ids = [
         ...d.stocks, ...d.loans, ...d.pledges, ...d.goals,
         ...d.cashflow.income, ...d.cashflow.expense,

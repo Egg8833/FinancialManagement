@@ -17,11 +17,6 @@ export function isDemoId(id: string): boolean {
   return id.startsWith('demo-');
 }
 
-/** 首頁以「流動資金中含 id 為 l1 的項目」判斷是否仍為範例資料（所有人設都保留 l1） */
-export function isDemoAssets(assets: AssetCategory[]): boolean {
-  return assets.some(cat => cat.items.some(item => item.id === 'l1'));
-}
-
 // ─── 範本 ─────────────────────────────────────────────────────────────────────
 
 /** 常用資產類別範本：讓使用者一鍵建立空白分類，再自行填入金額 */
