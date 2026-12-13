@@ -24,12 +24,14 @@ import { AssetsSectionHint, LiabilitiesSectionHint } from '../../components/dash
 import { ClearDemoDialog } from '../../components/onboarding/DemoDialogs';
 import { DemoDataBanner } from '../../components/dashboard/DemoDataBanner';
 import { EmptyAssetsPrompt } from '../../components/dashboard/EmptyAssetsPrompt';
+import { LeftoverDemoNotice } from '../../components/dashboard/LeftoverDemoNotice';
+import { useDemoStatus } from '../../hooks/useDemoStatus';
 import { useRepositories } from '../../context/RepositoryContext';
 import { useToast } from '../../context/ToastContext';
 import { removeById } from '../../lib/undo';
 import { withItemTimestamps } from '../../lib/assetFreshness';
 import {
-  buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, isDemoAssets, detectDemoPersona, type DemoPersonaKey,
+  buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, detectDemoPersona, type DemoPersonaKey,
 } from '../../lib/demoData';
 import { dashboardAlerts, liquidAssetsOf } from '../../lib/dashboardAlerts';
 import { homeLayout } from '../../lib/homeLayout';
@@ -81,7 +83,9 @@ export default function DashboardPage() {
   const { mode } = useRepositories();
   const [confirmClearDemo, setConfirmClearDemo] = useState(false);
 
-  const isDemoData = useMemo(() => isDemoAssets(assets), [assets]);
+  // 全部都是範例才算「範例資料」;自己的資料裡混著範例項目時只提示可移除範例項目
+  const demoStatus = useDemoStatus();
+  const isDemoData = demoStatus.isPureDemo;
   const demoPersona = useMemo(() => (isDemoData ? detectDemoPersona(assets) : null), [isDemoData, assets]);
   const [demoDismissed, setDemoDismissed] = useState(false);
   const [goalsExpanded, setGoalsExpanded] = useState(false);
@@ -209,8 +213,18 @@ export default function DashboardPage() {
         />
       )}
 
+      {demoStatus.hasLeftoverDemo && !demoDismissed && (
+        <LeftoverDemoNotice
+          count={demoStatus.demo}
+          onRemove={() => setConfirmClearDemo(true)}
+          onDismiss={() => setDemoDismissed(true)}
+        />
+      )}
+
       {confirmClearDemo && (
         <ClearDemoDialog
+          demoCount={demoStatus.demo}
+          ownCount={demoStatus.own}
           onConfirm={opts => { clearDemoData(opts); setConfirmClearDemo(false); }}
           onCancel={() => setConfirmClearDemo(false)}
         />
