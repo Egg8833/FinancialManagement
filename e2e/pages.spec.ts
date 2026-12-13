@@ -114,6 +114,27 @@ test.describe('各頁面', () => {
     await expect(page.getByText('****').first()).toBeVisible();
   });
 
+  test('隱藏金額時,借款總額度與再平衡的組合總市值也被遮住', async ({ seeded: page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('app-show-values', 'false');
+      localStorage.setItem('app-staking-v5', JSON.stringify([
+        { id: 'e2e-pledge', name: '股票質押', protocol: '元大', amount: 0, value: 500_000, apy: 2.5, borrowDate: '2025-01-02' },
+      ]));
+      localStorage.setItem('app-borrowing-limits-v1', JSON.stringify({ 元大: 3_000_000 }));
+      localStorage.setItem('app-rebalance-targets-v1', JSON.stringify({ 科技: 60, 其他: 40 }));
+    });
+    const amountInWan = /\d[\d,.]*\s?萬/;
+
+    await page.goto('/debt');
+    await expect(page.getByText('剩餘可借款額度').first()).toBeVisible();
+    expect(await page.locator('main').innerText()).not.toMatch(amountInWan);
+
+    await page.goto('/stocks#performance');
+    await page.getByRole('button', { name: /投資組合再平衡/ }).click();
+    await expect(page.getByText(/建議金額依目前組合總市值/)).toBeVisible();
+    expect(await page.locator('main').innerText()).not.toMatch(amountInWan);
+  });
+
   test('清除所有資料:預算與年度手動調整也會清掉,且不會留下快照', async ({ seeded: page, isMobile }) => {
     test.skip(isMobile, '使用者選單只在桌機顯示');
     await page.addInitScript(() => {

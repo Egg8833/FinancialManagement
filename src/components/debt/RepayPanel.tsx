@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { localDateStr } from '../../lib/dateUtils';
+import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { AmountInput } from '../ui/AmountInput';
 import { Field, inputClass, primaryButton, secondaryButton } from '../ui/Field';
 
@@ -17,6 +18,7 @@ export function RepayPanel({ maxAmount, allowPartial = true, onPartial, onClose,
   onClose: (date: string) => void;
   onCancel: () => void;
 }) {
+  const f = useMoneyFormat();
   const [date, setDate] = useState(() => localDateStr());
   const [amount, setAmount] = useState('');
   const n = Number(amount);
@@ -33,7 +35,7 @@ export function RepayPanel({ maxAmount, allowPartial = true, onPartial, onClose,
           <Field
             label="部分還款金額"
             error={error}
-            hint={maxAmount ? `剩餘本金 ${Math.round(maxAmount).toLocaleString('en-US')} 元` : undefined}
+            hint={maxAmount ? `剩餘本金 ${f.num(maxAmount)} 元` : undefined}
           >
             <AmountInput scale="large" label="部分還款金額" value={amount} onChange={setAmount} className={inputClass(error)} />
           </Field>
