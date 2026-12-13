@@ -41,4 +41,22 @@ test.describe('範例資料', () => {
     await expect(page.getByText('還沒有任何資產項目')).toBeVisible();
     await expect(page.getByText('目前顯示的是「範例資料」')).toHaveCount(0);
   });
+  test('還混著範例的自己資料:重新開啟新手引導不跳歡迎視窗(選情境會蓋掉自己的資料)', async ({ seeded: page }) => {
+    await page.addInitScript(cat => {
+      if (sessionStorage.getItem('e2e-mixed')) return;
+      sessionStorage.setItem('e2e-mixed', '1');
+      localStorage.setItem('app-assets-v1', JSON.stringify([{ ...cat, items: [
+        { id: 'l1', name: '薪轉帳戶活存', amount: 280000 },
+        { id: '1765600000000', name: '我的活存', amount: 123000 },
+      ] }]));
+      localStorage.setItem('app-liabilities-v1', '[]');
+    }, LIQUID);
+    await page.goto('/settings');
+    await page.getByRole('button', { name: '重新顯示新手引導' }).click();
+    await expect(page.getByText('已重新開啟入門清單與各頁說明')).toBeVisible();
+
+    await page.goto('/');
+    await expect(page.getByText('我的活存')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /歡迎使用資產羅盤/ })).toHaveCount(0);
+  });
 });

@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { User, Mail, Save, CheckCircle, Download, Upload, Database, Cloud, GraduationCap, RotateCcw, Palette } from 'lucide-react';
 import { ThemeSegmented } from '../../../components/ThemeToggle';
-import { useAssetContext } from '../../../context/AssetContext';
 import { useSettingsContext } from '../../../context/SettingsContext';
 import { useToast } from '../../../context/ToastContext';
 import { isBackupLike } from '../../../lib/backup';
@@ -13,13 +12,13 @@ import Link from 'next/link';
 import { DeleteAccountCard } from '../../../components/DeleteAccountCard';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { resetGuideStorage } from '../../../lib/onboardingKeys';
-import { isDemoAssets } from '../../../lib/demoData';
+import { useDemoStatus } from '../../../hooks/useDemoStatus';
 import { ReportScheduleCard } from '../../../components/settings/ReportScheduleCard';
 import { FxRatesCard } from '../../../components/settings/FxRatesCard';
 
 export default function SettingsPage() {
   const { userName, setUserName, userEmail, setUserEmail, setOnboardingDone } = useSettingsContext();
-  const { assets } = useAssetContext();
+  const { noOwnData } = useDemoStatus();
   const { exportBackup, importBackup, ready: backupReady } = useBackup();
   const { toast } = useToast();
   const { data: session, status: sessionStatus } = useSession();
@@ -36,7 +35,7 @@ export default function SettingsPage() {
     resetGuideStorage();
     setOnboardingDone(false);
     toast(
-      isDemoAssets(assets) || assets.every(c => c.items.length === 0)
+      noOwnData
         ? '已重新開啟新手引導，回到首頁即可看到歡迎視窗與入門清單'
         : '已重新開啟入門清單與各頁說明，回到首頁即可看到',
     );
