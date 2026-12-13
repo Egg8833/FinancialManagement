@@ -9,20 +9,19 @@ import { useAssetContext } from '../AssetContext';
 import { useBillsContext } from '../BillsContext';
 import { useToast } from '../ToastContext';
 import type { AssetCategory, FinancialGoal, LiabilityItem } from '../../types';
-import {
-  buildDemoDataset, isDemoId, ASSET_CATEGORY_TEMPLATES, type DemoPersonaKey,
-} from '../../lib/demoData';
+import { buildDemoDataset, isDemoId, type DemoPersonaKey } from '../../lib/demoData';
+import { countDemoAndOwn, stripDemoItems, stripDemoMonthlyRecords } from '../../lib/demoCleanup';
 
 type SetGoals = (v: FinancialGoal[]) => void;
 
 /** 清除所有資料、載入/清除範例資料(一次覆蓋所有網域,讓各頁面看到同一個人設) */
-export function useDataActionHandlers(setGoals: SetGoals, syncing: boolean) {
+export function useDataActionHandlers(goals: FinancialGoal[], setGoals: SetGoals, syncing: boolean) {
   const { setUserName, setUserEmail, setFxRates, setFxUpdatedAt } = useSettingsContext();
-  const { setLoans, setPledgeItems, clearLoanData } = useLoanContext();
-  const { setCashflowTemplate, setMonthlyRecords, clearCashFlowData } = useCashFlowContext();
-  const { setStockItems, setDividendRecords, clearStockData } = useStockContext();
-  const { resetAssetData } = useAssetContext();
-  const { setInsurancePolicies, setCreditCards, clearBillsData } = useBillsContext();
+  const { allLoans, allPledgeItems, setLoans, setPledgeItems, clearLoanData } = useLoanContext();
+  const { cashflowTemplate, setCashflowTemplate, setMonthlyRecords, clearCashFlowData } = useCashFlowContext();
+  const { stockItems, soldStocks, setStockItems, setDividendRecords, clearStockData } = useStockContext();
+  const { assets, liabilities, resetAssetData } = useAssetContext();
+  const { insurancePolicies, creditCards, setInsurancePolicies, setCreditCards, clearBillsData } = useBillsContext();
   const { toast } = useToast();
 
   /**
@@ -33,12 +32,13 @@ export function useDataActionHandlers(setGoals: SetGoals, syncing: boolean) {
     data: { assets: AssetCategory[]; liabilities: LiabilityItem[] },
     resetOthers: () => void,
     failMessage: string,
+    opts?: { keepSnapshots?: boolean },
   ) => {
     if (syncing) {
       toast('雲端資料尚未載入完成，請稍後再試', 'error');
       return;
     }
-    void resetAssetData(data, resetOthers).catch(() => toast(failMessage, 'error'));
+    void resetAssetData(data, resetOthers, opts).catch(() => toast(failMessage, 'error'));
   }, [syncing, resetAssetData, toast]);
 
   const clearAllData = useCallback(() => {
@@ -77,19 +77,33 @@ export function useDataActionHandlers(setGoals: SetGoals, syncing: boolean) {
       setLoans, setPledgeItems, setCashflowTemplate, setMonthlyRecords, setGoals,
       setInsurancePolicies, setCreditCards]);
 
-  /** 與 clearAllData 相同但保留個人設定(姓名/信箱/匯率);keepCategories 時保留四個常用的空白資產類別 */
+  /**
+   * 只移除範例項目,自己新增的資料一律保留(使用者常從範例開始、改幾筆再加自己的)。
+   * keepCategories 時保留四個常用資產類別。還有自己的資料時保留快照(淨值歷史)。
+   */
   const clearDemoData = useCallback((opts?: { keepCategories?: boolean }) => {
-    const nextAssets = opts?.keepCategories
-      ? ASSET_CATEGORY_TEMPLATES.map(t => ({ ...t, updatedAt: new Date().toISOString() }))
-      : [];
-    resetAll({ assets: nextAssets, liabilities: [] }, () => {
-      clearCashFlowData();
-      clearLoanData();
-      clearStockData();
-      clearBillsData();
-      setGoals([]);
-    }, '清除失敗，請稍後再試');
-  }, [resetAll, clearCashFlowData, clearLoanData, clearStockData, clearBillsData, setGoals]);
+    const current = {
+      assets, liabilities, stocks: stockItems, loans: allLoans, pledges: allPledgeItems,
+      cashflow: cashflowTemplate, goals, policies: insurancePolicies, creditCards,
+    };
+    const hasOwn = countDemoAndOwn(current).own > 0;
+    const next = stripDemoItems(current, { keepCategories: !!opts?.keepCategories });
+    // 範例股票的自動股利紀錄一併移除;自己持股的保留(下次同步會重算)
+    const heldSymbols = new Set([...next.stocks, ...soldStocks].map(s => s.symbol));
+    resetAll({ assets: next.assets, liabilities: next.liabilities }, () => {
+      setStockItems(next.stocks);
+      setDividendRecords(prev => prev.filter(r => r.source === 'manual' || heldSymbols.has(r.symbol)));
+      setLoans(next.loans);
+      setPledgeItems(next.pledges);
+      setCashflowTemplate(next.cashflow);
+      setMonthlyRecords(prev => stripDemoMonthlyRecords(prev));
+      setGoals(next.goals);
+      setInsurancePolicies(next.policies);
+      setCreditCards(next.creditCards);
+    }, '清除失敗，請稍後再試', { keepSnapshots: hasOwn });
+  }, [assets, liabilities, stockItems, soldStocks, allLoans, allPledgeItems, cashflowTemplate, goals,
+      insurancePolicies, creditCards, resetAll, setStockItems, setDividendRecords, setLoans, setPledgeItems,
+      setCashflowTemplate, setMonthlyRecords, setGoals, setInsurancePolicies, setCreditCards]);
 
   return { clearAllData, loadDemoDataset, clearDemoData };
 }
