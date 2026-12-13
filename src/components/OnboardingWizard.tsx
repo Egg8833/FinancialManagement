@@ -3,28 +3,27 @@
 import { useState } from 'react';
 import { LayoutDashboard, FileSpreadsheet, PenLine, X, Cloud, HardDrive } from 'lucide-react';
 import { useDataActions, usePortfolioSummary } from '../context/AppContext';
-import { useAssetContext } from '../context/AssetContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useRepositories } from '../context/RepositoryContext';
 import { useEscape } from '../hooks/useEscape';
-import { isDemoAssets } from '../lib/demoData';
+import { useDemoStatus } from '../hooks/useDemoStatus';
 import { PersonaPicker } from './onboarding/DemoDialogs';
 import { ImportModal } from './lazyDialogs';
 
 /**
  * 第一次進站的歡迎視窗：讓使用者選擇「先看範例（三種人設）」、「從空白開始」或「匯入 Excel」。
- * 只在尚未完成引導、且目前是範例資料或完全沒有資料時出現；已有自己資料的使用者不會看到。
+ * 只在尚未完成引導、且沒有任何自己的資料時出現（全新或只有範例）。
+ * 自己的資料裡還混著範例也不出現：在這裡選範例情境會把整份資料換成範例。
  */
 export function OnboardingWizard() {
   const { onboardingDone, setOnboardingDone } = useSettingsContext();
-  const { assets, liabilities } = useAssetContext();
   const { syncing } = usePortfolioSummary();
   const { loadDemoDataset, clearDemoData } = useDataActions();
   const { mode } = useRepositories();
   const [showImport, setShowImport] = useState(false);
 
-  const hasNoData = assets.every(cat => cat.items.length === 0) && liabilities.length === 0;
-  const visible = !syncing && !showImport && !onboardingDone && (isDemoAssets(assets) || hasNoData);
+  const { noOwnData } = useDemoStatus();
+  const visible = !syncing && !showImport && !onboardingDone && noOwnData;
   const finish = () => setOnboardingDone(true);
   useEscape(finish, visible);
 
