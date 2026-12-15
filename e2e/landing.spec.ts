@@ -41,6 +41,14 @@ test.describe('首頁介紹頁', () => {
     expect((await page.context().cookies()).some(c => c.name === 'compass_visited')).toBe(true);
   });
 
+  test('搜尋引擎:介紹頁與法律頁可收錄,app 內頁 noindex', async ({ request }) => {
+    const robotsOf = async (path: string) =>
+      (await (await request.get(path)).text()).match(/<meta name="robots" content="([^"]+)"/)?.[1] ?? null;
+    expect(await robotsOf('/')).toBeNull();
+    for (const path of ['/privacy', '/terms']) expect(await robotsOf(path), path).toBe('index, follow');
+    for (const path of ['/cashflow', '/stocks', '/settings']) expect(await robotsOf(path), path).toBe('noindex, follow');
+  });
+
   test('其他頁面不受影響:直接開 /cashflow 仍是 app', async ({ page }) => {
     await page.goto('/cashflow');
     await expect(page.getByText('正往哪個方向走')).toHaveCount(0);

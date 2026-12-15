@@ -4,8 +4,12 @@ import { LegalPage, LegalSection, LegalList } from '../../../components/legal/Le
 import { SITE_INFO } from '../../../lib/siteInfo';
 import { EMAIL_FEATURE_PUBLIC } from '../../../lib/emailAccess';
 
+// (app) 外框預設 noindex,法律頁面是公開內容,設回可收錄
 export const metadata: Metadata = {
   title: '隱私權政策',
+  description: '資產羅盤如何蒐集、處理與保護您的資料：本機模式資料只存在瀏覽器，雲端模式的資料範圍、保存與刪除方式。',
+  robots: { index: true, follow: true },
+  alternates: { canonical: '/privacy' },
 };
 
 export default function PrivacyPage() {

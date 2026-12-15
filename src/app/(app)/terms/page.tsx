@@ -4,8 +4,12 @@ import { LegalPage, LegalSection, LegalList } from '../../../components/legal/Le
 import { SITE_INFO } from '../../../lib/siteInfo';
 import { EMAIL_FEATURE_PUBLIC } from '../../../lib/emailAccess';
 
+// (app) 外框預設 noindex,法律頁面是公開內容,設回可收錄
 export const metadata: Metadata = {
   title: '服務條款',
+  description: '使用資產羅盤前請先閱讀的服務條款：服務內容、使用者責任、免責聲明與準據法。',
+  robots: { index: true, follow: true },
+  alternates: { canonical: '/terms' },
 };
 
 export default function TermsPage() {
