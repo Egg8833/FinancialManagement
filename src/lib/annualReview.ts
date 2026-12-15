@@ -70,6 +70,8 @@ export function netWorthForYear(
 
 export type CashflowYear = {
   months: number;
+  /** 其中沒有收支紀錄、以固定收支推估的月數 */
+  estimatedMonths: number;
   income: number;
   expense: number;
   net: number;
@@ -96,8 +98,11 @@ export function cashflowForYear(params: {
     if (amount) categories.set(name, (categories.get(name) ?? 0) + amount);
   };
 
+  let estimatedMonths = 0;
   for (let m = 1; m <= lastMonth; m++) {
-    const cf = computeMonthCashflow(sources, `${year}-${String(m).padStart(2, '0')}`);
+    const key = `${year}-${String(m).padStart(2, '0')}`;
+    if (!sources.monthlyRecords[key]) estimatedMonths++;
+    const cf = computeMonthCashflow(sources, key);
     for (const it of cf.record.expense) add(it.customCategory || '未分類', it.amount);
     add('貸款月繳', cf.loanPayments);
     add('質押利息', cf.borrowInterest);
@@ -110,6 +115,7 @@ export function cashflowForYear(params: {
   const expense = monthly.reduce((s, m) => s + m.expense, 0);
   return {
     months: monthly.length,
+    estimatedMonths,
     income,
     expense,
     net: income - expense,

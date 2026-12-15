@@ -18,7 +18,12 @@ export type HealthScoreInput = {
   monthlyDebtPayment?: number;
   /** 市值最大的單一個股(largestSingleStock);沒有個股時為 null,省略時不評集中度 */
   topStock?: TopStock | null;
+  /** 每月支出項目筆數(含貸款);省略時不檢查。太少時(只填 1、2 筆)分數會虛高,先不給分 */
+  expenseItemCount?: number;
 };
+
+/** 支出至少要填這麼多筆,儲蓄率才有參考價值 */
+export const MIN_EXPENSE_ITEMS = 3;
 
 export type MetricResult = {
   key: string;
@@ -226,6 +231,8 @@ export function calculateHealthScore(input: HealthScoreInput): HealthScoreResult
     input.totalAssets > 0 ? '' : '資產',
     input.totalMonthlyIncome > 0 ? '' : '每月收入',
     input.totalMonthlyExpense > 0 ? '' : '每月支出',
+    input.totalMonthlyExpense > 0 && input.expenseItemCount !== undefined && input.expenseItemCount < MIN_EXPENSE_ITEMS
+      ? '更多支出項目' : '',
   ].filter(Boolean);
   return { totalScore, grade: toGrade(totalScore), metrics, missing };
 }

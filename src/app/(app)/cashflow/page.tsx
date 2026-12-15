@@ -13,6 +13,8 @@ import { removeById, restoreInto } from '../../../lib/undo';
 import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '../../../components/ui/Skeleton';
 import { CashflowPageHeader } from '../../../components/cashflow/CashflowPageHeader';
+import { GuideReturnBanner } from '../../../components/dashboard/GuideReturnBanner';
+import { isDemoId } from '../../../lib/demoData';
 import { CashflowFilterBar } from '../../../components/cashflow/CashflowFilterBar';
 import { FixedItemsSection } from '../../../components/cashflow/FixedItemsSection';
 import { OneTimeEntriesSection } from '../../../components/cashflow/OneTimeEntriesSection';
@@ -249,6 +251,10 @@ export default function CashFlowPage() {
 
       {activeTab === 'flow' && (
         <>
+          <GuideReturnBanner
+            done={incomeItems.some(i => !isDemoId(i.id)) && expenseItems.some(i => !isDemoId(i.id))}
+            text="收入和支出都填好了，系統已算出儲蓄率與緊急預備金。"
+          />
           <CashflowFilterBar
             filterType={filterType} onFilterType={setFilterType}
             filterKeyword={filterKeyword} onFilterKeyword={setFilterKeyword}

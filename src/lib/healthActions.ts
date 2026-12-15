@@ -16,7 +16,16 @@ export type HealthAction = {
   priority: '高' | '中' | '低';
   href: string;
   ctaLabel: string;
+  /** 建議的先後順序(數字小的先做):止血 → 基本預備金 → 還債 → 補滿預備金 → 提高儲蓄 → 調整投資 */
+  order: number;
+  /** 為什麼排在這一步 */
+  reason: string;
 };
+
+/** 行動的先後順序;同一順序內依優先度 */
+const ORDER = {
+  negativeSavings: 0, basicLiquidity: 1, debt: 2, fullLiquidity: 3, savings: 4, investment: 5,
+} as const;
 
 export type HealthActionInput = {
   /** 平均每月收入/支出/淨現金流(與健康分數同口徑) */
@@ -33,7 +42,7 @@ export type HealthActionInput = {
   debtMetric?: MetricResult;
 };
 
-/** 依目前財務狀況列出各指標的改善行動,依優先度(高→低)排序 */
+/** 依目前財務狀況列出各指標的改善行動,依建議先後順序排列(同一步再依優先度) */
 export function buildHealthActions({
   totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
   totalAssets, totalLiabilities, liquidAssets, investmentAssets, topStock, debtMetric,
@@ -56,6 +65,10 @@ export function buildHealthActions({
       scoreGain,
       priority: liquidMonths < 3 ? '高' : '中',
       href: '/', ctaLabel: '管理資產',
+      order: liquidMonths < 3 ? ORDER.basicLiquidity : ORDER.fullLiquidity,
+      reason: liquidMonths < 3
+        ? '先存到至少 3 個月生活費，遇到失業、生病才不必借錢或賣投資。'
+        : '基本預備金已有，債務處理好後再補到 6 個月更安心。',
     });
   }
 
@@ -73,6 +86,8 @@ export function buildHealthActions({
       scoreGain,
       priority: debtMetric.score < 40 ? '高' : '中',
       href: '/debt', ctaLabel: '管理負債',
+      order: ORDER.debt,
+      reason: '還債的報酬就是省下的利息，而且沒有風險；先處理利率最高的那筆，再談增加投資。',
     });
   }
 
@@ -90,6 +105,8 @@ export function buildHealthActions({
       scoreGain: Math.round(investGain(inv.ratioScore)),
       priority: inv.stockShare >= 0.5 ? '中' : '低',
       href: '/stocks', ctaLabel: '管理投資',
+      order: ORDER.investment,
+      reason: '基礎穩了再調整投資；單一個股太集中，一家公司出事影響很大。',
     });
   }
   if (inv.ratio > INVEST_RATIO_MAX && inv.stockScore > inv.score) {
@@ -102,6 +119,8 @@ export function buildHealthActions({
       scoreGain: Math.round(investGain(inv.stockScore)),
       priority: '低',
       href: '/', ctaLabel: '管理資產',
+      order: ORDER.investment,
+      reason: '投資占比過高時，市場大跌會讓資產一次縮水太多。',
     });
   }
   if (inv.ratio < INVEST_RATIO_MIN && inv.stockScore > inv.score) {
@@ -116,6 +135,8 @@ export function buildHealthActions({
       scoreGain: Math.round(investGain(inv.stockScore)),
       priority: inv.ratio < 0.15 ? '中' : '低',
       href: '/stocks', ctaLabel: '管理投資',
+      order: ORDER.investment,
+      reason: '前面幾步做好之後，再用每月結餘逐步投入，不必一次到位。',
     });
   }
 
@@ -136,11 +157,13 @@ export function buildHealthActions({
       scoreGain,
       priority: savingsRate < 0 ? '高' : saved < 0.1 * totalMonthlyIncome ? '中' : '低',
       href: '/cashflow', ctaLabel: '管理收支',
+      order: savingsRate < 0 ? ORDER.negativeSavings : ORDER.savings,
+      reason: savingsRate < 0
+        ? '每月入不敷出，其他目標都會被慢慢吃掉，要先止血。'
+        : '儲蓄率是其他目標的燃料，存得越多，還債和投資都越快。',
     });
   }
 
-  return items.sort((a, b) => {
-    const ord = { '高': 0, '中': 1, '低': 2 };
-    return ord[a.priority] - ord[b.priority];
-  });
+  const ord = { '高': 0, '中': 1, '低': 2 };
+  return items.sort((a, b) => a.order - b.order || ord[a.priority] - ord[b.priority]);
 }

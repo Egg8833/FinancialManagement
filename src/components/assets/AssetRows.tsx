@@ -46,8 +46,14 @@ export function EditableAssetRow({ item, staleMonths, onConfirm, onUpdate, onDel
     );
   }
 
+  const isAuto = item.id.startsWith('auto-');
   return (
-    <div className="group flex justify-between items-center text-sm py-2 px-2 hover:bg-gray-50 rounded-lg -mx-2 transition-colors">
+    <div
+      // 點整列就能編輯(按鈕、拖曳把手除外);鍵盤操作用右側的鉛筆按鈕
+      onClick={e => { if (!isAuto && !(e.target as HTMLElement).closest('button')) setIsEditing(true); }}
+      title={isAuto ? undefined : '點一下編輯'}
+      className={`group flex justify-between items-center text-sm py-2 px-2 hover:bg-gray-50 rounded-lg -mx-2 transition-colors ${isAuto ? '' : 'cursor-pointer'}`}
+    >
       {dragHandle && (
         <button
           {...dragHandle.attributes}
@@ -83,7 +89,7 @@ export function EditableAssetRow({ item, staleMonths, onConfirm, onUpdate, onDel
         )}
       </div>
       <span className="font-medium text-gray-900 mx-4">{mf.num(item.amount)}</span>
-      <div className={`flex gap-1 ${item.id.startsWith('auto-') ? 'invisible' : 'reveal-on-hover'}`}>
+      <div className={`flex gap-1 ${isAuto ? 'invisible' : 'reveal-on-hover'}`}>
         <button aria-label="編輯項目" title="編輯項目" onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
         <button aria-label="刪除項目" title="刪除項目" onClick={onDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
@@ -120,9 +126,9 @@ export function AddAssetRow({ onAdd }: AddAssetRowProps) {
     return (
       <button 
         onClick={() => setIsAdding(true)}
-        className="w-full mt-2 min-h-10 py-2 flex items-center justify-center gap-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors border border-dashed border-indigo-200"
+        className="w-full mt-2 min-h-10 py-2 flex items-center justify-center gap-1 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm"
       >
-        <Plus className="w-3 h-3" /> 新增項目
+        <Plus className="w-4 h-4" /> 新增項目
       </button>
     );
   }

@@ -47,16 +47,30 @@ describe('buildHealthActions', () => {
     expect(a).toMatchObject({ key: 'savings', amount: 20_000, isMonthly: true, priority: '低' });
   });
 
-  it('依優先度排序:高 → 中 → 低', () => {
+  it('依建議順序排列:預備金 → 儲蓄 → 投資(投資優先度較高也排在後面)', () => {
     const items = buildHealthActions({
       ...healthy,
-      liquidAssets: 70_000,           // 1 個月 → 高
-      investmentAssets: 100_000,      // 10% → 中
-      monthlyNetCashFlow: 15_000,     // 15% → 低
+      liquidAssets: 70_000,           // 1 個月 → 基本預備金
+      investmentAssets: 100_000,      // 10% → 投資
+      monthlyNetCashFlow: 15_000,     // 15% → 儲蓄
     });
     expect(items.map(i => [i.key, i.priority])).toEqual([
-      ['liquidity', '高'], ['investment', '中'], ['savings', '低'],
+      ['liquidity', '高'], ['savings', '低'], ['investment', '中'],
     ]);
+    expect(items.every(i => i.reason.length > 0)).toBe(true);
+  });
+
+  it('入不敷出排第一;有負債時先還債再談投資', () => {
+    const items = buildHealthActions({
+      ...healthy,
+      monthlyNetCashFlow: -5_000,
+      investmentAssets: 100_000,
+      totalLiabilities: 3_000_000,
+      debtMetric: { key: 'debt', label: '負債狀況', score: 30, rawValue: 0.6, benchmark: '負債比 ≤ 30%', advice: '' },
+    });
+    const keys = items.map(i => i.key);
+    expect(keys[0]).toBe('savings');
+    expect(keys.indexOf('debt')).toBeLessThan(keys.indexOf('investment'));
   });
 });
 

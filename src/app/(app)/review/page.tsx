@@ -153,14 +153,17 @@ export default function AnnualReviewPage() {
               label={`儲蓄率（${cf.months} 個月）`}
               value={cf.savingsRate !== null ? `${cf.savingsRate.toFixed(1)}%` : '—'}
               tone={cf.savingsRate === null ? 'neutral' : cf.savingsRate >= 0 ? 'good' : 'bad'}
-              sub={<>收入 {fmt(cf.income)}・支出 {fmt(cf.expense)}</>}
+              sub={<>
+                收入 {fmt(cf.income)}・支出 {fmt(cf.expense)}
+                {cf.estimatedMonths > 0 && <span className="block">其中 {cf.estimatedMonths} 個月沒有紀錄，為推估值</span>}
+              </>}
             />
             <StatCard
               icon={<Receipt className="w-4 h-4 text-sky-500" />}
               label="全年結餘"
               value={signed(cf.net)}
               tone={cf.net >= 0 ? 'good' : 'bad'}
-              sub={cf.months > 0 ? <>平均每月 {signed(cf.net / cf.months)}</> : undefined}
+              sub={cf.months > 0 ? <>平均每月 {signed(cf.net / cf.months)}{cf.estimatedMonths > 0 && '（含推估）'}</> : undefined}
             />
             <StatCard
               icon={<Coins className="w-4 h-4 text-amber-500" />}

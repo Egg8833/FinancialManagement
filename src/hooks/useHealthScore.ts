@@ -4,6 +4,9 @@ import { useMemo } from 'react';
 import { usePortfolioSummary } from '../context/AppContext';
 import { useAssetContext } from '../context/AssetContext';
 import { useStockContext } from '../context/StockContext';
+import { useCashFlowContext } from '../context/CashFlowContext';
+import { useLoanContext } from '../context/LoanContext';
+import { resolveMonthRecord } from '../lib/cashflowCalc';
 import { calculateHealthScore } from '../lib/healthScore';
 import { useQuotesPending } from './useQuotesPending';
 
@@ -20,6 +23,11 @@ export function useHealthScore() {
   } = usePortfolioSummary();
   const { stockItems, lastUpdated } = useStockContext();
   const quotesPending = useQuotesPending();
+  const { monthlyRecords, cashflowTemplate, currentMonthKey } = useCashFlowContext();
+  const { allLoans } = useLoanContext();
+  // 本月支出項目 + 貸款(自動帶入的月付)
+  const expenseItemCount = resolveMonthRecord(monthlyRecords, currentMonthKey, cashflowTemplate).expense.length
+    + allLoans.filter(l => l.principal > 0).length;
 
   const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
@@ -27,8 +35,8 @@ export function useHealthScore() {
   const result = useMemo(() => calculateHealthScore({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
     totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
-    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
-  }), [totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, totalAssets, totalLiabilities, liquidAssets,
+    monthlyPrincipalRepaid, monthlyDebtPayment, topStock, expenseItemCount,
+  }), [expenseItemCount, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, totalAssets, totalLiabilities, liquidAssets,
     investmentAssets, snapshots, monthlyPrincipalRepaid, monthlyDebtPayment, topStock]);
 
   return {

@@ -8,7 +8,7 @@ const base: ReviewSummary = {
     start: 1_000_000, startDate: '2025-12-31', end: 1_200_000, endDate: '2026-12-07',
     delta: 200_000, pct: 20, monthly: [], bestMonth: { month: 3, delta: 50_000 }, worstMonth: null,
   },
-  cf: { months: 12, income: 1_000_000, expense: 700_000, net: 300_000, savingsRate: 30, monthly: [], topExpenseCategories: [] },
+  cf: { months: 12, estimatedMonths: 0, income: 1_000_000, expense: 700_000, net: 300_000, savingsRate: 30, monthly: [], topExpenseCategories: [] },
   div: { total: 12_000, count: 4, bySymbol: [{ symbol: '0050.TW', amount: 8_000 }] },
   realized: { total: -5_000, trades: [{ symbol: '2330.TW', profit: -5_000, date: '2026-05-01', estimated: false }] },
   winners: [{ id: 'a', symbol: '2330.TW', pct: 35.2, profitTWD: 100_000, basis: 'year-start' }],

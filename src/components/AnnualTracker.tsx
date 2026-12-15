@@ -68,11 +68,16 @@ export function AnnualTracker() {
   const deleteEntry = (id: string) => setAnnualEntries(prev => prev.filter(e => e.id !== id));
 
   // 月資料(12 列純計算,不需 memo;避免依賴漏列造成過期資料)
+  // 未來月份與沒有紀錄的過去月份:沿用最近的固定收支推估,標示「預估」
+  const now = new Date();
+  const thisMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const rows = MONTH_LABELS.map((label, idx) => {
     const m = idx + 1;
     const key = `${year}-${String(m).padStart(2, '0')}`;
-    return { label, m, ...annualCashflowRow(sources, key, monthlyOverrides[overrideKey(m)]) };
+    const estimate = key > thisMonthKey ? 'future' as const : !sources.monthlyRecords[key] ? 'noRecord' as const : null;
+    return { label, m, estimate, ...annualCashflowRow(sources, key, monthlyOverrides[overrideKey(m)]) };
   });
+  const hasEstimate = rows.some(r => r.estimate);
 
   // 全年合計
   const totals = useMemo(() => ({
@@ -106,6 +111,9 @@ export function AnnualTracker() {
           <p className="text-xs text-gray-400 mt-0.5">
             固定收支依各月紀錄帶入（收入含存款利息，支出含貸款、質押利息與保費），可按月調整 &bull; ✎ 欄點數字可修改；✦ 欄點一下可新增一次性項目
           </p>
+          {hasEstimate && (
+            <p className="text-xs text-gray-500 mt-1">標「預估」的月份還沒發生或沒有紀錄，數字是沿用固定收支推估的，全年合計也包含這些推估。</p>
+          )}
         </div>
         <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
           <button aria-label="上一年" title="上一年" onClick={() => setYear(y => y - 1)} className="p-1 hover:bg-gray-100 rounded-lg">
@@ -139,8 +147,18 @@ export function AnnualTracker() {
             {rows.map(row => {
               const ov = monthlyOverrides[overrideKey(row.m)];
               return (
-                <tr key={row.m} className="hover:bg-gray-50/60 transition-colors">
-                  <td className="px-4 py-2.5 font-bold text-gray-700 whitespace-nowrap">{row.label}</td>
+                <tr key={row.m} className={`hover:bg-gray-50/60 transition-colors ${row.estimate === 'future' ? 'opacity-60' : ''}`}>
+                  <td className="px-4 py-2.5 font-bold text-gray-700 whitespace-nowrap">
+                    {row.label}
+                    {row.estimate && (
+                      <span
+                        className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-[10px] font-medium text-gray-500 align-middle"
+                        title={row.estimate === 'future' ? '尚未發生，沿用目前的固定收支推估' : '這個月沒有收支紀錄，沿用最近的固定收支推估'}
+                      >
+                        預估
+                      </span>
+                    )}
+                  </td>
 
                   {/* 固定收入（可編輯） */}
                   <EditableFixedCell

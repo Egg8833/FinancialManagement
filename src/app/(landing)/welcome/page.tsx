@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { BrandLogo } from '../../../components/BrandLogo';
-import { INVESTMENT_DISCLAIMER, SITE_DESCRIPTION, resolveSiteUrl } from '../../../lib/siteInfo';
+import { INVESTMENT_DISCLAIMER, SITE_DESCRIPTION, SITE_INFO, resolveSiteUrl } from '../../../lib/siteInfo';
 import { VISITED_COOKIE, VISITED_MAX_AGE } from '../../../lib/landing';
 import { SiteAnalytics } from '../../../components/SiteAnalytics';
 import { analyticsEnabled } from '../../../lib/analytics';
@@ -214,6 +214,8 @@ export default function WelcomePage() {
         <p className={styles.footerLinks}>
           <a href="/privacy">隱私權政策</a>
           <a href="/terms">服務條款</a>
+          <a href={`mailto:${SITE_INFO.contactEmail}`}>聯絡我們：{SITE_INFO.contactEmail}</a>
+          <a href={SITE_INFO.publisherUrl} target="_blank" rel="noopener">{SITE_INFO.publisherName}出品</a>
         </p>
       </footer>
       {analyticsEnabled() && <SiteAnalytics landing />}

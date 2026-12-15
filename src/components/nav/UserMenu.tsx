@@ -4,15 +4,15 @@ import { useState, useEffect, useRef } from 'react';
 import { signInWithGoogle } from '../../lib/googleSignIn';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Trash2, Settings, Cloud, LogOut, CalendarRange, UserRound } from 'lucide-react';
+import { Settings, Cloud, LogOut, CalendarRange, UserRound } from 'lucide-react';
 import { signOutAndClear } from '../../lib/signOutAndClear';
 import { useEscape } from '../../hooks/useEscape';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { GoogleIcon } from '../icons/GoogleIcon';
 import { SignInConsentNote } from '../SignInConsentNote';
 
-/** 桌機/平板導覽列右側的使用者選單:頭像 + 下拉(設定、年度回顧、清除資料、登入/登出) */
-export function UserMenu({ onRequestClear }: { onRequestClear: () => void }) {
+/** 桌機/平板導覽列右側的使用者選單:頭像 + 下拉(設定、年度回顧、登入/登出);清除資料在設定頁危險區 */
+export function UserMenu() {
   const [assetMenuOpen, setAssetMenuOpen] = useState(false);
   const assetMenuRef = useRef<HTMLDivElement>(null);
   useEscape(() => setAssetMenuOpen(false), assetMenuOpen);
@@ -80,14 +80,6 @@ export function UserMenu({ onRequestClear }: { onRequestClear: () => void }) {
             <CalendarRange className="w-4 h-4" />
             年度回顧
           </Link>
-          <div className="border-t border-gray-100 my-1"></div>
-          <button
-            onClick={() => { setAssetMenuOpen(false); onRequestClear(); }}
-            className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors"
-          >
-            <Trash2 className="w-4 h-4" />
-            清除所有資料
-          </button>
           <div className="border-t border-gray-100 my-1"></div>
           {isGoogleLinked ? (
             <button

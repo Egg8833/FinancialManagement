@@ -5,7 +5,7 @@ import { signInWithGoogle } from '../../lib/googleSignIn';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Eye, EyeOff, X, Trash2, Settings, Cloud, LogOut, CalendarRange } from 'lucide-react';
+import { Eye, EyeOff, X, Settings, Cloud, LogOut, CalendarRange } from 'lucide-react';
 import { useEscape } from '../../hooks/useEscape';
 import { signOutAndClear } from '../../lib/signOutAndClear';
 import { NAV_LINKS, isNavActive } from '../navLinks';
@@ -18,11 +18,10 @@ interface MobileDrawerProps {
   setMobileOpen: (open: boolean) => void;
   showValues: boolean;
   onToggleValues: () => void;
-  onRequestClear: () => void;
 }
 
 /** 手機右側滑出的導覽側欄(含遮罩);開啟時鎖定 body 捲動 */
-export function MobileDrawer({ mobileOpen, setMobileOpen, showValues, onToggleValues, onRequestClear }: MobileDrawerProps) {
+export function MobileDrawer({ mobileOpen, setMobileOpen, showValues, onToggleValues }: MobileDrawerProps) {
   const pathname = usePathname();
   useEscape(() => setMobileOpen(false), mobileOpen);
   const { data: session, status: sessionStatus } = useSession();
@@ -117,13 +116,6 @@ export function MobileDrawer({ mobileOpen, setMobileOpen, showValues, onToggleVa
         >
           {showValues ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
           {showValues ? '隱藏所有金額' : '顯示所有金額'}
-        </button>
-        <button
-          onClick={() => { setMobileOpen(false); onRequestClear(); }}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
-        >
-          <Trash2 className="w-5 h-5" />
-          清除所有資料
         </button>
         {isGoogleLinked ? (
           <button

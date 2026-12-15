@@ -9,6 +9,9 @@ export const SITE_INFO = {
   operatorName: process.env.NEXT_PUBLIC_OPERATOR_NAME || '個人開發者（自主開發）',
   /** 個資與客服聯絡信箱 */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'contact@shohao.com',
+  /** 出品的工具站(頁尾「咻好工具站出品」) */
+  publisherName: '咻好工具站',
+  publisherUrl: 'https://shohao.com/zh-tw/',
   /** 隱私權政策/服務條款生效日 */
   effectiveDate: '2026 年 12 月 8 日',
   /** 隱私權政策最後修改日(聯絡信箱改為 contact@shohao.com) */

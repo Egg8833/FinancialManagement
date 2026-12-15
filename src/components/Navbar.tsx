@@ -5,8 +5,6 @@ import { Eye, EyeOff, Menu } from 'lucide-react';
 import { NAV_LINKS, OPEN_NAV_EVENT, isNavActive } from './navLinks';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useDataActions } from '../context/AppContext';
-import { ConfirmDialog } from './ConfirmDialog';
 import { BrandLogo } from './BrandLogo';
 import { ThemeToggleButton } from './ThemeToggle';
 import { UserMenu } from './nav/UserMenu';
@@ -20,8 +18,6 @@ interface NavbarProps {
 export function Navbar({ showValues, onToggleValues }: NavbarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const { clearAllData } = useDataActions();
 
   // 手機底部列「更多」按鈕
   useEffect(() => {
@@ -94,7 +90,7 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
               </button>
 
 
-              <UserMenu onRequestClear={() => setShowClearConfirm(true)} />
+              <UserMenu />
             </div>
 
           </div>
@@ -133,17 +129,8 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
         setMobileOpen={setMobileOpen}
         showValues={showValues}
         onToggleValues={onToggleValues}
-        onRequestClear={() => setShowClearConfirm(true)}
       />
 
-      {showClearConfirm && (
-        <ConfirmDialog
-          message="會刪除所有資產、負債、收支、持股與目標，而且無法復原。建議先到「資料 → 下載備份」留一份。"
-          confirmLabel="清除所有資料"
-          onConfirm={() => { clearAllData(); setShowClearConfirm(false); }}
-          onCancel={() => setShowClearConfirm(false)}
-        />
-      )}
     </>
   );
 }

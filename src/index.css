@@ -219,13 +219,13 @@ html.theme-switching *::after {
   body { background: #fff !important; }
 }
 
-/* 滑鼠移到 .group(或 .group/cell)上才顯示的操作按鈕。
-   觸控裝置沒有「移上去」,直接淡淡顯示,否則手機、平板會找不到編輯與刪除。 */
+/* 列上的編輯、刪除按鈕:平常淡淡顯示(不懂「滑鼠移上去」的人也找得到),
+   滑鼠移到 .group(或 .group/cell)上或取得焦點時完整顯示。 */
 @utility reveal-on-hover {
   opacity: 0.6;
   transition: opacity 150ms;
   @media (hover: hover) {
-    opacity: 0;
+    opacity: 0.45;
     .group:hover &, .group\/cell:hover &, &:focus-within, &:focus-visible { opacity: 1; }
   }
 }

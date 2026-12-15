@@ -10,6 +10,8 @@ export function SiteFooter() {
         <span>© {new Date().getFullYear()} {SITE_INFO.siteName}</span>
         <Link href="/privacy" prefetch={false} className="hover:text-indigo-600 hover:underline">隱私權政策</Link>
         <Link href="/terms" prefetch={false} className="hover:text-indigo-600 hover:underline">服務條款</Link>
+        <a href={`mailto:${SITE_INFO.contactEmail}`} className="hover:text-indigo-600 hover:underline">聯絡我們：{SITE_INFO.contactEmail}</a>
+        <a href={SITE_INFO.publisherUrl} target="_blank" rel="noopener" className="hover:text-indigo-600 hover:underline">{SITE_INFO.publisherName}出品</a>
       </p>
     </footer>
   );

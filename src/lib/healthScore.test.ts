@@ -169,6 +169,9 @@ describe('資料不足時不評分', () => {
   });
   it('三項都有資料時可以評分', () => {
     expect(calculateHealthScore(base).missing).toEqual([]);
+    // 只填 1 筆支出:儲蓄率虛高,先請使用者多填幾筆
+    expect(calculateHealthScore({ ...base, expenseItemCount: 1 }).missing).toEqual(['更多支出項目']);
+    expect(calculateHealthScore({ ...base, expenseItemCount: 3 }).missing).toEqual([]);
   });
 });
 

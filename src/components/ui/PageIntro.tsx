@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, Lightbulb, X, HelpCircle } from 'lucide-react';
 import { useStickyState } from '../../hooks/useStickyState';
 import { pageIntroKey } from '../../lib/onboardingKeys';
@@ -16,17 +16,23 @@ interface PageIntroProps {
 }
 
 /**
- * 各功能頁頂端的簡短介紹卡：第一次來時展開，關閉後縮成一個「這頁怎麼用？」小按鈕，隨時可再打開。
+ * 各功能頁頂端的簡短介紹卡：只有第一次來時展開，之後(或按了關閉)縮成「這頁怎麼用？」小按鈕，
+ * 主要按鈕與列表不會一直被推到第二屏；隨時可再打開。
  */
 export function PageIntro({ id, title, points, tip }: PageIntroProps) {
   const [dismissed, setDismissed] = useStickyState<boolean>(false, pageIntroKey(id));
+  const [seen, setSeen] = useStickyState<boolean>(false, `${pageIntroKey(id)}-seen`);
+  // 以進頁當下為準:這次是第一次來才展開,下次再來就收合
+  const [firstVisit] = useState(!seen);
+  const [reopened, setReopened] = useState(false);
+  useEffect(() => { if (!seen) setSeen(true); }, [seen, setSeen]);
   // 手機先只顯示標題列,點了才展開,避免說明佔掉半個畫面
   const [openOnPhone, setOpenOnPhone] = useState(false);
 
-  if (dismissed) {
+  if ((dismissed || !firstVisit) && !reopened) {
     return (
       <button
-        onClick={() => setDismissed(false)}
+        onClick={() => setReopened(true)}
         className="mb-4 inline-flex items-center gap-1 py-1 text-xs text-gray-500 hover:text-indigo-600 transition-colors"
       >
         <HelpCircle className="w-3.5 h-3.5" /> 這頁怎麼用？
@@ -37,7 +43,7 @@ export function PageIntro({ id, title, points, tip }: PageIntroProps) {
   return (
     <div className="mb-6 relative bg-indigo-50/60 border border-indigo-100 rounded-2xl px-4 py-3 sm:px-5 sm:py-4 pr-10 sm:pr-10">
       <button
-        onClick={() => setDismissed(true)}
+        onClick={() => { setDismissed(true); setReopened(false); }}
         className="absolute top-3 right-3 p-1 text-indigo-300 hover:text-indigo-600 rounded-lg"
         aria-label="收起說明"
         title="收起說明"

@@ -34,7 +34,11 @@ export function EditableLiabilityRow({ item, onUpdate, onDelete }: EditableLiabi
   }
 
   return (
-    <div className="group relative flex items-center justify-between gap-3 p-4 rounded-xl border border-gray-100 bg-white hover:border-indigo-200 transition-colors">
+    <div
+      // 點整張卡片就能編輯(按鈕除外);鍵盤操作用鉛筆按鈕
+      onClick={e => { if (!item.id.startsWith('auto-') && !(e.target as HTMLElement).closest('button')) setIsEditing(true); }}
+      className={`group relative flex items-center justify-between gap-3 p-4 rounded-xl border border-gray-100 bg-white hover:border-indigo-200 transition-colors ${item.id.startsWith('auto-') ? '' : 'cursor-pointer'}`}
+    >
       <div className="flex items-center gap-3 min-w-0">
         <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center shadow-sm ${item.icon === 'building' ? 'bg-sky-100 text-sky-600' : 'bg-violet-100 text-violet-600'}`}>
           {item.icon === 'building' ? <Building2 className="w-5 h-5" /> : <CreditCard className="w-5 h-5" />}
@@ -53,8 +57,7 @@ export function EditableLiabilityRow({ item, onUpdate, onDelete }: EditableLiabi
         <div className="font-bold text-gray-900">{mf.dec(item.amount)}</div>
 
       {!item.id.startsWith('auto-') && (
-        // 有滑鼠時浮在右上角(不佔位,金額才會對齊);觸控裝置直接排在金額右邊
-        <div className="reveal-on-hover flex gap-0.5 -mr-2 hover-device:absolute hover-device:right-2 hover-device:-top-3 hover-device:mr-0 hover-device:p-1 hover-device:bg-white hover-device:shadow-sm hover-device:border hover-device:border-gray-100 hover-device:rounded-lg">
+        <div className="reveal-on-hover flex gap-0.5 -mr-2">
           <button aria-label="編輯負債" title="編輯負債" onClick={() => setIsEditing(true)} className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"><Pencil className="w-3.5 h-3.5" /></button>
           <button aria-label="刪除負債" title="刪除負債" onClick={onDelete} className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>

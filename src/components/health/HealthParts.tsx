@@ -115,19 +115,20 @@ export function ActionPlan({ items, showValues }: { items: HealthAction[]; showV
       <div className="flex items-center gap-2 mb-5">
         <Target className="w-5 h-5 text-indigo-500" />
         <h2 className="text-lg font-bold text-gray-900">升級行動計畫</h2>
-        <span className="text-sm text-gray-400 hidden sm:inline">— 達到滿分所需的具體步驟</span>
+        <span className="text-sm text-gray-400 hidden sm:inline">— 照順序一步一步做</span>
       </div>
-      <div className="space-y-3">
-        {items.map(item => {
+      <ol className="space-y-3">
+        {items.map((item, idx) => {
           const Icon = METRIC_ICON[item.key] ?? Heart;
           return (
-            <div key={item.key} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
+            <li key={`${item.key}-${idx}`} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="p-2 bg-white rounded-lg shadow-sm shrink-0">
                   <Icon className="w-4 h-4 text-gray-500" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-indigo-600">第 {idx + 1} 步</span>
                     <span className="text-sm font-bold text-gray-800">{item.label}</span>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${
                       item.priority === '高' ? 'bg-red-100 text-red-600' :
@@ -140,6 +141,7 @@ export function ActionPlan({ items, showValues }: { items: HealthAction[]; showV
                     <ArrowRight className="w-3 h-3" />
                     <span className="text-indigo-500 font-medium">{item.target}</span>
                   </div>
+                  <p className="text-xs text-gray-500 mt-1 leading-relaxed">{item.reason}</p>
                 </div>
               </div>
               <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 shrink-0">
@@ -160,10 +162,10 @@ export function ActionPlan({ items, showValues }: { items: HealthAction[]; showV
                   {item.ctaLabel} <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
       <p className="text-xs text-gray-400 mt-4">
         * 分數提升為單項改善後的估算，實際分數以當時全部指標加權計算為準。
       </p>
@@ -171,7 +173,7 @@ export function ActionPlan({ items, showValues }: { items: HealthAction[]; showV
   );
 }
 
-const MISSING_LINK: Record<string, string> = { 資產: '/#section-assets', 每月收入: '/cashflow', 每月支出: '/cashflow' };
+const MISSING_LINK: Record<string, string> = { 資產: '/#section-assets', 每月收入: '/cashflow', 每月支出: '/cashflow', 更多支出項目: '/cashflow' };
 
 /** 資料還不夠算分時:列出缺什麼、去哪裡填,不顯示沒有意義的分數 */
 export function MissingData({ missing }: { missing: string[] }) {

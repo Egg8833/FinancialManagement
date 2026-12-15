@@ -20,6 +20,8 @@ import { SoldStocksTable } from '../../../components/stocks/SoldStocksTable';
 import { PlatformDatalist } from '../../../components/stocks/PlatformDatalist';
 import { QUOTE_SOURCE_NOTICE } from '../../../lib/siteInfo';
 import { PageIntro } from '../../../components/ui/PageIntro';
+import { GuideReturnBanner } from '../../../components/dashboard/GuideReturnBanner';
+import { isDemoId } from '../../../lib/demoData';
 import { Term } from '../../../components/ui/Term';
 import { useToast } from '../../../context/ToastContext';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
@@ -156,6 +158,8 @@ export default function StocksPage() {
       </div>
 
       {isAdding && <AddStockForm onAdd={handleAdd} onCancel={() => setIsAdding(false)} />}
+
+      <GuideReturnBanner done={stockItems.some(s => !isDemoId(s.id))} text="持股加好了，市值會自動計入首頁的「投資」類別。" />
 
       <PageIntro
         id="stocks"

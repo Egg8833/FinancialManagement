@@ -127,6 +127,13 @@ export default function DashboardPage() {
     snapshotCount: snapshots.length, goalCount: goals.length,
   });
 
+  // 年度回顧入口:至少有一個月的紀錄才顯示,第一天就推「回顧出爐」內容會是空的
+  const hasMonthOfHistory = useMemo(() => {
+    if (snapshots.length === 0) return false;
+    const earliest = snapshots.reduce((min, s) => (s.date < min ? s.date : min), snapshots[0].date);
+    return Date.now() - new Date(earliest).getTime() >= 30 * 86_400_000;
+  }, [snapshots]);
+
   const liquidAssets = useMemo(() => liquidAssetsOf(assets), [assets]);
   // 緊急預備金看平均月支出(繳保費的月份不會突然變短)
   const runwayMonths = avgMonthlyExpense > 0 ? liquidAssets / avgMonthlyExpense : null;
@@ -241,7 +248,7 @@ export default function DashboardPage() {
       />
       </div>
 
-      {layout.showToday && <TodaySummary showReview={snapshots.length >= 2 || totalAssets > 0} />}
+      {layout.showToday && <TodaySummary showReview={hasMonthOfHistory} />}
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-10">
         {layout.showCashflow && (
@@ -266,9 +273,10 @@ export default function DashboardPage() {
             <AssetsSectionHint />
             <button
               onClick={() => setIsAddingCategory(true)}
-              className="ml-auto flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200"
+              title="新增一個資產類別(例如「海外資產」);要記一筆錢請用各類別卡片裡的「新增項目」"
+              className="ml-auto flex items-center gap-1 px-2 py-1 text-sm text-gray-500 rounded-lg hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               新增類別
             </button>
           </div>

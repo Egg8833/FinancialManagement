@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import { LayoutGrid, Wand2 } from 'lucide-react';
 import { PersonaPicker } from '../onboarding/DemoDialogs';
 import type { DemoPersonaKey } from '../../lib/demoData';
@@ -11,6 +12,8 @@ export function EmptyAssetsPrompt({ canApplyTemplates, onApplyTemplates, canLoad
   canLoadDemo: boolean;
   onPickPersona: (key: DemoPersonaKey) => void;
 }) {
+  // 已經選了「從空白開始」的人不再大力推範例:收成一行小字,按了才展開
+  const [showDemo, setShowDemo] = useState(false);
   return (
     <div className="bg-white border border-dashed border-indigo-200 rounded-2xl p-6 text-center">
       <p className="text-sm font-semibold text-gray-800">還沒有任何資產項目</p>
@@ -28,12 +31,13 @@ export function EmptyAssetsPrompt({ canApplyTemplates, onApplyTemplates, canLoad
           </button>
         )}
       </div>
-      {canLoadDemo && (
+      {canLoadDemo && !showDemo && (
+        <button onClick={() => setShowDemo(true)} className="mt-4 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-indigo-600 underline underline-offset-2">
+          <Wand2 className="w-3.5 h-3.5" /> 想先看範例效果？
+        </button>
+      )}
+      {canLoadDemo && showDemo && (
         <div className="mt-5 text-left">
-          <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-600 mb-2">
-            <Wand2 className="w-3.5 h-3.5 text-indigo-500" />
-            還沒準備好？先載入範例看看效果
-          </p>
           <PersonaPicker onPick={onPickPersona} />
         </div>
       )}

@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, memo } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { Wallet, ArrowUpRight, ArrowDownRight, Target, Pencil, Check, X, Trophy } from 'lucide-react';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { Skeleton } from './ui/Skeleton';
+
+/** 要求首頁淨資產卡打開「設定目標」輸入框的事件名稱 */
+export const EDIT_NETWORTH_GOAL_EVENT = 'compass:edit-networth-goal';
 
 interface HeroKPIProps {
   netWorth: number;
@@ -55,6 +58,16 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
     setGoalInput(netWorthGoal > 0 ? String(Math.round(netWorthGoal / 10000)) : '');
     setEditingGoal(true);
   };
+
+  // 新手入門清單的「去設定」:捲到這裡後直接打開輸入框(輸入框 autoFocus)
+  useEffect(() => {
+    const open = () => {
+      setGoalInput(netWorthGoal > 0 ? String(Math.round(netWorthGoal / 10000)) : '');
+      setEditingGoal(true);
+    };
+    window.addEventListener(EDIT_NETWORTH_GOAL_EVENT, open);
+    return () => window.removeEventListener(EDIT_NETWORTH_GOAL_EVENT, open);
+  }, [netWorthGoal]);
 
   return (
     <div className={compact ? 'mb-8' : 'grid grid-cols-1 md:grid-cols-3 gap-6 mb-8'}>

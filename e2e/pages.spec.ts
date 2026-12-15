@@ -135,8 +135,8 @@ test.describe('各頁面', () => {
     expect(await page.locator('main').innerText()).not.toMatch(amountInWan);
   });
 
-  test('清除所有資料:預算與年度手動調整也會清掉,且不會留下快照', async ({ seeded: page, isMobile }) => {
-    test.skip(isMobile, '使用者選單只在桌機顯示');
+  test('清除所有資料(設定頁危險區,要輸入「刪除」):預算與年度手動調整也會清掉,且不會留下快照', async ({ seeded: page, isMobile }) => {
+    test.skip(isMobile, '流程相同,桌機檢查即可');
     await page.addInitScript(() => {
       if (sessionStorage.getItem('e2e-clear-seeded')) return;
       sessionStorage.setItem('e2e-clear-seeded', '1');
@@ -148,9 +148,12 @@ test.describe('各頁面', () => {
     await expect(page.getByRole('heading', { name: '年度現金流追蹤' })).toBeVisible();
     // 先等當天快照自動記錄完成,才能確認清除後沒有殘留
     await expect.poll(async () => ((await read('app-snapshots-v1')) as unknown[] | null)?.length).toBe(1);
-    await page.getByRole('button', { name: '使用者選單' }).click();
-    await page.getByRole('button', { name: '清除所有資料' }).click();
-    await page.getByRole('button', { name: '清除所有資料' }).click();
+    await page.goto('/settings');
+    await page.getByRole('button', { name: '清除所有資料…' }).click();
+    const confirmBtn = page.getByRole('button', { name: '永久清除所有資料' });
+    await expect(confirmBtn).toBeDisabled();
+    await page.getByLabel('輸入「刪除」確認清除所有資料').fill('刪除');
+    await confirmBtn.click();
     await expect.poll(() => read('app-assets-v1')).toEqual([]);
     await expect.poll(() => read('app-stocks-v1')).toEqual([]);
     await expect.poll(() => read('compass-category-budgets')).toEqual({});

@@ -106,8 +106,10 @@ export default function InsurancePage() {
         <Kpi label="每年保費（繳費中）" value={f.money(totalAnnual)} sub={`${activePolicies.length} 張繳費中 · 共 ${policies.length} 張`} />
         <Kpi
           label="保費占年收入"
-          value={incomeRatio === null ? '—' : `${(incomeRatio * 100).toFixed(1)}%`}
-          sub={incomeRatio === null ? '收支頁填入收入後顯示' : incomeRatio > PREMIUM_INCOME_RATIO_HINT ? '高於常見建議的 10%' : '在常見建議的 10% 內'}
+          value={policies.length === 0 ? '尚無資料' : incomeRatio === null ? '—' : `${(incomeRatio * 100).toFixed(1)}%`}
+          sub={policies.length === 0 ? '新增保單後顯示'
+            : incomeRatio === null ? '收支頁填入收入後顯示'
+            : incomeRatio > PREMIUM_INCOME_RATIO_HINT ? '高於常見建議的 10%' : '在常見建議的 10% 內'}
           tone={incomeRatio !== null && incomeRatio > PREMIUM_INCOME_RATIO_HINT ? 'warn' : undefined}
         />
         <Kpi label="總保額" value={f.wan(totalCoverage)} sub="各保單保額加總" />
@@ -188,9 +190,16 @@ export default function InsurancePage() {
           <PolicyRow key={p.id} p={p} today={today} onEdit={() => { setEditingId(p.id); setAdding(false); }} onDelete={() => handleDelete(p)} />
         ))}
         {policies.length === 0 && !adding && (
-          <div className="py-12 text-center text-gray-400 text-sm">
+          <div className="py-12 text-center text-sm">
             <ShieldCheck className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-            尚未新增保單，按上方「新增保單」開始
+            <p className="font-medium text-gray-700">還沒有保單</p>
+            <p className="text-xs text-gray-500 mt-1">拿出保費最高的那張保單，填保單名稱、每期保費與契約生效日就好。</p>
+            <button
+              onClick={() => { setAdding(true); setEditingId(null); }}
+              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700"
+            >
+              新增第一張保單
+            </button>
           </div>
         )}
       </div>

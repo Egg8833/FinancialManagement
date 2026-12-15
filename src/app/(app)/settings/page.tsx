@@ -16,6 +16,8 @@ import { resetGuideStorage } from '../../../lib/onboardingKeys';
 import { useDemoStatus } from '../../../hooks/useDemoStatus';
 import { ReportScheduleCard } from '../../../components/settings/ReportScheduleCard';
 import { FxRatesCard } from '../../../components/settings/FxRatesCard';
+import { DangerZoneCard } from '../../../components/settings/DangerZoneCard';
+import { ReminderSettingsCard } from '../../../components/settings/ReminderSettingsCard';
 
 export default function SettingsPage() {
   const { userName, setUserName, userEmail, setUserEmail, setOnboardingDone } = useSettingsContext();
@@ -124,11 +126,13 @@ export default function SettingsPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">設定</h1>
         <p className="text-sm text-gray-500 mt-1">
-          {isGoogleLinked ? '姓名與信箱已與您的 Google 帳號同步' : '個人資料、匯率、備份與提醒都在這裡設定'}
+          {isGoogleLinked ? '姓名與信箱已與您的 Google 帳號同步' : '個人資料、匯率、備份、提醒與清除資料都在這裡設定'}
         </p>
       </div>
 
-      <div className="max-w-2xl space-y-8">
+      {/* 桌機兩欄:左邊個人資料與資料管理,右邊提醒、引導與說明;危險區在最底部 */}
+      <div className="max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <div className="space-y-8">
 
         {/* Profile Card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -144,7 +148,7 @@ export default function SettingsPage() {
                 />
               ) : (
                 <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xl font-bold border-2 border-white/30">
-                  {localName ? localName.charAt(0).toUpperCase() : 'U'}
+                  {localName ? localName.charAt(0).toUpperCase() : <User className="w-6 h-6" aria-hidden />}
                 </div>
               )}
               <div className="text-white">
@@ -262,6 +266,11 @@ export default function SettingsPage() {
           </div>
         </div>
 
+      </div>
+      <div className="space-y-8">
+
+        <ReminderSettingsCard />
+
         {/* Appearance Card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-100">
@@ -324,8 +333,12 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        {isGoogleLinked && <DeleteAccountCard />}
+      </div>
+      </div>
 
+      <div className="max-w-6xl mt-8 space-y-8">
+        {isGoogleLinked && <DeleteAccountCard />}
+        <DangerZoneCard />
       </div>
     </>
   );

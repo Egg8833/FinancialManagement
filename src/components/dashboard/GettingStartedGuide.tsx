@@ -11,6 +11,8 @@ import { useStickyState } from '../../hooks/useStickyState';
 import { isDemoId } from '../../lib/demoData';
 import { ImportModal } from '../lazyDialogs';
 import { GETTING_STARTED_HIDDEN_KEY } from '../../lib/onboardingKeys';
+import { EDIT_NETWORTH_GOAL_EVENT } from '../HeroKPI';
+import { markGuideReturn } from './GuideReturnBanner';
 
 type Step = {
   key: string;
@@ -21,6 +23,8 @@ type Step = {
   cta: string;
   href?: string;
   anchor?: string;
+  /** 捲到錨點後送出的事件(例如直接打開輸入框) */
+  event?: string;
   onClick?: () => void;
   /** 次要動作（例如「或匯入 Excel」） */
   alt?: { label: string; onClick: () => void };
@@ -107,6 +111,7 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
         done: goals.some(g => g.trackNetWorth),
         cta: '去設定',
         anchor: 'section-networth',
+        event: EDIT_NETWORTH_GOAL_EVENT,
       },
       {
         key: 'goals',
@@ -226,13 +231,18 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
                   {step.href ? (
                     <Link
                       href={step.href}
+                      onClick={() => markGuideReturn()}
                       className={`flex items-center gap-1 min-h-9 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${ctaClass}`}
                     >
                       {step.cta} <ArrowRight className="w-3 h-3" />
                     </Link>
                   ) : (
                     <button
-                      onClick={() => (step.anchor ? scrollToId(step.anchor) : step.onClick?.())}
+                      onClick={() => {
+                        if (!step.anchor) { step.onClick?.(); return; }
+                        scrollToId(step.anchor);
+                        if (step.event) window.dispatchEvent(new Event(step.event));
+                      }}
                       className={`min-h-9 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${ctaClass}`}
                     >
                       {step.cta}
