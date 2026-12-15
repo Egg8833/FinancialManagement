@@ -41,13 +41,6 @@ test.describe('首頁介紹頁', () => {
     expect((await page.context().cookies()).some(c => c.name === 'compass_visited')).toBe(true);
   });
 
-  test('「用 Google 登入」直接導向 Google', async ({ request }) => {
-    const res = await request.get('/start?login=1', { maxRedirects: 0 });
-    expect([302, 303, 307]).toContain(res.status());
-    expect(res.headers().location).toContain('accounts.google.com');
-    expect(res.headers()['set-cookie']).toContain('compass_visited=1');
-  });
-
   test('其他頁面不受影響:直接開 /cashflow 仍是 app', async ({ page }) => {
     await page.goto('/cashflow');
     await expect(page.getByText('正往哪個方向走')).toHaveCount(0);

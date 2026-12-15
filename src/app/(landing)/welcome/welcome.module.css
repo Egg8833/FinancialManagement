@@ -33,13 +33,6 @@
   font-weight: 700;
 }
 .logo { width: 32px; height: 32px; }
-.headerLink {
-  color: var(--brand);
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 8px;
-}
-.headerLink:hover { background: #ebeaff; }
 
 .hero {
   max-width: 1120px;
@@ -74,8 +67,7 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.primary,
-.secondary {
+.primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -88,11 +80,7 @@
 }
 .primary { background: var(--brand); color: #fff; }
 .primary:hover { background: var(--brand-deep); }
-.secondary { border: 1.5px solid var(--rule); color: var(--ink); background: #fff; }
-.secondary:hover { border-color: var(--brand); }
 .primary:focus-visible,
-.secondary:focus-visible,
-.headerLink:focus-visible,
 .footerLinks a:focus-visible {
   outline: 3px solid #a5b4fc;
   outline-offset: 2px;

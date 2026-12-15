@@ -73,7 +73,6 @@ export default function WelcomePage() {
           <BrandLogo className={styles.logo} />
           資產羅盤
         </span>
-        <a href="/start?login=1" className={styles.headerLink}>登入</a>
       </header>
 
       <main>
@@ -85,9 +84,8 @@ export default function WelcomePage() {
             </p>
             <div className={styles.actions}>
               <a href="/start" className={styles.primary}>免費開始使用</a>
-              <a href="/start?login=1" className={styles.secondary}>用 Google 登入</a>
             </div>
-            <p className={styles.note}>不登入也能用，資料只存在這台裝置的瀏覽器。</p>
+            <p className={styles.note}>不用註冊，資料只存在這台裝置的瀏覽器。</p>
           </div>
 
           <figure className={styles.chart} aria-label="範例：一年的淨資產走勢，從 268 萬成長到 328 萬">
@@ -143,16 +141,12 @@ export default function WelcomePage() {
           <h2 id="welcome-data" className={styles.h2}>你的資料放在哪裡</h2>
           <dl className={styles.features}>
             <div className={styles.feature}>
-              <dt>不登入</dt>
-              <dd>資料只存在你這台裝置的瀏覽器裡，不會上傳。</dd>
-            </div>
-            <div className={styles.feature}>
-              <dt>用 Google 登入</dt>
-              <dd>資料加密傳輸並存到雲端，手機和電腦看到的是同一份。</dd>
+              <dt>只存在你的裝置</dt>
+              <dd>資料存在你這台裝置的瀏覽器裡，不會上傳。</dd>
             </div>
             <div className={styles.feature}>
               <dt>隨時帶走或刪除</dt>
-              <dd>可以匯出完整的 JSON 備份；不想用了，也能在設定頁刪除帳號與全部資料。</dd>
+              <dd>可以匯出完整的 JSON 備份，換電腦或手機時再匯入；不想用了也能一鍵清除全部資料。</dd>
             </div>
           </dl>
         </section>

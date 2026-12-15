@@ -1,14 +1,12 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import { signInWithGoogle } from '../../lib/googleSignIn';
 import Link from 'next/link';
 import { Rocket, Check, ChevronDown, ChevronUp, X, ArrowRight, PartyPopper, HeartPulse, Flame } from 'lucide-react';
 import { useGoals, usePortfolioSummary } from '../../context/AppContext';
 import { useAssetContext } from '../../context/AssetContext';
 import { useCashFlowContext } from '../../context/CashFlowContext';
 import { useStockContext } from '../../context/StockContext';
-import { useRepositories } from '../../context/RepositoryContext';
 import { useStickyState } from '../../hooks/useStickyState';
 import { isDemoId } from '../../lib/demoData';
 import { ImportModal } from '../lazyDialogs';
@@ -54,7 +52,6 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
   const { assets } = useAssetContext();
   const { assetsLoading } = usePortfolioSummary();
   const { goals } = useGoals();
-  const { mode } = useRepositories();
   const [hidden, setHidden] = useStickyState<boolean>(false, GETTING_STARTED_HIDDEN_KEY);
   // 手機畫面預設收合，只顯示「下一步」，避免清單佔滿整個螢幕
   const [collapsed, setCollapsed] = useState(isSmallScreen);
@@ -119,17 +116,8 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
         cta: '建立目標',
         anchor: 'section-goals',
       },
-      {
-        key: 'cloud',
-        title: '登入 Google 帳號同步',
-        desc: '目前資料只存在這台裝置的瀏覽器。登入後可跨手機、電腦同步，也能收到每月資產報表。登入即表示同意服務條款與隱私權政策（見頁尾）。',
-        done: mode === 'cloud',
-        optional: true,
-        cta: '使用 Google 登入',
-        onClick: () => { void signInWithGoogle(); },
-      },
     ];
-  }, [isDemoData, assets, cashflowTemplate, monthlyRecords, stockItems, goals, mode, onClearDemo]);
+  }, [isDemoData, assets, cashflowTemplate, monthlyRecords, stockItems, goals, onClearDemo]);
 
   const doneCount = steps.filter(s => s.done).length;
   const allDone = doneCount === steps.length;
