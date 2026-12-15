@@ -9,6 +9,7 @@ import { useSettingsContext } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import { isBackupLike } from '../../lib/backup';
 import { useBackup } from '../../hooks/useBackup';
+import { useEmailEnabled } from '../../hooks/useEmailEnabled';
 import Link from 'next/link';
 import { DeleteAccountCard } from '../../components/DeleteAccountCard';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -24,6 +25,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const { data: session, status: sessionStatus } = useSession();
   const isGoogleLinked = sessionStatus === 'authenticated' && !!session;
+  const emailEnabled = useEmailEnabled();
 
   const [localName, setLocalName] = useState(userName);
   const [localEmail, setLocalEmail] = useState(userEmail);
@@ -197,7 +199,9 @@ export default function SettingsPage() {
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all bg-gray-50 focus:bg-white disabled:opacity-70 disabled:cursor-not-allowed"
               />
               <p className="text-xs text-gray-400 mt-1.5">
-                {isGoogleLinked ? '來自 Google 帳號，寄送報表時將作為收件人' : '寄送資產報表時將自動使用此信箱作為收件人'}
+                {!emailEnabled
+                  ? (isGoogleLinked ? '來自 Google 帳號' : '僅儲存在本機')
+                  : isGoogleLinked ? '來自 Google 帳號，寄送報表時將作為收件人' : '寄送資產報表時將自動使用此信箱作為收件人'}
               </p>
             </div>
 
@@ -293,7 +297,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <ReportScheduleCard />
+        {emailEnabled && <ReportScheduleCard />}
 
         {/* Info Card */}
         <div className="bg-indigo-50 rounded-2xl p-5 border border-indigo-100">
@@ -305,7 +309,7 @@ export default function SettingsPage() {
               <li>• 您的財務資料（資產、負債、快照、股票、貸款、質押、現金流、目標、FIRE 設定等）會同步至雲端資料庫（美國），可跨裝置存取</li>
               <li>• 隱私遮蔽開關等介面偏好只存在這台裝置</li>
               <li>• 登出後可隨時使用同一 Google 帳號重新登入，取回雲端資料</li>
-              <li>• 報表與提醒信由本站的郵件服務寄到您的 Google 帳號信箱，信件內容包含財務摘要</li>
+              {emailEnabled && <li>• 報表與提醒信由本站的郵件服務寄到您的 Google 帳號信箱，信件內容包含財務摘要</li>}
               <li>• 可隨時在下方刪除帳號，所有雲端資料會永久移除</li>
             </ul>
           ) : (

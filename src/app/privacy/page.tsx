@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage, LegalSection, LegalList } from '../../components/legal/LegalPage';
 import { SITE_INFO } from '../../lib/siteInfo';
+import { EMAIL_FEATURE_PUBLIC } from '../../lib/emailAccess';
 
 export const metadata: Metadata = {
   title: '隱私權政策',
@@ -19,7 +20,7 @@ export default function PrivacyPage() {
       <LegalSection title="一、兩種使用模式">
         <LegalList items={[
           <><strong>本機模式（未登入）</strong>：您輸入的財務資料只儲存在您目前使用的瀏覽器（localStorage），不會上傳到我們的資料庫。清除瀏覽器資料或更換裝置後資料就會消失，請自行定期匯出備份。</>,
-          <><strong>雲端模式（以 Google 帳號登入）</strong>：您的財務資料會儲存在我們的雲端資料庫，以便跨裝置同步、寄送您設定的報表與提醒。</>,
+          <><strong>雲端模式（以 Google 帳號登入）</strong>：您的財務資料會儲存在我們的雲端資料庫，以便跨裝置同步{EMAIL_FEATURE_PUBLIC ? '、寄送您設定的報表與提醒' : ''}。</>,
         ]} />
       </LegalSection>
 
@@ -28,7 +29,7 @@ export default function PrivacyPage() {
         <LegalList items={[
           '提供個人資產、負債、現金流、投資等記錄與試算功能',
           '雲端模式下的資料儲存與跨裝置同步',
-          '依您的設定寄送資產報表、質押維持率提醒、到價提醒等電子郵件',
+          ...(EMAIL_FEATURE_PUBLIC ? ['依您的設定寄送資產報表、質押維持率提醒、到價提醒等電子郵件'] : []),
           '維護系統安全，例如防止濫用、限制異常的大量請求',
         ]} />
       </LegalSection>
@@ -55,7 +56,7 @@ export default function PrivacyPage() {
           <><strong>Google</strong>：提供登入驗證。</>,
           <><strong>Vercel</strong>：網站主機與伺服器運算。</>,
           <><strong>Neon</strong>：雲端資料庫（只有雲端模式會使用）。</>,
-          <><strong>電子郵件寄送服務</strong>：寄送報表與提醒信，信件內容包含您的財務摘要，會經過郵件服務商並存放在您的收件匣。</>,
+          ...(EMAIL_FEATURE_PUBLIC ? [<><strong>電子郵件寄送服務</strong>：寄送報表與提醒信，信件內容包含您的財務摘要，會經過郵件服務商並存放在您的收件匣。</>] : []),
           <><strong>Yahoo Finance、臺灣證券交易所</strong>：我們的伺服器只會向它們查詢股票代號的報價與名稱，不會傳送您的身分或持股數量。</>,
           <><strong>Sentry（錯誤監控）</strong>：網站或伺服器發生程式錯誤時，會將錯誤訊息、發生位置（程式碼行號、頁面網址）與瀏覽器版本傳給 Sentry，用來找出並修正問題。我們設定為<strong>不傳送</strong>您的財務資料、帳號資訊、Cookie 與請求內容，也不錄製畫面；瀏覽器端的錯誤經由本站轉送，Sentry 不會直接取得您的 IP 位址。</>,
           <><strong>Parqet（股票 logo 圖示）</strong>：您的瀏覽器會直接向 assets.parqet.com 下載持股的 logo 圖片，對方因此可以取得您的 IP 位址與所查詢的股票代號。</>,
@@ -79,7 +80,7 @@ export default function PrivacyPage() {
           <>請求停止蒐集、處理、利用及請求刪除：可在「設定」頁使用「刪除帳號」功能，或寄信給我們。</>,
         ]} />
         <p>如需協助，請來信 {contactEmail}，我們會在收到請求後 30 日內回覆。</p>
-        <p>您可以不提供個人資料，改用本機模式；但這樣就無法使用跨裝置同步與寄送報表等功能。</p>
+        <p>您可以不提供個人資料，改用本機模式；但這樣就無法使用跨裝置同步{EMAIL_FEATURE_PUBLIC ? '與寄送報表' : ''}等功能。</p>
       </LegalSection>
 
       <LegalSection title="八、資料安全">

@@ -7,6 +7,7 @@ import { useBillsContext } from '../../context/BillsContext';
 import { usePortfolioSummary } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { useEmailEnabled } from '../../hooks/useEmailEnabled';
 import { localDateStr } from '../../lib/dateUtils';
 import { removeById, restoreInto } from '../../lib/undo';
 import {
@@ -25,6 +26,7 @@ export default function InsurancePage() {
   const { avgMonthlyIncome: totalMonthlyIncome } = usePortfolioSummary();
   const { toast, undoToast } = useToast();
   const f = useMoneyFormat();
+  const emailEnabled = useEmailEnabled();
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -86,7 +88,7 @@ export default function InsurancePage() {
         title="這頁可以幫你做什麼？"
         points={[
           <>把散在各家保險公司的保單集中在一起，一眼看出<b>每年保費總額</b>與<b>保額</b>。</>,
-          <>依契約生效日推算每期繳費日，列出未來 {UPCOMING_DAYS} 天要繳的保費；在設定頁開啟 Email 提醒，繳費前 7 天會寄信通知。</>,
+          <>依契約生效日推算每期繳費日，列出未來 {UPCOMING_DAYS} 天要繳的保費{emailEnabled ? '；在設定頁開啟 Email 提醒，繳費前 7 天會寄信通知' : ''}。</>,
           <>「保障類型」看出哪類保障太多或缺漏；保費占年收入的比例幫你檢查保費負擔。</>,
           <>解約金只用來參考，不會自動計入淨資產；要計入的話請在總覽的資產卡片另外登錄。</>,
         ]}

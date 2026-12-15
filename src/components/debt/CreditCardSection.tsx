@@ -6,6 +6,7 @@ import type { CreditCard } from '../../types';
 import { useBillsContext } from '../../context/BillsContext';
 import { useToast } from '../../context/ToastContext';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { useEmailEnabled } from '../../hooks/useEmailEnabled';
 import { cardDueStatus, type CardDueStatus } from '../../lib/creditCard';
 import { localDateStr } from '../../lib/dateUtils';
 import { removeById, restoreInto } from '../../lib/undo';
@@ -62,6 +63,7 @@ function StatusChip({ st, card }: { st: CardDueStatus; card: CreditCard }) {
 }
 
 export function CreditCardSection() {
+  const emailEnabled = useEmailEnabled();
   const { creditCards, setCreditCards } = useBillsContext();
   const { toast, undoToast } = useToast();
   const f = useMoneyFormat();
@@ -121,7 +123,7 @@ export function CreditCardSection() {
         </button>
       </SectionHeader>
       <p className="text-xs text-gray-500 -mt-2 mb-4">
-        記錄結帳日與繳款日，快到期時提醒你繳費（可在設定頁開啟 Email 提醒）。帳單只用來提醒，不計入淨資產；未繳卡費要計入負債，請在總覽的「負債明細」登錄。
+        記錄結帳日與繳款日，快到期時提醒你繳費{emailEnabled ? '（可在設定頁開啟 Email 提醒）' : ''}。帳單只用來提醒，不計入淨資產；未繳卡費要計入負債，請在總覽的「負債明細」登錄。
       </p>
 
       {adding && (

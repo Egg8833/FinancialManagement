@@ -4,6 +4,7 @@ import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import type { Adapter } from 'next-auth/adapters';
 import { getDb } from './db/client';
 import { users, accounts } from './db/schema';
+import { isEmailRecipientAllowed } from './lib/emailAccess';
 
 const baseAdapter = DrizzleAdapter(getDb(), { usersTable: users, accountsTable: accounts });
 
@@ -33,6 +34,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     session({ session, token }) {
       if (token.id) session.user.id = token.id as string;
+      // Email 功能僅開放白名單;前端據此決定是否顯示相關功能與說明
+      (session.user as { emailEnabled?: boolean }).emailEnabled = isEmailRecipientAllowed(session.user.email);
       return session;
     },
   },

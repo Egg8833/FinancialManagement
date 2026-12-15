@@ -8,8 +8,9 @@ import { useBackup } from '../hooks/useBackup';
 import { ConfirmDialog } from './ConfirmDialog';
 import { isBackupLike } from '../lib/backup';
 import { EmailReportSender } from './EmailReportSender';
+import { useEmailEnabled } from '../hooks/useEmailEnabled';
 
-/** 頂部「資料」選單:下載備份、還原備份、匯入 CSV/Excel、寄送報表 */
+/** 頂部「資料」選單:下載備份、還原備份、匯入 CSV/Excel、寄送報表(僅 Email 白名單) */
 export function DataManager() {
   const { exportBackup, importBackup } = useBackup();
   const { toast } = useToast();
@@ -20,6 +21,7 @@ export function DataManager() {
   const [pendingBackup, setPendingBackup] = useState<Record<string, unknown> | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const emailEnabled = useEmailEnabled();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -105,8 +107,12 @@ export function DataManager() {
             <MenuItem icon={<Download className="w-4 h-4" />} label="下載備份" hint="把所有資料存成 JSON 檔" onClick={pick(handleExport)} />
             <MenuItem icon={<RotateCcw className="w-4 h-4" />} label="從備份還原" hint="會覆蓋目前所有資料" onClick={pick(() => fileRef.current?.click())} />
             <MenuItem icon={<Upload className="w-4 h-4" />} label="匯入 CSV / Excel" hint="批次新增資產、股票、收支" onClick={pick(() => setShowImportModal(true))} />
-            <div className="border-t border-gray-100 my-1" />
-            <MenuItem icon={<Mail className="w-4 h-4" />} label="寄送資產報表" hint="寄到登入帳號的 Email" onClick={pick(() => setShowReport(true))} />
+            {emailEnabled && (
+              <>
+                <div className="border-t border-gray-100 my-1" />
+                <MenuItem icon={<Mail className="w-4 h-4" />} label="寄送資產報表" hint="寄到登入帳號的 Email" onClick={pick(() => setShowReport(true))} />
+              </>
+            )}
           </div>
         )}
         <input
@@ -117,7 +123,7 @@ export function DataManager() {
           className="hidden"
         />
       </div>
-      {showReport && <EmailReportSender onClose={() => setShowReport(false)} />}
+      {emailEnabled && showReport && <EmailReportSender onClose={() => setShowReport(false)} />}
       {showImportModal && <ImportModal onClose={() => setShowImportModal(false)} />}
     </>
   );
