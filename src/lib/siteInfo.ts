@@ -8,11 +8,11 @@ export const SITE_INFO = {
   /** 營運者名稱(個人姓名或公司名稱) */
   operatorName: process.env.NEXT_PUBLIC_OPERATOR_NAME || '個人開發者（自主開發）',
   /** 個資與客服聯絡信箱 */
-  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'egg8833dev@gmail.com',
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'contact@shohao.com',
   /** 隱私權政策/服務條款生效日 */
   effectiveDate: '2026 年 12 月 8 日',
-  /** 隱私權政策最後修改日(加入造訪紀錄 Cookie 與匿名使用統計) */
-  privacyUpdatedDate: '2026 年 12 月 12 日',
+  /** 隱私權政策最後修改日(聯絡信箱改為 contact@shohao.com) */
+  privacyUpdatedDate: '2026 年 12 月 15 日',
   /** 雲端資料存放地區(Neon 資料庫 + Vercel 伺服器) */
   dataRegion: '美國東部（Neon 資料庫 us-east-1、Vercel 伺服器）',
   /** 合意管轄法院 */
