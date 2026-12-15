@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { BrandLogo } from '../../../components/BrandLogo';
-import { INVESTMENT_DISCLAIMER } from '../../../lib/siteInfo';
+import { INVESTMENT_DISCLAIMER, SITE_DESCRIPTION, resolveSiteUrl } from '../../../lib/siteInfo';
 import { VISITED_COOKIE, VISITED_MAX_AGE } from '../../../lib/landing';
-import { resolveSiteUrl } from '../../../lib/siteInfo';
 import { SiteAnalytics } from '../../../components/SiteAnalytics';
 import { analyticsEnabled } from '../../../lib/analytics';
 import styles from './welcome.module.css';
@@ -10,13 +9,11 @@ import styles from './welcome.module.css';
 /**
  * 首頁介紹頁:第一次來的訪客與搜尋引擎在「/」看到的內容(src/proxy.ts 改寫過來,網址仍是「/」)。
  * 純伺服器輸出,不載入 app 的程式,第一次開站就有內容可看。
+ * 搜尋結果標題主打「資產管理、淨資產追蹤」,避開咻好工具站的計算器主題(股利稅、質押試算),兩站不互搶。
+ * 描述與分享預覽沿用根 layout 的 SITE_DESCRIPTION。
  */
-const DESCRIPTION = '免註冊、資料只存在你的裝置。把資產、負債、每月收支與台美股持倉記在一起，自動算出淨資產走勢與財務健康分數。';
-
-// 搜尋結果用的標題與描述。關鍵字主打「資產管理、淨資產追蹤」,避開咻好工具站的計算器主題(股利稅、質押試算),兩站不互搶
 export const metadata: Metadata = {
   title: { absolute: '資產羅盤 Compass｜免費個人資產管理、淨資產追蹤' },
-  description: DESCRIPTION,
   alternates: { canonical: '/' },
 };
 
@@ -60,7 +57,7 @@ function structuredData(): string {
     '@type': 'WebApplication',
     name: '資產羅盤 Compass',
     url: resolveSiteUrl(process.env),
-    description: DESCRIPTION,
+    description: SITE_DESCRIPTION,
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'Web',
     inLanguage: 'zh-TW',

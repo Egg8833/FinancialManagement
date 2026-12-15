@@ -19,6 +19,17 @@ export const SITE_INFO = {
   court: '臺灣臺北地方法院',
 } as const;
 
+/** 網站描述:搜尋結果、分享預覽(OpenGraph)、結構化資料共用,強調本機優先 */
+export const SITE_DESCRIPTION =
+  '免註冊、資料只存在你的裝置。把資產、負債、每月收支與台美股持倉記在一起，自動算出淨資產走勢與財務健康分數。';
+
+/** 「2026 年 12 月 8 日」→「2026-12-08」(sitemap 的 lastModified 用);格式不符回傳 undefined */
+export function zhDateToISO(text: string): string | undefined {
+  const m = text.match(/^(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日$/);
+  if (!m) return undefined;
+  return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+}
+
 /** 頁尾與各頁共用的免責聲明 */
 export const INVESTMENT_DISCLAIMER =
   '本站內容僅供個人記帳與財務試算參考，不構成任何投資建議或要約；投資有風險，請自行判斷並承擔損益。';
