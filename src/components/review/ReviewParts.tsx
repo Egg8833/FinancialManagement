@@ -4,7 +4,7 @@ export function StatCard({ icon, label, value, sub, tone = 'neutral' }: {
   icon: React.ReactNode; label: string; value: string; sub?: React.ReactNode;
   tone?: 'good' | 'bad' | 'neutral';
 }) {
-  const color = tone === 'good' ? 'text-emerald-600' : tone === 'bad' ? 'text-rose-600' : 'text-gray-900';
+  const color = tone === 'good' ? 'text-rose-600' : tone === 'bad' ? 'text-emerald-600' : 'text-gray-900';
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm break-inside-avoid">
       <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">{icon}{label}</div>

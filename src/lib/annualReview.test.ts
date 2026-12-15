@@ -129,4 +129,20 @@ describe('holdingsForYear', () => {
       { id: '2', symbol: '0050.TW', pct: -10, profitTWD: -100, basis: 'cost' },
     ]);
   });
+
+  it('不同帳戶的同一檔股票合併為一筆', () => {
+    const stocks = [
+      { id: 'a', symbol: '2330.TW', shares: 10, avgCost: 500, purchaseDate: '2020-01-01' },
+      { id: 'b', symbol: '2330.TW', shares: 10, avgCost: 1200, purchaseDate: '2026-06-01' },
+    ] as StockItem[];
+    const r = holdingsForYear({
+      stocks, year: 2026, usdToTwd: 30,
+      quotes: { '2330.TW': { price: 150, changePercent: 0, currency: 'TWD' } },
+      startPrices: { '2330.TW': 100 },
+    });
+    // 基準 1000 + 1200 = 2200,期末 1500 + 1500 = 3000
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ id: 'a', symbol: '2330.TW', profitTWD: 800, basis: 'mixed' });
+    expect(r[0].pct).toBeCloseTo((800 / 2200) * 100);
+  });
 });

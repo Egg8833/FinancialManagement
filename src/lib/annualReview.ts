@@ -159,10 +159,11 @@ export function realizedForYear(sold: SoldStockItem[], year: number, usdToTwd: n
 
 // ─── 持股年度表現 ────────────────────────────────────────────────────────────
 
-export type HoldingYear = { id: string; symbol: string; pct: number; profitTWD: number; basis: 'year-start' | 'cost' };
+export type HoldingYear = { id: string; symbol: string; pct: number; profitTWD: number; basis: 'year-start' | 'cost' | 'mixed' };
 
 /**
  * 目前持股的年度報酬:今年才買的以成本為基準,其餘以年初價格為基準。
+ * 同一代號跨帳戶合併為一筆;basis 'mixed' 表示部分部位今年才買入。
  * startPrices:symbol → 年初收盤價(原幣別);endPrice 預設用即時報價。
  */
 export function holdingsForYear(params: {
@@ -174,7 +175,8 @@ export function holdingsForYear(params: {
   usdToTwd: number;
 }): HoldingYear[] {
   const { stocks, quotes, startPrices, endPrices, year, usdToTwd } = params;
-  const out: HoldingYear[] = [];
+  // 不同帳戶的同一檔股票合併計算(基準與期末市值加總)
+  const bySymbol = new Map<string, { id: string; base: number; end: number; rate: number; anyCost: boolean; anyStart: boolean }>();
   for (const it of stocks) {
     if (it.shares <= 0) continue;
     const endPrice = endPrices?.[it.symbol] ?? quotes[it.symbol]?.price;
@@ -182,23 +184,28 @@ export function holdingsForYear(params: {
     const rate = toTWDRate(it.symbol, quotes[it.symbol], usdToTwd);
     const boughtThisYear = !!it.purchaseDate && it.purchaseDate >= `${year}-01-01`;
     const startPrice = startPrices[it.symbol];
-    let baseValue: number;
-    let basis: HoldingYear['basis'];
-    if (boughtThisYear || !startPrice) {
-      baseValue = it.avgCost;
-      basis = 'cost';
-    } else {
-      baseValue = startPrice * it.shares;
-      basis = 'year-start';
-    }
+    const useCost = boughtThisYear || !startPrice;
+    const baseValue = useCost ? it.avgCost : startPrice * it.shares;
     if (baseValue <= 0) continue;
     const endValue = endPrice * it.shares;
+    const agg = bySymbol.get(it.symbol);
+    if (agg) {
+      agg.base += baseValue;
+      agg.end += endValue;
+      agg.anyCost ||= useCost;
+      agg.anyStart ||= !useCost;
+    } else {
+      bySymbol.set(it.symbol, { id: it.id, base: baseValue, end: endValue, rate, anyCost: useCost, anyStart: !useCost });
+    }
+  }
+  const out: HoldingYear[] = [];
+  for (const [symbol, a] of bySymbol) {
     out.push({
-      id: it.id,
-      symbol: it.symbol,
-      pct: ((endValue - baseValue) / baseValue) * 100,
-      profitTWD: (endValue - baseValue) * rate,
-      basis,
+      id: a.id,
+      symbol,
+      pct: ((a.end - a.base) / a.base) * 100,
+      profitTWD: (a.end - a.base) * a.rate,
+      basis: a.anyCost ? (a.anyStart ? 'mixed' : 'cost') : 'year-start',
     });
   }
   return out.sort((a, b) => b.pct - a.pct);
