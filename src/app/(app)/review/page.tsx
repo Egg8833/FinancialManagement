@@ -259,7 +259,7 @@ export default function AnnualReviewPage() {
                   <div className="flex justify-between"><span className="text-gray-600">貸款利息</span><span className="font-semibold text-emerald-600">−{fmt(interest.loan)}</span></div>
                   <div className="flex justify-between border-t border-gray-100 pt-2">
                     <span className="font-bold text-gray-900">股利扣除利息</span>
-                    <span className={`font-bold ${div.total - interest.total >= 0 ? 'text-blue-700' : 'text-red-600'}`}>{signed(div.total - interest.total)}</span>
+                    <span className={`font-bold ${div.total - interest.total >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{signed(div.total - interest.total)}</span>
                   </div>
                   <p className="text-[11px] text-gray-400">
                     {year === thisYear ? '利息算到今天,' : ''}不含本金。股利大於利息,代表借錢投資的現金流打平還有剩。

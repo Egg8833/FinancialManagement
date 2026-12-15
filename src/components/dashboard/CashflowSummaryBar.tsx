@@ -39,12 +39,12 @@ export const CashflowSummaryBar = memo(function CashflowSummaryBar({
       </div>
       <div className="hidden md:block h-8 w-px bg-gray-100" />
       <div className="flex items-center gap-3 min-w-0">
-        <div className={`p-2 rounded-lg ${monthlyNetCashFlow >= 0 ? 'bg-blue-50 text-blue-600' : 'bg-red-50 text-red-600'}`}>
+        <div className={`p-2 rounded-lg ${monthlyNetCashFlow >= 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}>
           <Wallet className="w-5 h-5" />
         </div>
         <div>
           <p className="text-xs text-gray-500 font-medium">本月結餘</p>
-          <p className={`font-bold ${monthlyNetCashFlow >= 0 ? 'text-blue-700' : 'text-red-600'}`}>{fmt.money(monthlyNetCashFlow)}</p>
+          <p className={`font-bold ${monthlyNetCashFlow >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{fmt.money(monthlyNetCashFlow)}</p>
         </div>
       </div>
       <div className="hidden md:block h-8 w-px bg-gray-100" />

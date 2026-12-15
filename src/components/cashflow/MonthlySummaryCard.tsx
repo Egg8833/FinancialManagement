@@ -26,7 +26,7 @@ export function MonthlySummaryCard({ cf }: { cf: MonthCashflow }) {
         <Column label="支出" value={f.money(cf.expense)} tone="text-green-700" parts={expenseParts} fmt={f.money} />
         <div>
           <p className="text-xs text-gray-500 mb-0.5">結餘</p>
-          <p className={`text-xl font-bold tabular-nums ${cf.net >= 0 ? 'text-blue-700' : 'text-red-600'}`}>{f.money(cf.net)}</p>
+          <p className={`text-xl font-bold tabular-nums ${cf.net >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{f.money(cf.net)}</p>
           <div className="flex items-center gap-2 mt-2">
             <span className="text-xs text-gray-500">儲蓄率</span>
             <div className="w-20 bg-gray-200 rounded-full h-1.5">

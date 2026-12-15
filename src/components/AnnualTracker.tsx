@@ -93,8 +93,8 @@ export function AnnualTracker() {
     if (!showValues) return <span className="text-gray-400">****</span>;
     if (n === 0) return <span className="text-gray-400">—</span>;
     return n > 0
-      ? <span className="font-bold text-blue-700">{mf.signed(n)}</span>
-      : <span className="font-bold text-red-600">{mf.signed(n)}</span>;
+      ? <span className="font-bold text-rose-600">{mf.signed(n)}</span>
+      : <span className="font-bold text-emerald-600">{mf.signed(n)}</span>;
   };
 
   return (
