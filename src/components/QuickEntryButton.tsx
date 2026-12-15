@@ -125,7 +125,7 @@ function QuickEntryDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        <Field label="金額" error={error}>
+        <Field required label="金額" error={error}>
           <AmountInput value={amount} onChange={v => { setAmount(v); setError(''); }} onEnter={save} autoFocus className={inputClass(error)} />
         </Field>
         <Field label="說明（選填）">

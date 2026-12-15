@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePortfolioSummary } from '../context/AppContext';
-import { useAssetContext } from '../context/AssetContext';
-import { calculateHealthScore, type HealthScoreResult } from '../lib/healthScore';
+import type { HealthScoreResult } from '../lib/healthScore';
+import { useHealthScore } from '../hooks/useHealthScore';
 import { Skeleton } from './ui/Skeleton';
 
 const GRADE_COLOR: Record<HealthScoreResult['grade'], string> = {
@@ -44,9 +43,8 @@ function MiniGauge({ score, color }: { score: number; color: string }) {
 }
 
 export function HealthScoreCard() {
-  const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
-  // 與健康頁一致:用平均每月收支
-  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, topStock, assetsLoading } = usePortfolioSummary();
+  // 與健康頁共用同一份計算
+  const { result, assetsLoading, quotesUpdatedAt } = useHealthScore();
 
   // 雲端資料載入中：避免用空資料算出誤導性的評分等級與顏色
   if (assetsLoading) {
@@ -60,15 +58,6 @@ export function HealthScoreCard() {
       </div>
     );
   }
-
-  const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
-  const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
-
-  const result = calculateHealthScore({
-    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
-    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
-  });
 
   if (result.missing.length > 0) {
     return (
@@ -92,6 +81,7 @@ export function HealthScoreCard() {
         <div>
           <p className="text-xs text-gray-500 font-medium">財務健康</p>
           <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-bold ${GRADE_BADGE[result.grade]}`}>{result.grade}</span>
+          {quotesUpdatedAt && <p className="mt-1 text-[11px] text-gray-400">股價更新於 {quotesUpdatedAt}</p>}
         </div>
       </div>
       <Link href="/health" className="text-xs text-gray-400 hover:text-indigo-600 transition-colors whitespace-nowrap">

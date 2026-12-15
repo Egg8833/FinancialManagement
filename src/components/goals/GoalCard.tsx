@@ -93,11 +93,11 @@ export function GoalCard({
   if (isEditing) {
     return (
       <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
-        <Field label="目標名稱" error={errors.name}>
+        <Field required label="目標名稱" error={errors.name}>
           <input type="text" value={name} onChange={e => setName(e.target.value)} className={inputClass(errors.name)} />
         </Field>
         <div className="grid grid-cols-1 gap-3">
-          <Field label="目標金額" error={errors.amount}>
+          <Field required label="目標金額" error={errors.amount}>
             <AmountInput scale="large" label="目標金額" value={target} onChange={setTarget} className={inputClass(errors.amount)} />
           </Field>
           <div>

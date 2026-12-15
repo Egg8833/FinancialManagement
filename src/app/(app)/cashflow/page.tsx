@@ -234,7 +234,8 @@ export default function CashFlowPage() {
     ...(filterType === 'expense' ? [] : [...incomeItems, ...monthOneTimeIncome]),
     ...(filterType === 'income' ? [] : [...expenseItems, ...monthOneTimeExpense]),
   ];
-  const noMatch = !!debouncedKeyword && !searched.some(i => matchesKeyword(i.name, debouncedKeyword));
+  const noMatch = !!debouncedKeyword
+    && !searched.some(i => matchesKeyword(i.name, debouncedKeyword, 'customCategory' in i ? i.customCategory : undefined));
 
   return (
     <>
@@ -276,7 +277,7 @@ export default function CashFlowPage() {
 
           {noMatch ? (
             <div className="mb-8 rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center">
-              <p className="text-sm font-medium text-gray-700">找不到名稱含「{debouncedKeyword}」的項目</p>
+              <p className="text-sm font-medium text-gray-700">找不到符合「{debouncedKeyword}」的項目</p>
               <button onClick={() => { setFilterKeyword(''); setFilterType('all'); }} className="mt-3 text-sm font-semibold text-indigo-600 hover:underline">
                 清除搜尋
               </button>

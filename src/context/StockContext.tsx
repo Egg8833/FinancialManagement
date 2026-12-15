@@ -97,7 +97,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
       setStockQuotes(prev => (sameQuotes(prev, quotes) ? prev : quotes));
       setMarketQuotes(prev => (sameQuotes(prev, market) ? prev : market));
       cacheCloudPart('quotes', { stock: quotes, market } satisfies CachedQuotes); // 只有登入使用者才會落地
-      setLastUpdated(new Date().toLocaleTimeString());
+      setLastUpdated(new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }));
       setQuoteError(!!_stale);
     } catch {
       setQuoteError(true);

@@ -37,13 +37,13 @@ export function FixedItemsSection({
 }: Props) {
   const fmt = useMoneyFormat();
   const filtered = (items: CashFlowItem[]) =>
-    items.filter(item => matchesKeyword(item.name, debouncedKeyword));
+    items.filter(item => matchesKeyword(item.name, debouncedKeyword, item.customCategory));
 
   const shownIncome = filterType === 'expense' ? [] : filtered(incomeItems);
   const shownExpense = filterType === 'income' ? [] : filtered(expenseItems);
   // 搜尋時只列符合的項目(自動帶入的列不參與搜尋),沒有符合就說明
   const searching = !!debouncedKeyword;
-  const noMatch = <div className="p-8 text-center text-gray-400 text-sm">沒有符合的項目</div>;
+  const noMatch = <div className="p-8 text-center text-gray-400 text-sm">找不到符合「{debouncedKeyword}」的項目</div>;
 
   return (
     <>

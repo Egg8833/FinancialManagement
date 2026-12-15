@@ -30,18 +30,23 @@ export function FormActions({ submitLabel, onSubmit, onCancel, disabled, classNa
   );
 }
 
-/** 欄位:標題、輸入框、下方的錯誤或說明。錯誤優先於說明 */
-export function Field({ label, error, hint, className = '', children }: {
+/** 欄位:標題、輸入框、下方的錯誤或說明。錯誤優先於說明;required 在標題後加紅色 * */
+export function Field({ label, error, hint, required, className = '', children }: {
   label: ReactNode;
   error?: string | false;
   hint?: ReactNode;
+  required?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className={className} data-invalid={error ? '' : undefined}>
       <label className="block text-xs text-gray-500">
-        <span className="block mb-1">{label}</span>
+        <span className="block mb-1">
+          {label}
+          {required && <span className="ml-0.5 text-rose-500" aria-hidden>*</span>}
+          {required && <span className="sr-only">（必填）</span>}
+        </span>
         {children}
       </label>
       {error

@@ -17,7 +17,7 @@ type Draft = {
 const toDraft = (p?: InsurancePolicy): Draft => ({
   name: p?.name ?? '', insurer: p?.insurer ?? '', type: p?.type ?? 'medical', insured: p?.insured ?? '',
   premium: p?.premium ? String(p.premium) : '', frequency: p?.frequency ?? 'annual',
-  startDate: p?.startDate ?? '', payYears: p ? String(p.payYears) : '20',
+  startDate: p?.startDate ?? '', payYears: p ? String(p.payYears) : '',
   coverage: p?.coverage ? String(p.coverage) : '', cashValue: p?.cashValue ? String(p.cashValue) : '', notes: p?.notes ?? '',
 });
 
@@ -57,22 +57,22 @@ export function PolicyForm({ initial, onSubmit, onCancel, submitLabel }: {
   return (
     <div ref={formRef} className="rounded-2xl border p-4 sm:p-5 bg-indigo-50/50 border-indigo-100">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        <Field label="保單名稱" error={shown.name} className="col-span-2"><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="例：新終身醫療" className={inputClass(shown.name)} /></Field>
-        <Field label="保險公司"><input type="text" value={d.insurer} onChange={e => set('insurer', e.target.value)} placeholder="國泰人壽" className={input} /></Field>
+        <Field required label="保單名稱" error={shown.name} className="col-span-2"><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="例：新終身醫療" className={inputClass(shown.name)} /></Field>
+        <Field label="保險公司"><input type="text" value={d.insurer} onChange={e => set('insurer', e.target.value)} placeholder="例：國泰人壽" className={input} /></Field>
         <Field label="保障類型">
           <select value={d.type} onChange={e => set('type', e.target.value as InsuranceType)} className={input}>
             {(Object.keys(INSURANCE_TYPE_LABELS) as InsuranceType[]).map(t => <option key={t} value={t}>{INSURANCE_TYPE_LABELS[t]}</option>)}
           </select>
         </Field>
-        <Field label="被保險人（選填）"><input type="text" value={d.insured} onChange={e => set('insured', e.target.value)} placeholder="本人" className={input} /></Field>
-        <Field label="每期保費" error={shown.premium}><AmountInput label="每期保費" value={d.premium} onChange={v => set('premium', v)} className={inputClass(shown.premium)} /></Field>
+        <Field label="被保險人（選填）"><input type="text" value={d.insured} onChange={e => set('insured', e.target.value)} placeholder="例：本人" className={input} /></Field>
+        <Field required label="每期保費" error={shown.premium}><AmountInput label="每期保費" value={d.premium} onChange={v => set('premium', v)} className={inputClass(shown.premium)} /></Field>
         <Field label="繳費方式">
           <select value={d.frequency} onChange={e => set('frequency', e.target.value as PremiumFrequency)} className={input}>
             {(Object.keys(FREQUENCY_LABELS) as PremiumFrequency[]).map(fq => <option key={fq} value={fq}>{FREQUENCY_LABELS[fq]}</option>)}
           </select>
         </Field>
-        <Field label="契約生效日" error={shown.startDate}><input type="date" value={d.startDate} onChange={e => set('startDate', e.target.value)} className={inputClass(shown.startDate)} /></Field>
-        <Field label="繳費年期（0 = 終身繳）" error={shown.payYears}><input type="number" min={0} max={100} value={d.payYears} onChange={e => set('payYears', e.target.value)} className={inputClass(shown.payYears)} /></Field>
+        <Field required label="契約生效日" error={shown.startDate}><input type="date" value={d.startDate} onChange={e => set('startDate', e.target.value)} className={inputClass(shown.startDate)} /></Field>
+        <Field required label="繳費年期（0 = 終身繳）" error={shown.payYears}><input type="number" min={0} max={100} value={d.payYears} onChange={e => set('payYears', e.target.value)} placeholder="例：20" className={inputClass(shown.payYears)} /></Field>
         <Field label="保額"><AmountInput scale="large" label="保額" value={d.coverage} onChange={v => set('coverage', v)} className={input} /></Field>
         <Field label="目前解約金（選填）"><AmountInput scale="large" label="目前解約金" value={d.cashValue} onChange={v => set('cashValue', v)} className={input} /></Field>
         <Field label="備註（選填）" className="col-span-2"><input type="text" value={d.notes} onChange={e => set('notes', e.target.value)} placeholder="附約、理賠聯絡人等" className={input} /></Field>

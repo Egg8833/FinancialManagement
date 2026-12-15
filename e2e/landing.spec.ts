@@ -7,7 +7,8 @@ test.describe('首頁介紹頁', () => {
   test('伺服器 HTML 就有介紹內容(不需等 JS),網址仍是「/」', async ({ request, page }) => {
     const html = await (await request.get('/')).text();
     expect(html).toContain('正往哪個方向走');
-    expect(html).toContain('你的資料放在哪裡');
+    expect(html).toContain('兩種用法，資料放在不同地方');
+    expect(html).toContain('一定要登入嗎？資料存在哪裡？');
     expect(html).toContain('rel="canonical"');
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
     expect(ld).toMatchObject({ '@type': 'WebApplication', applicationCategory: 'FinanceApplication', inLanguage: 'zh-TW' });

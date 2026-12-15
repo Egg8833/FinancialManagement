@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useStickyState } from '../../hooks/useStickyState';
 import {
-  amountHint, isUnusuallyLarge, sanitizeAmountText, unitTextToYuan, yuanToUnitText, type AmountUnit,
+  amountHint, isUnusuallyLarge, plainAmount, sanitizeAmountText, suspectYuanInWan, unitTextToYuan, yuanToUnitText,
+  type AmountUnit,
 } from '../../lib/amountUnit';
 
 /** daily = 日常收支、保費、月付(預設元,金額過大時提醒);large = 房產、貸款本金、保額(預設萬) */
@@ -34,26 +35,42 @@ interface AmountInputProps {
 /**
  * 金額輸入框：日常金額預設「元」、大筆金額預設「萬」，右側「元｜萬」看得出目前單位，
  * 下方即時顯示換算後的金額。兩種金額各自記住上次選的單位，不互相影響。
+ * 在「萬」填了像是以元計的數字(例如 50000 → 5 億)時，提示並可一鍵改成元。
  */
 export function AmountInput({
   value, onChange, scale = 'daily', label = '金額', className = '', placeholder, autoFocus, onEnter, onEscape, floatingHint,
 }: AmountInputProps) {
   const [unit, setUnit] = useStickyState<AmountUnit>(SCALE[scale].unit, SCALE[scale].key);
   const [text, setText] = useState(() => yuanToUnitText(value, unit));
+  // 使用者自己打過數字後,切換單位代表「單位選錯了」:數字不動、金額跟著變;
+  // 還沒動過的既有金額(編輯時)切換單位只是換個方式顯示,金額不變
+  const [typed, setTyped] = useState(false);
 
   const handleText = (raw: string) => {
     const next = sanitizeAmountText(raw);
     setText(next);
+    setTyped(true);
     onChange(unitTextToYuan(next, unit));
   };
 
   const switchUnit = (next: AmountUnit) => {
+    if (next === unit) return;
     setUnit(next);
-    setText(yuanToUnitText(value, next));
+    if (typed) onChange(unitTextToYuan(text, next));
+    else setText(yuanToUnitText(value, next));
   };
 
-  const large = scale === 'daily' && isUnusuallyLarge(value);
+  // 「是不是要填元?」:數字不動,只把單位改成元
+  const fixToYuan = () => {
+    setUnit('元');
+    setTyped(true);
+    onChange(unitTextToYuan(text, '元'));
+  };
+
+  const suspect = suspectYuanInWan(text, unit);
+  const large = !suspect && scale === 'daily' && isUnusuallyLarge(value);
   const hint = large ? `金額很大，確定是 ${amountHint(value, '元').slice(2)}元嗎？` : amountHint(value, unit);
+  const warn = large || suspect !== null;
 
   return (
     <div className={floatingHint ? 'relative' : undefined}>
@@ -86,8 +103,16 @@ export function AmountInput({
           ))}
         </span>
       </div>
-      {hint && (
-        <p className={`text-xs text-right tabular-nums ${large ? 'text-amber-700 font-medium' : 'text-gray-500'} ${
+      {suspect !== null ? (
+        <p role="alert" className={`text-xs text-right text-amber-700 font-medium ${
+          floatingHint ? 'absolute right-0 top-full mt-0.5 whitespace-nowrap z-10' : 'mt-1'}`}>
+          目前單位是「萬」＝ {plainAmount(Number(value))}元。是不是要填 {suspect.toLocaleString('en-US')} 元？
+          <button type="button" onClick={fixToYuan} className="ml-1 underline underline-offset-2 font-semibold hover:text-amber-900">
+            改成元
+          </button>
+        </p>
+      ) : hint && (
+        <p className={`text-right tabular-nums ${warn ? 'text-xs text-amber-700 font-medium' : unit === '萬' ? 'text-sm font-semibold text-indigo-700' : 'text-xs text-gray-500'} ${
           floatingHint ? 'absolute right-0 top-full mt-0.5 whitespace-nowrap pointer-events-none' : 'mt-1'}`}>
           {hint}
         </p>

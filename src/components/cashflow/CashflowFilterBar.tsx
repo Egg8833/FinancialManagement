@@ -28,8 +28,8 @@ export function CashflowFilterBar({ filterType, onFilterType, filterKeyword, onF
         <Search className="w-4 h-4 text-gray-400 shrink-0" />
         <input
           type="text"
-          aria-label="搜尋項目名稱"
-          placeholder="搜尋項目名稱..."
+          aria-label="搜尋收支項目"
+          placeholder="搜尋本月收支（名稱或類別）"
           value={filterKeyword}
           onChange={e => onFilterKeyword(e.target.value)}
           className="flex-1 min-w-0 text-sm outline-none text-gray-700 placeholder-gray-400 bg-transparent"

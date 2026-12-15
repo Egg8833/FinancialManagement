@@ -45,7 +45,7 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
         <button aria-label="刪除貸款" title="刪除貸款" onClick={onDelete} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Field label="目前借款餘額" error={errors.principal}><AmountInput scale="large" label="目前借款餘額" value={ep} onChange={setEp} className={inputClass(errors.principal)} /></Field>
+        <Field required label="目前借款餘額" error={errors.principal}><AmountInput scale="large" label="目前借款餘額" value={ep} onChange={setEp} className={inputClass(errors.principal)} /></Field>
         <Field label="年利率 (%)" error={errors.rate}><input type="number" step="0.01" value={er} onChange={e => setEr(e.target.value)} className={inputClass(errors.rate)} /></Field>
         <Field label="每月扣息" error={errors.payment}><AmountInput label="每月扣息" value={em} onChange={setEm} className={inputClass(errors.payment)} /></Field>
       </div>

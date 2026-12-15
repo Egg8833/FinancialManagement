@@ -94,7 +94,7 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
           <label className="block text-xs text-gray-500 mb-1">證券戶</label>
           <input type="text" list={PLATFORM_DATALIST_ID} placeholder="例：元大、永豐" value={editPlatform} onChange={e => setEditPlatform(e.target.value)} className={inputClass()} />
         </div>
-        <Field label="數量" error={errors.shares}>
+        <Field required label="數量" error={errors.shares}>
           <ShareInput market={editMarket} shares={editShares} onChange={setEditShares} className={inputClass(errors.shares)} />
         </Field>
         <Field

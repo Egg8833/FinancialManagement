@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateLoan, loanHint, validateHolding, validatePledge, validateEntry, hasErrors, type LoanDraft } from './formValidation';
+import { validateLoan, loanHint, validateHolding, validatePledge, validateEntry, hasErrors, liveErrors, type LoanDraft } from './formValidation';
 
 const loan: LoanDraft = {
   name: '信貸', principal: '300000', initialPrincipal: '500000', rate: '2.5', payment: '10000',
@@ -80,5 +80,13 @@ describe('validateEntry(收支、資產、負債的名稱與金額)', () => {
   });
   it('不接受負數', () => {
     expect(validateEntry({ name: '房租', amount: '-5' }, { allowZero: true })).toEqual({ amount: '不能是負數' });
+  });
+});
+
+describe('liveErrors', () => {
+  it('只留已填值的欄位錯誤(繳款日 84 立刻提示,空白名稱等送出再說)', () => {
+    const d: LoanDraft = { name: '', principal: '', initialPrincipal: '', rate: '', payment: '', payDay: '84', remainPeriods: '', totalPeriods: '' };
+    const live = liveErrors(validateLoan(d, 'installment'), d);
+    expect(live).toEqual({ payDay: '請填 1 到 31' });
   });
 });

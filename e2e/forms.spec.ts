@@ -68,8 +68,8 @@ test.describe('表單與提示', () => {
 
   test('收支搜尋沒有符合的項目時會說明', async ({ seeded: page }) => {
     await page.goto('/cashflow');
-    await page.getByLabel('搜尋項目名稱').fill('不存在的項目');
-    await expect(page.getByText('找不到名稱含「不存在的項目」的項目')).toBeVisible();
+    await page.getByLabel('搜尋收支項目').fill('不存在的項目');
+    await expect(page.getByText('找不到符合「不存在的項目」的項目')).toBeVisible();
   });
 
   test('還原備份:按鈕寫明覆蓋,而且會先下載一份目前的資料', async ({ seeded: page, isMobile }) => {

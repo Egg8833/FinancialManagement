@@ -86,9 +86,9 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
       {isAdding && (
         <div ref={formRef} className="mb-6 rounded-2xl border bg-indigo-50/50 border-indigo-100 p-4 sm:p-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Field label="名稱" error={shown.name} className="col-span-2 lg:col-span-1"><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="例：股票質押" className={inputClass(shown.name)} /></Field>
+            <Field required label="名稱" error={shown.name} className="col-span-2 lg:col-span-1"><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="例：股票質押" className={inputClass(shown.name)} /></Field>
             <Field label="平台（券商）"><input type="text" list={PLATFORM_DATALIST_ID} value={protocol} onChange={e => setProtocol(e.target.value)} placeholder="例：元大" className={inputClass()} /></Field>
-            <Field label="借款金額" error={shown.value}><AmountInput scale="large" label="借款金額" value={value} onChange={setValue} className={inputClass(shown.value)} /></Field>
+            <Field required label="借款金額" error={shown.value}><AmountInput scale="large" label="借款金額" value={value} onChange={setValue} className={inputClass(shown.value)} /></Field>
             <Field label="借款年利率 (%)" error={shown.apy}><input type="number" step="0.01" value={apy} onChange={e => setApy(e.target.value)} placeholder="例：2.5" className={inputClass(shown.apy)} /></Field>
             <Field label="借款日"><input type="date" value={borrowDate} onChange={e => setBorrowDate(e.target.value)} className={inputClass()} /></Field>
             <Field label="最後償還日" error={shown.repayDate}><input type="date" value={repayDate} onChange={e => setRepayDate(e.target.value)} className={inputClass(shown.repayDate)} /></Field>

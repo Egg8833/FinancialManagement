@@ -19,6 +19,6 @@ export const EXPENSE_ENTRY_CATS: { key: AnnualEntryCategory; label: string }[] =
 export const customCategoryOptions = (categories: string[]): { value: string; label: string }[] =>
   categories.length === 0 ? [] : [{ value: '', label: '不分類' }, ...categories.map(c => ({ value: c, label: c }))];
 
-/** 名稱是否含有搜尋文字(不分大小寫);沒有搜尋時全部符合 */
-export const matchesKeyword = (name: string, keyword: string): boolean =>
-  !keyword || name.toLowerCase().includes(keyword.toLowerCase());
+/** 名稱或類別是否含有搜尋文字(不分大小寫);沒有搜尋時全部符合 */
+export const matchesKeyword = (name: string, keyword: string, category?: string): boolean =>
+  !keyword || `${name} ${category ?? ''}`.toLowerCase().includes(keyword.toLowerCase());

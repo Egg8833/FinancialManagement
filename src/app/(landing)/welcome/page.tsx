@@ -47,6 +47,43 @@ const FEATURES: { name: string; text: string }[] = [
   { name: 'FIRE 與年度回顧', text: '估算離財務自由還要多久，年底回頭看這一年資產怎麼變化。' },
 ];
 
+/** 兩種使用方式:並列說明、不主推登入(內容需與隱私權政策一致) */
+const MODES: { name: string; tag: string; points: string[] }[] = [
+  {
+    name: '本機模式',
+    tag: '預設・不用註冊',
+    points: [
+      '資料只存在這台裝置的瀏覽器，不會上傳到我們的伺服器。',
+      '清除瀏覽器資料、換手機或換電腦，資料就不會跟過去。',
+      '建議定期匯出 JSON 備份，換裝置時再匯入。',
+    ],
+  },
+  {
+    name: '登入模式',
+    tag: '選用・Google 帳號',
+    points: [
+      '資料存在雲端資料庫（美國機房），手機和電腦登入同一個帳號都看得到。',
+      '登入時帳號若是空的，會先問你要不要把這台裝置的資料帶進帳號；帳號已有資料就直接顯示雲端資料，兩邊不會合併。',
+      '可以在「設定」刪除帳號，雲端資料會一併刪除。',
+    ],
+  },
+];
+
+const FAQ: { q: string; a: string }[] = [
+  {
+    q: '一定要登入嗎？資料存在哪裡？',
+    a: '不用。沒登入時資料只存在這台裝置的瀏覽器；想在多台裝置同步才需要用 Google 登入，登入後資料會存到雲端（美國機房）。',
+  },
+  {
+    q: '清除瀏覽器資料或換手機，資料會不見嗎？',
+    a: '本機模式會。請在「資料」選單匯出備份，到新裝置再匯入；或改用登入模式，讓資料存在雲端。',
+  },
+  {
+    q: '我先用本機模式，之後才登入，資料會怎樣？',
+    a: '如果帳號還是空的，系統會問你要不要把這台裝置的資料帶進帳號；帳號裡已經有資料時，會直接顯示雲端資料，這台裝置的資料不會合併進去，仍留在這個瀏覽器裡。',
+  },
+];
+
 /** 用過網站但還沒有造訪紀錄的訪客(資料在瀏覽器裡):補上紀錄直接進 app,不必再按一次 */
 const RETURNING_GUEST_SCRIPT = `(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i)||'';if(k.indexOf('app-')===0||k.indexOf('compass-')===0){document.cookie='${VISITED_COOKIE}=1; Max-Age=${VISITED_MAX_AGE}; Path=/; SameSite=Lax';location.replace('/');return;}}}catch(e){}})();`;
 
@@ -75,6 +112,7 @@ export default function WelcomePage() {
           <BrandLogo className={styles.logo} />
           資產羅盤
         </span>
+        <a href="/start?login=1" className={styles.headerLink}>已經有帳號？登入</a>
       </header>
 
       <main>
@@ -87,7 +125,7 @@ export default function WelcomePage() {
             <div className={styles.actions}>
               <a href="/start" className={styles.primary}>免費開始使用</a>
             </div>
-            <p className={styles.note}>不用註冊，資料只存在這台裝置的瀏覽器。</p>
+            <p className={styles.note}>不用註冊，資料只存在這台裝置的瀏覽器；想跨裝置同步再登入即可。</p>
           </div>
 
           <figure className={styles.chart} aria-label="範例：一年的淨資產走勢，從 268 萬成長到 328 萬">
@@ -140,16 +178,28 @@ export default function WelcomePage() {
         </section>
 
         <section className={styles.section} aria-labelledby="welcome-data">
-          <h2 id="welcome-data" className={styles.h2}>你的資料放在哪裡</h2>
+          <h2 id="welcome-data" className={styles.h2}>兩種用法，資料放在不同地方</h2>
+          <div className={styles.modes}>
+            {MODES.map(m => (
+              <div key={m.name} className={styles.mode}>
+                <p className={styles.modeHead}><strong>{m.name}</strong><span>{m.tag}</span></p>
+                <ul>
+                  {m.points.map(t => <li key={t}>{t}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.section} aria-labelledby="welcome-faq">
+          <h2 id="welcome-faq" className={styles.h2}>常見問題</h2>
           <dl className={styles.features}>
-            <div className={styles.feature}>
-              <dt>只存在你的裝置</dt>
-              <dd>資料存在你這台裝置的瀏覽器裡，不會上傳。</dd>
-            </div>
-            <div className={styles.feature}>
-              <dt>隨時帶走或刪除</dt>
-              <dd>可以匯出完整的 JSON 備份，換電腦或手機時再匯入；不想用了也能一鍵清除全部資料。</dd>
-            </div>
+            {FAQ.map(f => (
+              <div key={f.q} className={styles.feature}>
+                <dt>{f.q}</dt>
+                <dd>{f.a}</dd>
+              </div>
+            ))}
           </dl>
         </section>
 

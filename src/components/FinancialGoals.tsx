@@ -117,10 +117,10 @@ export function FinancialGoals() {
         <div ref={formRef} className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-4 space-y-3" onKeyDown={e => { if (e.key === 'Escape') closeForm(); }}>
           <p className="text-sm font-bold text-indigo-700">新增財務目標</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Field label="目標名稱" error={shown.name}>
+            <Field required label="目標名稱" error={shown.name}>
               <input type="text" placeholder="例：購屋頭期款" value={newName} onChange={e => setNewName(e.target.value)} className={inputClass(shown.name)} autoFocus />
             </Field>
-            <Field label="目標金額" error={shown.amount}>
+            <Field required label="目標金額" error={shown.amount}>
               <AmountInput scale="large" label="目標金額" value={newTarget} onChange={setNewTarget} className={inputClass(shown.amount)} />
             </Field>
             {newHasLinks ? (

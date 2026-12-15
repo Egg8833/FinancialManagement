@@ -60,9 +60,9 @@ export const PledgeRow = memo(function PledgeRow({ item, onUpdate, onDelete }: {
         <button aria-label="刪除" title="刪除" onClick={onDelete} className="p-1 text-rose-500 hover:bg-rose-50 rounded"><Trash2 className="w-4 h-4" /></button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Field label="名稱" error={errors.name} className="col-span-2 lg:col-span-1"><input type="text" value={eName} onChange={e => setEName(e.target.value)} className={inputClass(errors.name)} /></Field>
+        <Field required label="名稱" error={errors.name} className="col-span-2 lg:col-span-1"><input type="text" value={eName} onChange={e => setEName(e.target.value)} className={inputClass(errors.name)} /></Field>
         <Field label="平台（券商）"><input type="text" list={PLATFORM_DATALIST_ID} value={eProtocol} onChange={e => setEProtocol(e.target.value)} className={inputClass()} /></Field>
-        <Field label="借款金額" error={errors.value}><AmountInput scale="large" label="借款金額" value={eValue} onChange={setEValue} className={inputClass(errors.value)} /></Field>
+        <Field required label="借款金額" error={errors.value}><AmountInput scale="large" label="借款金額" value={eValue} onChange={setEValue} className={inputClass(errors.value)} /></Field>
         <Field label="借款年利率 (%)" error={errors.apy}><input type="number" step="0.01" value={eApy} onChange={e => setEApy(e.target.value)} className={inputClass(errors.apy)} /></Field>
         <Field label="借款日"><input type="date" value={eBorrowDate} onChange={e => setEBorrowDate(e.target.value)} className={inputClass()} /></Field>
         <Field label="最後償還日" error={errors.repayDate}><input type="date" value={eRepayDate} onChange={e => setERepayDate(e.target.value)} className={inputClass(errors.repayDate)} /></Field>

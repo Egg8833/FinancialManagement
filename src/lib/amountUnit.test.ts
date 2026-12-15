@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { yuanToUnitText, unitTextToYuan, sanitizeAmountText, amountHint } from './amountUnit';
+import {
+  yuanToUnitText, unitTextToYuan, sanitizeAmountText, amountHint, largeAmountConfirmText, plainAmount, suspectYuanInWan,
+} from './amountUnit';
 
 describe('amountUnit', () => {
   it('元 ↔ 萬 換算', () => {
@@ -20,9 +22,24 @@ describe('amountUnit', () => {
   });
 
   it('換算提示', () => {
-    expect(amountHint('9800000', '萬')).toBe('= 9,800,000 元');
+    expect(amountHint('9800000', '萬')).toBe('= NT$9,800,000');
     expect(amountHint('35000', '元')).toBe('= 3.5 萬');
     expect(amountHint('500', '元')).toBe('');
     expect(amountHint('', '萬')).toBe('');
+  });
+
+  it('白話金額與大額確認', () => {
+    expect(plainAmount(500_000_000)).toBe('5 億');
+    expect(plainAmount(12_500_000)).toBe('1,250 萬');
+    expect(plainAmount(3500)).toBe('3,500 元');
+    expect(largeAmountConfirmText(99_999_999)).toBeNull();
+    expect(largeAmountConfirmText(500_000_000)).toContain('NT$500,000,000（5 億元）');
+  });
+
+  it('在「萬」輸入像是元的數字時提示', () => {
+    expect(suspectYuanInWan('50000', '萬')).toBe(50000);
+    expect(suspectYuanInWan('50,000', '萬')).toBe(50000);
+    expect(suspectYuanInWan('3.5', '萬')).toBeNull();
+    expect(suspectYuanInWan('50000', '元')).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { SessionProvider, useSession } from 'next-auth/react';
 import { Navbar } from './Navbar';
 import { DataManager } from './DataManager';
 import { BackupBanner } from './BackupBanner';
+import { DemoModeBar } from './DemoModeBar';
 import { QuickEntryButton } from './QuickEntryButton';
 import { useSettingsContext } from '../context/SettingsContext';
 import { AppProvider, usePortfolioSummary } from '../context/AppContext';
@@ -20,6 +21,7 @@ import { SiteFooter } from './SiteFooter';
 import { AppShellSkeleton, MainSkeleton } from './AppShellSkeleton';
 import { visitedCookieString } from '../lib/landing';
 import { waitForSession } from '../lib/guestHint';
+import { signInWithGoogle } from '../lib/googleSignIn';
 
 /** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
 const LEGAL_PATHS = new Set(['/privacy', '/terms']);
@@ -87,6 +89,16 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
     // 用過 app 的人下次進「/」直接進 app,不再看首頁介紹頁(見 src/proxy.ts)
     document.cookie = visitedCookieString();
   }, []);
+
+  // 介紹頁「已經有帳號？登入」帶 ?login=1 進來:未登入就直接開始 Google 登入
+  useEffect(() => {
+    if (sessionStatus === 'loading') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('login') !== '1') return;
+    url.searchParams.delete('login');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    if (sessionStatus === 'unauthenticated') void signInWithGoogle();
+  }, [sessionStatus]);
 
   // 列印(匯出 PDF)時一律用淺色,印完再恢復
   useEffect(() => {
@@ -169,6 +181,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
         </div>
       )}
       <Navbar showValues={showValues} onToggleValues={() => setShowValues(!showValues)} />
+      {!isLegalPage && <DemoModeBar />}
       <BackupBanner />
       {!isLegalPage && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 flex justify-end gap-2 no-print">

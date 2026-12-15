@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { signInWithGoogle } from '../../lib/googleSignIn';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Trash2, Settings, Cloud, LogOut, CalendarRange } from 'lucide-react';
+import { Trash2, Settings, Cloud, LogOut, CalendarRange, UserRound } from 'lucide-react';
 import { signOutAndClear } from '../../lib/signOutAndClear';
 import { useEscape } from '../../hooks/useEscape';
 import { useSettingsContext } from '../../context/SettingsContext';
@@ -48,14 +48,14 @@ export function UserMenu({ onRequestClear }: { onRequestClear: () => void }) {
           />
         ) : (
           <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-sm shrink-0">
-            {userName ? userName.charAt(0).toUpperCase() : 'U'}
+            {userName ? userName.charAt(0).toUpperCase() : <UserRound className="w-4 h-4" aria-hidden />}
           </div>
         )}
         {/* 名字只在桌機顯示 */}
         <span className="hidden xl:inline text-sm font-medium whitespace-nowrap">{userName || '我的資產庫'}</span>
       </button>
       {assetMenuOpen && (
-        <div role="menu" className="absolute right-0 mt-1 w-52 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50">
+        <div role="menu" className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50">
           {isGoogleLinked && (
             <div className="px-4 py-2.5 border-b border-gray-100">
               <div className="flex items-center gap-1 text-xs text-emerald-600">

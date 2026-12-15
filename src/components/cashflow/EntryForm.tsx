@@ -43,10 +43,10 @@ export function EntryForm({ label, submitLabel, initial, categories, allowZero, 
       className="p-4 bg-indigo-50 border-b border-indigo-100 space-y-3"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="名稱" error={shown.name}>
+        <Field required label="名稱" error={shown.name}>
           <input autoFocus type="text" placeholder="項目名稱" value={name} onChange={e => setName(e.target.value)} className={inputClass(shown.name)} />
         </Field>
-        <Field label="金額" error={shown.amount}>
+        <Field required label="金額" error={shown.amount}>
           <AmountInput value={amount} onChange={setAmount} className={inputClass(shown.amount)} />
         </Field>
         {categories.length > 0 && (

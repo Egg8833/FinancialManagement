@@ -6,6 +6,7 @@ import type { LiabilityItem } from '../types';
 import { useToast } from '../context/ToastContext';
 import { hasErrors, validateEntry } from '../lib/formValidation';
 import { AmountInput } from './ui/AmountInput';
+import { largeAmountConfirmText } from '../lib/amountUnit';
 import { Field, focusFirstError, inputClass, FormActions } from './ui/Field';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
@@ -111,6 +112,8 @@ function LiabilityForm({ label, submitLabel, initial, onSubmit, onCancel }: {
     e.preventDefault();
     setTried(true);
     if (hasErrors(errors)) { focusFirstError(e.currentTarget); return; }
+    const confirmText = largeAmountConfirmText(Number(amount));
+    if (confirmText && !window.confirm(confirmText)) return;
     onSubmit(name.trim(), Number(amount));
   };
 
@@ -122,10 +125,10 @@ function LiabilityForm({ label, submitLabel, initial, onSubmit, onCancel }: {
       onKeyDown={e => { if (e.key === 'Escape') onCancel(); }}
       className="space-y-3 p-4 rounded-xl border border-indigo-200 bg-indigo-50"
     >
-      <Field label="負債名稱" error={shown.name}>
+      <Field required label="負債名稱" error={shown.name}>
         <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="例：信用卡款" className={inputClass(shown.name)} autoFocus />
       </Field>
-      <Field label="金額" error={shown.amount}>
+      <Field required label="金額" error={shown.amount}>
         <AmountInput scale="large" value={amount} onChange={setAmount} className={inputClass(shown.amount)} />
       </Field>
       <FormActions submitLabel={submitLabel} onCancel={onCancel} />

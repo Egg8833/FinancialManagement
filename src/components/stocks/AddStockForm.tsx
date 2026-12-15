@@ -79,16 +79,18 @@ export function AddStockForm({ onAdd, onCancel }: {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <Field
+          required
           label="代號"
           error={shown.symbol}
           hint={symbolRaw && <span className="text-indigo-600 font-medium">{symbol}{name ? ` · ${name}` : ''}</span>}
         >
           <input autoFocus type="text" placeholder={SYMBOL_PLACEHOLDER[market]} value={symbolRaw} onChange={e => setSymbolRaw(e.target.value)} className={inputClass(shown.symbol)} />
         </Field>
-        <Field label="數量" error={shown.shares}>
+        <Field required label="數量" error={shown.shares}>
           <ShareInput market={market} shares={shares} onChange={setShares} className={inputClass(shown.shares)} />
         </Field>
         <Field
+          required
           label="總成本（全部買入金額）"
           error={shown.cost}
           hint={perShare > 0 && (

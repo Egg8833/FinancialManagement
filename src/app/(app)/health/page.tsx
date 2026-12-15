@@ -2,10 +2,9 @@
 
 import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { usePortfolioSummary } from '../../../context/AppContext';
-import { useAssetContext } from '../../../context/AssetContext';
 import { useSettingsContext } from '../../../context/SettingsContext';
-import { calculateHealthScore, spansRuleChange } from '../../../lib/healthScore';
+import { spansRuleChange } from '../../../lib/healthScore';
+import { useHealthScore } from '../../../hooks/useHealthScore';
 import { buildHealthActions } from '../../../lib/healthActions';
 import { Skeleton, ChartSkeleton } from '../../../components/ui/Skeleton';
 import { PageIntro } from '../../../components/ui/PageIntro';
@@ -20,18 +19,12 @@ const HealthScoreTrendChart = dynamic(
 
 export default function HealthPage() {
   const { showValues } = useSettingsContext();
-  const { totalAssets, totalLiabilities, assets, combinedAssets, snapshots } = useAssetContext();
-  // 健康分數看長期體質:用平均每月收支(保費平攤、一次性取近 12 個月平均)
-  const { avgMonthlyIncome: totalMonthlyIncome, avgMonthlyExpense: totalMonthlyExpense, avgMonthlyNetCashFlow: monthlyNetCashFlow, monthlyPrincipalRepaid, monthlyDebtPayment, topStock, assetsLoading } = usePortfolioSummary();
-
-  const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
-  const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
-
-  const result = calculateHealthScore({
-    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
-    monthlyPrincipalRepaid, monthlyDebtPayment, topStock,
-  });
+  // 健康分數看長期體質:用平均每月收支(保費平攤、一次性取近 12 個月平均);與總覽卡片共用同一份計算
+  const { result, assetsLoading, snapshots, inputs, quotesUpdatedAt } = useHealthScore();
+  const {
+    totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
+    totalAssets, totalLiabilities, liquidAssets, investmentAssets, topStock,
+  } = inputs;
 
   const actionItems = useMemo(() => buildHealthActions({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
@@ -69,7 +62,10 @@ export default function HealthPage() {
     <>
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">財務健康評分</h1>
-        <p className="text-sm text-gray-500 mt-1">根據你的財務資料自動計算，更新於 {today}</p>
+        <p className="text-sm text-gray-500 mt-1">
+          根據你的財務資料自動計算，更新於 {today}
+          {quotesUpdatedAt && `（投資市值依即時股價，股價更新於 ${quotesUpdatedAt}）`}
+        </p>
         <p className="text-xs text-gray-400 mt-1">評分與建議僅依一般理財原則計算，供自我檢視參考，不構成投資或財務建議。</p>
       </div>
 

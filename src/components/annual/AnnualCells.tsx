@@ -83,10 +83,10 @@ export function CellModal({ year, month, label, entries, onAdd, onDelete, onClos
         </div>
 
         <form noValidate onSubmit={submit} className="space-y-3">
-          <Field label="名稱" error={shown.name}>
+          <Field required label="名稱" error={shown.name}>
             <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="項目名稱" className={inputClass(shown.name)} autoFocus />
           </Field>
-          <Field label="金額" error={shown.amount}>
+          <Field required label="金額" error={shown.amount}>
             <AmountInput value={amount} onChange={setAmount} className={inputClass(shown.amount)} />
           </Field>
           <button type="submit" className={`${primaryButton} w-full`}><Plus className="w-4 h-4" /> 新增</button>

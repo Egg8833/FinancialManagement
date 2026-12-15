@@ -8,7 +8,7 @@ import { RevolvingLoanCard } from './RevolvingLoanCard';
 import { AmountInput } from '../ui/AmountInput';
 import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { useToast } from '../../context/ToastContext';
-import { hasErrors, loanHint, validateLoan, type LoanDraft } from '../../lib/formValidation';
+import { hasErrors, liveErrors, loanHint, validateLoan, type LoanDraft } from '../../lib/formValidation';
 
 const EMPTY: LoanDraft = {
   name: '', principal: '', initialPrincipal: '', rate: '', payment: '', payDay: '', remainPeriods: '', totalPeriods: '',
@@ -33,7 +33,7 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
   const set = (k: keyof LoanDraft, v: string) => setD(prev => ({ ...prev, [k]: v }));
 
   const errors = validateLoan(d, newLoanType);
-  const shown = showErrors ? errors : {};
+  const shown = showErrors ? errors : liveErrors(errors, d);
   const hint = loanHint(d);
 
   const resetForm = () => {
@@ -82,16 +82,16 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
             </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Field label="名稱" error={shown.name}><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="如：房貸、車貸、信貸" className={inputClass(shown.name)} /></Field>
-            <Field label="銀行（選填）"><input type="text" value={bank} onChange={e => setBank(e.target.value)} placeholder="樂天" className={inputClass()} /></Field>
+            <Field required label="名稱" error={shown.name}><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="如：房貸、車貸、信貸" className={inputClass(shown.name)} /></Field>
+            <Field label="銀行（選填）"><input type="text" value={bank} onChange={e => setBank(e.target.value)} placeholder="例：玉山銀行" className={inputClass()} /></Field>
             <Field label="初始貸款金額（選填）" error={shown.initialPrincipal}><AmountInput scale="large" label="初始貸款金額" value={d.initialPrincipal} onChange={v => set('initialPrincipal', v)} className={inputClass(shown.initialPrincipal)} /></Field>
-            <Field label="目前餘額" error={shown.principal}><AmountInput scale="large" label="目前餘額" value={d.principal} onChange={v => set('principal', v)} className={inputClass(shown.principal)} /></Field>
-            <Field label="年利率 (%)" error={shown.rate}><input type="number" step="0.01" value={d.rate} onChange={e => set('rate', e.target.value)} placeholder="2.08" className={inputClass(shown.rate)} /></Field>
+            <Field required label="目前餘額" error={shown.principal}><AmountInput scale="large" label="目前餘額" value={d.principal} onChange={v => set('principal', v)} className={inputClass(shown.principal)} /></Field>
+            <Field label="年利率 (%)" error={shown.rate}><input type="number" step="0.01" value={d.rate} onChange={e => set('rate', e.target.value)} placeholder="例：2.1" className={inputClass(shown.rate)} /></Field>
             <Field label={newLoanType === 'installment' ? '每月還款額' : '每月利息'} error={shown.payment}><AmountInput label={newLoanType === 'installment' ? '每月還款額' : '每月利息'} value={d.payment} onChange={v => set('payment', v)} className={inputClass(shown.payment)} /></Field>
             {newLoanType === 'installment' && <>
-              <Field label="繳款日（每月幾號）" error={shown.payDay}><input type="number" value={d.payDay} onChange={e => set('payDay', e.target.value)} placeholder="11" min="1" max="31" className={inputClass(shown.payDay)} /></Field>
-              <Field label="剩餘期數" error={shown.remainPeriods}><input type="number" min="0" value={d.remainPeriods} onChange={e => set('remainPeriods', e.target.value)} placeholder="68" className={inputClass(shown.remainPeriods)} /></Field>
-              <Field label="總期數" error={shown.totalPeriods}><input type="number" min="0" value={d.totalPeriods} onChange={e => set('totalPeriods', e.target.value)} placeholder="84" className={inputClass(shown.totalPeriods)} /></Field>
+              <Field label="繳款日（每月幾號）" error={shown.payDay}><input type="number" value={d.payDay} onChange={e => set('payDay', e.target.value)} placeholder="例：10" min="1" max="31" className={inputClass(shown.payDay)} /></Field>
+              <Field label="剩餘期數" error={shown.remainPeriods}><input type="number" min="0" value={d.remainPeriods} onChange={e => set('remainPeriods', e.target.value)} placeholder="例：240" className={inputClass(shown.remainPeriods)} /></Field>
+              <Field label="總期數" error={shown.totalPeriods}><input type="number" min="0" value={d.totalPeriods} onChange={e => set('totalPeriods', e.target.value)} placeholder="例：360" className={inputClass(shown.totalPeriods)} /></Field>
               <Field label="下次還款日（選填）"><input type="date" value={nextPayDate} onChange={e => setNextPayDate(e.target.value)} className={inputClass()} /></Field>
             </>}
           </div>

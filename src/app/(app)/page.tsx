@@ -22,16 +22,16 @@ import { TodaySummary } from '../../components/dashboard/TodaySummary';
 import { GettingStartedGuide } from '../../components/dashboard/GettingStartedGuide';
 import { AssetsSectionHint, LiabilitiesSectionHint } from '../../components/dashboard/DashboardHints';
 import { ClearDemoDialog } from '../../components/onboarding/DemoDialogs';
-import { DemoDataBanner } from '../../components/dashboard/DemoDataBanner';
 import { EmptyAssetsPrompt } from '../../components/dashboard/EmptyAssetsPrompt';
 import { LeftoverDemoNotice } from '../../components/dashboard/LeftoverDemoNotice';
 import { useDemoStatus } from '../../hooks/useDemoStatus';
+import { useQuotesPending } from '../../hooks/useQuotesPending';
 import { useRepositories } from '../../context/RepositoryContext';
 import { useToast } from '../../context/ToastContext';
 import { removeById } from '../../lib/undo';
 import { withItemTimestamps } from '../../lib/assetFreshness';
 import {
-  buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, detectDemoPersona, type DemoPersonaKey,
+  buildPreviewSnapshots, ASSET_CATEGORY_TEMPLATES, type DemoPersonaKey,
 } from '../../lib/demoData';
 import { dashboardAlerts, liquidAssetsOf } from '../../lib/dashboardAlerts';
 import { homeLayout } from '../../lib/homeLayout';
@@ -85,9 +85,9 @@ export default function DashboardPage() {
 
   // 全部都是範例才算「範例資料」;自己的資料裡混著範例項目時只提示可移除範例項目
   const demoStatus = useDemoStatus();
+  const quotesPending = useQuotesPending();
   const isDemoData = demoStatus.isPureDemo;
-  const demoPersona = useMemo(() => (isDemoData ? detectDemoPersona(assets) : null), [isDemoData, assets]);
-  const [demoDismissed, setDemoDismissed] = useState(false);
+  const [leftoverDismissed, setLeftoverDismissed] = useState(false);
   const [goalsExpanded, setGoalsExpanded] = useState(false);
   // 從入門清單或年度回顧前往財務目標(#section-goals)時,收合的目標區直接展開
   useEffect(() => {
@@ -114,7 +114,6 @@ export default function DashboardPage() {
 
   const handleLoadDemo = (key: DemoPersonaKey) => {
     loadDemoDataset(key);
-    setDemoDismissed(false);
   };
   const handleApplyCategoryTemplates = () => {
     void replaceAssets([...assets, ...missingTemplateCategories.map(t => ({ ...t, updatedAt: new Date().toISOString() }))])
@@ -204,20 +203,12 @@ export default function DashboardPage() {
         </button>
       </div>
 
-      {isDemoData && !demoDismissed && (
-        <DemoDataBanner
-          persona={demoPersona}
-          onPickPersona={handleLoadDemo}
-          onClearDemo={() => setConfirmClearDemo(true)}
-          onDismiss={() => setDemoDismissed(true)}
-        />
-      )}
-
-      {demoStatus.hasLeftoverDemo && !demoDismissed && (
+      {/* 純範例資料的說明在全站頂端的 DemoModeBar */}
+      {demoStatus.hasLeftoverDemo && !leftoverDismissed && (
         <LeftoverDemoNotice
           count={demoStatus.demo}
           onRemove={() => setConfirmClearDemo(true)}
-          onDismiss={() => setDemoDismissed(true)}
+          onDismiss={() => setLeftoverDismissed(true)}
         />
       )}
 
@@ -230,10 +221,7 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* 範例資料說明還開著時先不顯示入門清單(第一步同樣是「清除範例」),一次只出現一個引導 */}
-      {!(isDemoData && !demoDismissed) && (
-        <GettingStartedGuide isDemoData={isDemoData} onClearDemo={() => setConfirmClearDemo(true)} />
-      )}
+      <GettingStartedGuide isDemoData={isDemoData} onClearDemo={() => setConfirmClearDemo(true)} />
 
       <DashboardAlerts alerts={alerts} />
 
@@ -249,6 +237,7 @@ export default function DashboardPage() {
         monthlyNetCashFlow={avgMonthlyNetCashFlow}
         momDelta={momDelta}
         compact={layout.compactKpi}
+        pending={quotesPending}
       />
       </div>
 

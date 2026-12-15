@@ -34,7 +34,7 @@ export function OneTimeEntriesSection({
 }: Props) {
   const fmt = useMoneyFormat();
   const shown = (entries: AnnualEntry[]) => entries.filter(e => matchesKeyword(e.name, keyword));
-  const emptyText = (type: string) => keyword ? '沒有符合的項目' : `本月尚無一次性${type}`;
+  const emptyText = (type: string) => keyword ? `找不到符合「${keyword}」的項目` : `本月尚無一次性${type}`;
   return (
     <>
       <div className="flex items-center gap-2 mb-4">

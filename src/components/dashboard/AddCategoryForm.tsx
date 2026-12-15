@@ -23,7 +23,7 @@ export function AddCategoryForm({ onAdd, onClose }: {
   return (
     <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-3" onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="類別名稱" error={error}>
+        <Field required label="類別名稱" error={error}>
           <input
             type="text" value={name} onChange={e => setName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') submit(); }}

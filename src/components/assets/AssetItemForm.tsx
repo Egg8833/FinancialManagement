@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import type { AssetCurrency } from '../../types';
 import { hasErrors, validateEntry } from '../../lib/formValidation';
 import { AmountInput } from '../ui/AmountInput';
+import { largeAmountConfirmText } from '../../lib/amountUnit';
 import { Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { useBuildDraft, CurrencySelect, ApyInput, NO_RATE_MSG, type AssetDraft } from './assetForm';
 
@@ -31,6 +32,8 @@ export function AssetItemForm({ label, submitLabel, initial, allowZero, onSubmit
     e.preventDefault();
     setTried(true);
     if (hasErrors(errors)) { focusFirstError(e.currentTarget); return; }
+    const confirmText = largeAmountConfirmText(Number(amount));
+    if (confirmText && !window.confirm(confirmText)) return;
     const draft = buildDraft(name.trim(), currency, Number(amount), apy);
     if (draft) onSubmit(draft);
   };
@@ -43,10 +46,10 @@ export function AssetItemForm({ label, submitLabel, initial, allowZero, onSubmit
       onKeyDown={e => { if (e.key === 'Escape') onCancel(); }}
       className="my-2 -mx-2 p-3 space-y-3 rounded-lg bg-indigo-50"
     >
-      <Field label="名稱" error={shown.name}>
+      <Field required label="名稱" error={shown.name}>
         <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="項目名稱" className={inputClass(shown.name)} autoFocus />
       </Field>
-      <Field label="金額" error={shown.amount}>
+      <Field required label="金額" error={shown.amount}>
         <AmountInput scale="large" value={amount} onChange={setAmount} className={inputClass(shown.amount)} />
       </Field>
       <div className="grid grid-cols-2 gap-3">

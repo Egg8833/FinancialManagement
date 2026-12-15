@@ -35,12 +35,41 @@ export function sanitizeAmountText(text: string): string {
 const LARGE_DAILY_AMOUNT = 1_000_000;
 export const isUnusuallyLarge = (yuan: string): boolean => Math.abs(Number(yuan)) >= LARGE_DAILY_AMOUNT;
 
-/** 輸入框旁的換算提示文字 */
+/** 送出前要再確認一次的金額(1 億元);多半是把「元」填進了「萬」 */
+const CONFIRM_AMOUNT = 100_000_000;
+export const needsAmountConfirm = (yuan: number): boolean => Math.abs(yuan) >= CONFIRM_AMOUNT;
+
+/** 白話的大略金額:5 億、1,250 萬、3,500 元 */
+export function plainAmount(yuan: number): string {
+  const abs = Math.abs(yuan);
+  const sign = yuan < 0 ? '-' : '';
+  if (abs >= 100_000_000) return `${sign}${Number((abs / 100_000_000).toFixed(2)).toLocaleString('en-US')} 億`;
+  if (abs >= 10_000) return `${sign}${Number((abs / 10_000).toFixed(2)).toLocaleString('en-US')} 萬`;
+  return `${sign}${Math.round(abs).toLocaleString('en-US')} 元`;
+}
+
+/** 送出前的確認文字;不需要確認時回傳 null */
+export function largeAmountConfirmText(yuan: number): string | null {
+  if (!needsAmountConfirm(yuan)) return null;
+  return `你輸入的金額是 NT$${Math.round(yuan).toLocaleString('en-US')}（${plainAmount(yuan)}元），確定沒有選錯單位嗎？`;
+}
+
+/**
+ * 在「萬」輸入了像是以元計的數字(1 萬萬 = 1 億元以上)時,
+ * 回傳改用「元」的金額,讓輸入框提示「是不是要填元?」
+ */
+export function suspectYuanInWan(text: string, unit: AmountUnit): number | null {
+  if (unit !== '萬') return null;
+  const n = Number(text.replace(/[,\s，]/g, ''));
+  return Number.isFinite(n) && Math.abs(n) >= 10_000 ? n : null;
+}
+
+/** 輸入框下方的換算提示文字 */
 export function amountHint(yuan: string, unit: AmountUnit): string {
   if (yuan === '') return '';
   const n = Number(yuan);
   if (!Number.isFinite(n)) return '';
-  if (unit === '萬') return `= ${n.toLocaleString('en-US')} 元`;
+  if (unit === '萬') return `= NT$${n.toLocaleString('en-US')}`;
   const wan = n / 10000;
   return Math.abs(wan) >= 1 ? `= ${Number(wan.toFixed(2)).toLocaleString('en-US')} 萬` : '';
 }

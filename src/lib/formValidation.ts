@@ -7,6 +7,16 @@ export const hasErrors = (errors: FieldErrors): boolean => Object.values(errors)
 
 const blank = (v: string) => v.trim() === '';
 
+/**
+ * 輸入當下就顯示的錯誤:只留已經填了值的欄位(例如繳款日填 84),
+ * 「請填寫」這類空白錯誤等按下送出才出現,避免一打開表單就滿是紅字
+ */
+export function liveErrors<K extends string>(errors: FieldErrors<K>, draft: Partial<Record<K, string>>): FieldErrors<K> {
+  return Object.fromEntries(
+    Object.entries(errors).filter(([k]) => (draft[k as K] ?? '').trim() !== ''),
+  ) as FieldErrors<K>;
+}
+
 /** 去掉沒有錯誤的欄位 */
 function clean<K extends string>(errors: Record<K, string | false | undefined>): FieldErrors<K> {
   return Object.fromEntries(Object.entries(errors).filter(([, v]) => v)) as FieldErrors<K>;
