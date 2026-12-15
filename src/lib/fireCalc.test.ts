@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateFire, type FireInput } from './fireCalc';
+import { calculateFire, runMonteCarlo, type FireInput } from './fireCalc';
 
 const base: FireInput = {
   currentAge: 35,
@@ -50,5 +50,32 @@ describe('calculateFire', () => {
   it('已超過 FIRE Number → neutralFireYear 為當前年份', () => {
     const r = calculateFire({ ...base, currentNetWorth: 100_000_000 });
     expect(r.neutralFireYear).toBe(new Date().getFullYear());
+  });
+});
+
+describe('FIRE 門檻隨時間通膨', () => {
+  // 報酬率 0、每年存 120 萬,資產走勢可直接心算
+  const flat: FireInput = {
+    currentAge: 30, targetRetirementAge: 50, currentNetWorth: 0, monthlyInvestment: 100_000,
+    retirementMonthlyExpense: 40_000, annualReturnRate: 0, inflationRate: 0.03,
+  };
+
+  it('達成年的資產足以支付「當年物價」的支出,前一年還不夠', () => {
+    const r = calculateFire(flat);
+    const years = r.neutralFireYear! - new Date().getFullYear();
+    const need = (y: number) => 40_000 * 12 * 25 * Math.pow(1.03, y);
+    expect(1_200_000 * years).toBeGreaterThanOrEqual(need(years));
+    expect(1_200_000 * (years - 1)).toBeLessThan(need(years - 1));
+  });
+
+  it('目標退休年齡只影響顯示的目標金額,不影響何時達成', () => {
+    expect(calculateFire({ ...flat, targetRetirementAge: 60 }).neutralFireYear).toBe(calculateFire(flat).neutralFireYear);
+  });
+
+  it('Monte Carlo 沒有波動時,達成年齡與中性情境一致(含通膨與稅率)', () => {
+    const input = { ...base, taxRate: 0.1 };
+    const mc = runMonteCarlo({ ...input, safeWithdrawalRate: 0.04, volatility: 0, simulations: 1, maxYears: 60 });
+    expect(Math.abs(mc.medianFireAge! - calculateFire(input).neutralFireAge!)).toBeLessThanOrEqual(1);
+    expect(mc.fireNumber).toBeCloseTo(calculateFire(input).fireNumber, -3);
   });
 });

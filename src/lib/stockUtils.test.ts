@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { maxCollateralUnits, normalizeCollateralShares } from './stockUtils';
+import { maxCollateralUnits, normalizeCollateralShares, stockLogoUrl } from './stockUtils';
 
 describe('擔保品整張規則', () => {
   it('台股最多可質押的張數 = 持股無條件捨去到整張', () => {
@@ -18,5 +18,16 @@ describe('擔保品整張規則', () => {
   it('美股以股計，只限制不超過持股', () => {
     expect(normalizeCollateralShares(15, 10, '美股')).toBe(10);
     expect(normalizeCollateralShares(7, 10, '美股')).toBe(7);
+  });
+});
+
+describe('stockLogoUrl', () => {
+  it('台股沒有圖示可抓,不發請求、也不把代號送給第三方', () => {
+    expect(stockLogoUrl('2330.TW')).toBeNull();
+    expect(stockLogoUrl('6488.TWO')).toBeNull();
+  });
+
+  it('美股回傳圖示網址', () => {
+    expect(stockLogoUrl('AAPL')).toBe('https://assets.parqet.com/logos/symbol/AAPL?variant=light');
   });
 });

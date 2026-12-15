@@ -34,6 +34,18 @@ describe('getQuotes', () => {
     expect(data['2330.TW']).toEqual({ price: 600, changePercent: 1.2, currency: 'TWD', shortName: '台積電' });
   });
 
+  it('標示是不是 ETF 或基金(Yahoo 沒給類型時省略)', async () => {
+    mockQuote.mockResolvedValue({
+      VOO: { regularMarketPrice: 600, currency: 'USD', quoteType: 'ETF' },
+      NVDA: { regularMarketPrice: 180, currency: 'USD', quoteType: 'EQUITY' },
+      XYZ: { regularMarketPrice: 1, currency: 'USD' },
+    });
+    const { data } = await getQuotes(['VOO', 'NVDA', 'XYZ']);
+    expect(data.VOO.isFund).toBe(true);
+    expect(data.NVDA.isFund).toBe(false);
+    expect(data.XYZ).not.toHaveProperty('isFund');
+  });
+
   it('60 秒內重複查同一組 symbols 會用快取,不再呼叫 yahoo-finance2', async () => {
     mockQuote.mockResolvedValue({
       AAPL: { regularMarketPrice: 200, regularMarketChangePercent: 0.5, currency: 'USD', shortName: 'Apple' },
@@ -67,6 +79,20 @@ describe('getQuotes', () => {
     expect(Object.keys(data)).toEqual(['GOOD']);
     await getQuotes(['DEAD', 'ZERO']);
     expect(mockQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it('Yahoo 這次漏回某一檔時,沿用一天內的上次報價(市值才不會跳回成本),並標記 stale', async () => {
+    vi.useFakeTimers();
+    mockQuote.mockResolvedValueOnce({ FLAKY: { regularMarketPrice: 50, regularMarketChangePercent: 0, currency: 'USD' } });
+    await getQuotes(['FLAKY']);
+    vi.advanceTimersByTime(61_000);
+    mockQuote.mockResolvedValue({});
+    for (let i = 0; i < 2; i++) {
+      const { data, stale } = await getQuotes(['FLAKY']);
+      expect(data.FLAKY?.price).toBe(50);
+      expect(stale).toBe(true);
+    }
+    vi.useRealTimers();
   });
 
   it('每個代號各自快取:不同組合只查尚未快取的代號', async () => {

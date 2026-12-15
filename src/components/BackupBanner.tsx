@@ -7,7 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { useBackup } from '../hooks/useBackup';
 import { useStickyState } from '../hooks/useStickyState';
 import { useAssetContext } from '../context/AssetContext';
-import { isDemoAssets } from '../lib/demoData';
+import { hasOwnAssetData } from '../lib/demoCleanup';
 
 function daysSince(isoDate: string): number {
   if (!isoDate) return Infinity;
@@ -30,7 +30,8 @@ export function BackupBanner() {
   const [dismissedAt, setDismissedAt] = useStickyState<string>('', 'compass-backup-banner-dismissed');
 
   if (sessionStatus !== 'unauthenticated') return null;
-  const hasOwnData = !isDemoAssets(assets) && (assets.some(c => c.items.length > 0) || liabilities.length > 0);
+  // 從範例開始、混著範例項目也算有自己的資料
+  const hasOwnData = hasOwnAssetData(assets, liabilities);
   if (!hasOwnData) return null;
 
   const days = daysSince(lastExportDate);
@@ -38,7 +39,7 @@ export function BackupBanner() {
   if (days < REMIND_DAYS || daysSince(dismissedAt) < REMIND_DAYS) return null;
 
   const handleExportNow = () => {
-    void exportBackup().then(() => toast('資料已匯出備份'));
+    void exportBackup().then(() => toast('備份已下載'));
   };
 
   return (

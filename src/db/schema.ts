@@ -1,6 +1,7 @@
 import {
   pgTable, text, integer, jsonb, timestamp, primaryKey,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import type { AdapterAccountType } from 'next-auth/adapters';
 
 // ── Auth.js 標準表(Drizzle Adapter)─────────────────────────────
@@ -35,6 +36,9 @@ function entityColumns() {
     version: integer('version').notNull().default(1),
     position: integer('position').notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    // data 的文字大小(位元組),由資料庫在寫入時自動計算;容量上限檢查直接加總這欄,
+    // 不必每次把使用者所有 jsonb 轉成文字
+    dataBytes: integer('data_bytes').generatedAlwaysAs(sql`octet_length(data::text)`),
   };
 }
 

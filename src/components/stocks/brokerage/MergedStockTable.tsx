@@ -34,12 +34,12 @@ export function MergedStockTable({ data }: { data: BrokerageSummaryData }) {
           <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
           <span>
             {concentrated.map(s => `${shortSymbol(s.symbol)}${s.name ? ` ${s.name}` : ''}（${weightOf(s.valueTWD).toFixed(1)}%）`).join('、')}
-            {' '}單檔超過總市值 {CONCENTRATION_PCT}%，留意集中風險。
+            {' '}單一個股超過總市值 {CONCENTRATION_PCT}%，留意集中風險。
           </span>
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-240">
+        <table className="w-full text-sm [&_td:first-child]:whitespace-nowrap [&_th]:whitespace-nowrap min-w-240">
           <thead>
             <tr className="text-xs text-gray-400 border-b border-gray-100">
               <th className="text-left font-medium px-6 py-3">標的</th>
@@ -58,7 +58,7 @@ export function MergedStockTable({ data }: { data: BrokerageSummaryData }) {
               const profit = s.valueTWD - s.costTWD;
               const weight = weightOf(s.valueTWD);
               const avg = s.shares > 0 ? s.nativeCost / s.shares : 0;
-              const isConcentrated = weight >= CONCENTRATION_PCT;
+              const isConcentrated = s.isSingle && weight >= CONCENTRATION_PCT;
               return (
                 <tr key={s.symbol} className="border-b border-gray-50 align-top hover:bg-slate-50">
                   <td className="px-6 py-4">

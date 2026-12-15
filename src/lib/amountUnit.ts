@@ -31,6 +31,10 @@ export function sanitizeAmountText(text: string): string {
   return s;
 }
 
+/** 日常收支超過這個金額時,多半是單位選錯 */
+const LARGE_DAILY_AMOUNT = 1_000_000;
+export const isUnusuallyLarge = (yuan: string): boolean => Math.abs(Number(yuan)) >= LARGE_DAILY_AMOUNT;
+
 /** 輸入框旁的換算提示文字 */
 export function amountHint(yuan: string, unit: AmountUnit): string {
   if (yuan === '') return '';

@@ -11,6 +11,14 @@ describe('entitySchemas', () => {
     expect(ok.success).toBe(true);
   });
 
+  it('保留資產項目的 updatedAt(逐項過期提醒用),不會在驗證時被去除', () => {
+    const parsed = assetCategorySchema.parse({
+      id: 'liquid', title: '流動資金', description: '', colorClass: '', bgClass: '', updatedAt: '',
+      items: [{ id: 'l1', name: '活存', amount: 1000, updatedAt: '2026-12-10T00:00:00.000Z' }],
+    });
+    expect(parsed.items[0].updatedAt).toBe('2026-12-10T00:00:00.000Z');
+  });
+
   it('拒絕 items 缺 amount 的 AssetCategory', () => {
     const bad = assetCategorySchema.safeParse({
       id: 'x', title: 't', description: '', colorClass: '', bgClass: '', updatedAt: '',

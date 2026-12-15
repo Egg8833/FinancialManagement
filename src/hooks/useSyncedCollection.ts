@@ -55,6 +55,15 @@ export function resolveCollectionView<T extends { id: string }>(
   return { items: state.items, loading: false, ready: true, cached: false };
 }
 
+/**
+ * 多份資料合併看:
+ * - ready:全部都載入成功(任一份載入失敗就不是),才能拿來計算並存檔
+ * - displayable:全部都有資料可顯示(載入成功,或有上次的本機快取)
+ */
+export function summarizeViews(views: Pick<CollectionView<unknown>, 'ready' | 'cached'>[]): { ready: boolean; displayable: boolean } {
+  return { ready: views.every(v => v.ready), displayable: views.every(v => v.ready || v.cached) };
+}
+
 export function useSyncedCollection<T extends { id: string }>(
   repo: EntityRepository<T>,
   onError: (e: unknown, reload: () => void) => void,
@@ -154,6 +163,8 @@ export function useSyncedCollection<T extends { id: string }>(
   }, [repo, onError, reload]);
 
   const replace = useCallback(async (data: T[]) => {
+    // 同 apply:資料尚未確認前,data 可能是以舊快取算出來的,整批覆蓋會蓋掉雲端的新資料
+    if (!readyRef.current) throw new Error('資料尚未載入完成');
     await repo.replaceAll(data);
     if (repoRef.current === repo) setState({ source: repo, items: data, status: 'ready' });
   }, [repo]);

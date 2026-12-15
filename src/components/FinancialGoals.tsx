@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Plus, Check, X, Target } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Plus, Target } from 'lucide-react';
 import { useGoals, usePortfolioSummary } from '../context/AppContext';
 import { useAssetContext } from '../context/AssetContext';
 import { useSettingsContext } from '../context/SettingsContext';
@@ -9,6 +9,9 @@ import type { FinancialGoal } from '../types';
 import { useToast } from '../context/ToastContext';
 import { resolveCurrentAmount } from '../lib/goalUtils';
 import { formatMoney } from '../lib/moneyFormat';
+import { hasErrors, validateEntry } from '../lib/formValidation';
+import { AmountInput } from './ui/AmountInput';
+import { Field, focusFirstError, inputClass, FormActions } from './ui/Field';
 import { removeById, restoreInto } from '../lib/undo';
 import { GOAL_TEMPLATES, type GoalTemplate } from '../lib/demoData';
 import { GOAL_ICON_LABELS, COLOR_OPTIONS } from './goals/goalMeta';
@@ -32,8 +35,15 @@ export function FinancialGoals() {
   const newHasLinks = newLinks.assetIds.length + newLinks.stockIds.length > 0;
   const { stocks, stockValues } = useStockValues();
 
+  const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const errors = validateEntry({ name: newName, amount: newTarget });
+  const shown = tried ? errors : {};
+  const closeForm = () => { setNewLinks({ assetIds: [], stockIds: [] }); setTried(false); setIsAdding(false); };
+
   const handleAdd = () => {
-    if (!newName.trim() || !newTarget) return;
+    setTried(true);
+    if (hasErrors(errors)) { focusFirstError(formRef.current); return; }
     const goal: FinancialGoal = {
       id: `goal-${Date.now()}`,
       name: newName.trim(),
@@ -46,10 +56,9 @@ export function FinancialGoals() {
       linkedStockIds: newLinks.stockIds.length ? newLinks.stockIds : undefined,
     };
     setGoals(prev => [...prev, goal]);
-    toast('已新增財務目標');
+    toast(`已新增目標「${goal.name}」`);
     setNewName(''); setNewTarget(''); setNewCurrent(''); setNewDeadline('');
-    setNewIcon('other'); setNewColor('#6366f1'); setNewLinks({ assetIds: [], stockIds: [] });
-    setIsAdding(false);
+    setNewIcon('other'); setNewColor('#6366f1'); closeForm();
   };
 
   const handleAddTemplate = (t: GoalTemplate) => {
@@ -105,38 +114,28 @@ export function FinancialGoals() {
       </div>
 
       {isAdding && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-4 space-y-3">
+        <div ref={formRef} className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-4 space-y-3" onKeyDown={e => { if (e.key === 'Escape') closeForm(); }}>
           <p className="text-sm font-bold text-indigo-700">新增財務目標</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="text"
-              placeholder="目標名稱 *"
-              value={newName}
-              onChange={e => setNewName(e.target.value)}
-              className="border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 bg-white"
-              autoFocus
-            />
-            <input
-              type="number"
-              placeholder="目標金額 *"
-              value={newTarget}
-              onChange={e => setNewTarget(e.target.value)}
-              className="border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 bg-white"
-            />
+            <Field label="目標名稱" error={shown.name}>
+              <input type="text" placeholder="例：購屋頭期款" value={newName} onChange={e => setNewName(e.target.value)} className={inputClass(shown.name)} autoFocus />
+            </Field>
+            <Field label="目標金額" error={shown.amount}>
+              <AmountInput scale="large" label="目標金額" value={newTarget} onChange={setNewTarget} className={inputClass(shown.amount)} />
+            </Field>
             {newHasLinks ? (
-              <div className="border border-indigo-200 rounded-lg px-3 py-2 text-sm bg-indigo-50 text-indigo-700 font-medium">
-                {showValues
-                  ? `${formatMoney(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: newLinks.assetIds, linkedStockIds: newLinks.stockIds }, assets, stockValues))}（連結自動計算）`
-                  : '****'}
+              <div>
+                <p className="text-xs text-gray-500 mb-1">目前已存</p>
+                <p className="border border-indigo-200 rounded-lg px-3 py-2 text-sm bg-indigo-50 text-indigo-700 font-medium">
+                  {showValues
+                    ? `${formatMoney(resolveCurrentAmount({ currentAmount: 0, linkedAssetItemIds: newLinks.assetIds, linkedStockIds: newLinks.stockIds }, assets, stockValues))}（連結自動計算）`
+                    : '****'}
+                </p>
               </div>
             ) : (
-              <input
-                type="number"
-                placeholder="目前已存（選填）"
-                value={newCurrent}
-                onChange={e => setNewCurrent(e.target.value)}
-                className="border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 bg-white"
-              />
+              <Field label="目前已存（選填）">
+                <AmountInput scale="large" label="目前已存" value={newCurrent} onChange={setNewCurrent} className={inputClass()} />
+              </Field>
             )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -146,7 +145,7 @@ export function FinancialGoals() {
                 type="date"
                 value={newDeadline}
                 onChange={e => setNewDeadline(e.target.value)}
-                className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 bg-white"
+                className={inputClass()}
               />
             </div>
             <div>
@@ -185,14 +184,7 @@ export function FinancialGoals() {
               ))}
             </div>
           </div>
-          <div className="flex gap-2 justify-end">
-            <button onClick={handleAdd} className="flex items-center gap-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
-              <Check className="w-4 h-4" /> 新增
-            </button>
-            <button aria-label="取消" title="取消" onClick={() => { setNewLinks({ assetIds: [], stockIds: [] }); setIsAdding(false); }} className="flex items-center gap-1 px-3 py-2 bg-white text-gray-500 border border-gray-200 rounded-lg text-sm hover:bg-gray-50">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          <FormActions submitLabel="新增" onSubmit={handleAdd} onCancel={closeForm} />
         </div>
       )}
 
@@ -200,7 +192,7 @@ export function FinancialGoals() {
         <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center">
           <Target className="w-8 h-8 text-gray-300 mx-auto mb-2" />
           <p className="text-sm text-gray-400 mb-1">尚無財務目標</p>
-          <p className="text-xs text-gray-400">設定購屋、退休、緊急備用金等目標，追蹤存款進度</p>
+          <p className="text-xs text-gray-400">設定購屋、退休、緊急預備金等目標，追蹤存款進度</p>
           <p className="text-xs text-gray-500 mt-4 mb-2 font-medium">不知道從哪開始？點一下快速建立：</p>
           <div className="flex flex-wrap justify-center gap-2">
             {GOAL_TEMPLATES.map(t => (

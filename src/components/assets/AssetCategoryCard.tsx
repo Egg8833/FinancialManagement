@@ -13,9 +13,11 @@ import {
 import type { AssetCategory } from '../../types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
-import { staleMonths } from '../../lib/dateUtils';
+import { STALE_ASSET_MONTHS } from '../../lib/dateUtils';
+import { itemStaleMonths, staleItemsOf } from '../../lib/assetFreshness';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { EditableAssetRow, SortableAssetRow, AddAssetRow } from './AssetRows';
+import { inputClass, primaryButton, secondaryButton } from '../ui/Field';
 import type { AssetDraft } from './assetForm';
 
 const CARD_COLOR_OPTIONS = [
@@ -32,6 +34,8 @@ const CARD_COLOR_OPTIONS = [
 interface AssetCategoryCardProps {
   category: AssetCategory;
   onUpdateAsset: (categoryId: string, itemId: string, draft: AssetDraft) => void;
+  /** 確認這些項目的金額仍正確(清除過期提醒) */
+  onConfirmAssets: (categoryId: string, itemIds: string[]) => void;
   onDeleteAsset: (categoryId: string, itemId: string) => void;
   onAddAsset: (categoryId: string, draft: AssetDraft) => void;
   onReorderAssetItems?: (categoryId: string, orderedIds: string[]) => void;
@@ -39,7 +43,7 @@ interface AssetCategoryCardProps {
   onDeleteCategory?: (id: string) => void;
 }
 
-export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
+export function AssetCategoryCard({ category, onUpdateAsset, onConfirmAssets, onDeleteAsset, onAddAsset, onReorderAssetItems, onUpdateCategory, onDeleteCategory }: AssetCategoryCardProps) {
   const fmt = useMoneyFormat();
   const [isEditingCard, setIsEditingCard] = useState(false);
   const [confirmDeleteCard, setConfirmDeleteCard] = useState(false);
@@ -50,8 +54,14 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
   const { toast } = useToast();
 
   const categoryTotal = category.items.reduce((sum, item) => sum + item.amount, 0);
-  // 有手動項目、但超過 3 個月沒修改:提醒更新(股票等自動項目不算)
-  const stale = category.items.some(i => !i.id.startsWith('auto-')) ? staleMonths(category.updatedAt) : null;
+  // 還沒有項目:不顯示 NT$0,說明與「新增項目」靠近一點,空白新手的首頁短一些
+  const isEmpty = category.items.length === 0;
+  // 太久沒更新的手動項目(股票等自動項目不算)
+  const staleItems = staleItemsOf(category);
+  const confirmItems = (ids: string[]) => {
+    onConfirmAssets(category.id, ids);
+    toast('已確認金額仍正確');
+  };
 
   // 自動同步項目（如股票市值）只在總覽計算時併入，不是真正存在於此分類的
   // 項目，不能被排序或編輯，故排除在拖曳排序清單之外，維持固定顯示在最後。
@@ -112,7 +122,7 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
               type="text"
               value={editTitle}
               onChange={e => setEditTitle(e.target.value)}
-              className="w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500"
+              className={inputClass()}
               autoFocus
             />
           </div>
@@ -122,7 +132,7 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
               type="text"
               value={editDesc}
               onChange={e => setEditDesc(e.target.value)}
-              className="w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500"
+              className={inputClass()}
               placeholder="簡短描述此類別"
             />
           </div>
@@ -139,40 +149,36 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
             </div>
           </div>
           <div className="flex gap-2 pt-1">
-            <button onClick={handleSaveCard} className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700">
+            <button onClick={handleSaveCard} className={primaryButton}>
               <Check className="w-3.5 h-3.5" /> 儲存
             </button>
-            <button onClick={handleCancelEdit} className="flex items-center gap-1 px-3 py-1.5 bg-white text-gray-500 border border-gray-200 rounded-lg text-xs hover:bg-gray-50">
+            <button onClick={handleCancelEdit} className={secondaryButton}>
               <X className="w-3.5 h-3.5" /> 取消
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex justify-between items-start mb-4">
+        <div className={`flex justify-between items-start ${isEmpty ? 'mb-2' : 'mb-4'}`}>
           <div>
             <div className="flex flex-wrap items-center gap-1.5 mb-2">
               <div className={`inline-block px-3 py-1 rounded-full ${category.bgClass} text-xs font-medium text-gray-700 border border-white/50`}>
                 {category.title}
               </div>
-              {stale !== null && (
+              {staleItems.length > 0 && (
                 <button
-                  onClick={() => {
-                    onUpdateCategory?.(category.id, category.title, category.description, category.colorClass, category.bgClass);
-                    toast('已確認金額仍正確');
-                  }}
-                  disabled={!onUpdateCategory}
+                  onClick={() => confirmItems(staleItems.map(i => i.id))}
                   className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-medium hover:bg-amber-100 transition-colors"
-                  title="金額可能已經變了：有變就點項目上的鉛筆更新；沒變的話點這裡確認，提醒就會消失。"
+                  title={`${staleItems.map(i => i.name).join('、')}超過 ${STALE_ASSET_MONTHS} 個月沒更新。金額有變就點項目上的鉛筆更新；都沒變的話點這裡一次確認，提醒就會消失。`}
                 >
-                  {stale} 個月沒更新 · 確認仍正確
+                  {staleItems.length} 項太久沒更新 · 全部仍正確
                 </button>
               )}
             </div>
-            <h4 className="font-bold text-2xl text-gray-900">{fmt.money(categoryTotal)}</h4>
+            {!isEmpty && <h4 className="font-bold text-2xl text-gray-900">{fmt.money(categoryTotal)}</h4>}
           </div>
           <div className="flex items-center gap-1 mt-1">
             {(onUpdateCategory || onDeleteCategory) && (
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex gap-1 reveal-on-hover">
                 {onUpdateCategory && (
                   <button aria-label="編輯類別" title="編輯類別" onClick={startEditCard} className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg">
                     <Pencil className="w-3.5 h-3.5" />
@@ -197,10 +203,10 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
         </div>
       )}
 
-      {!isEditingCard && <p className="text-sm text-gray-500 mb-4">{category.description}</p>}
+      {!isEditingCard && <p className={`text-sm text-gray-500 ${isEmpty ? 'mb-2' : 'mb-4'}`}>{category.description}</p>}
 
       {!collapsed && (
-        <div className="space-y-1 pt-4 border-t border-gray-50 flex-grow">
+        <div className={`space-y-1 flex-grow ${isEmpty ? '' : 'pt-4 border-t border-gray-50'}`}>
           {onReorderAssetItems ? (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={realItems.map(i => i.id)} strategy={verticalListSortingStrategy}>
@@ -208,6 +214,8 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
                   <SortableAssetRow
                     key={item.id}
                     item={item}
+                    staleMonths={itemStaleMonths(category, item)}
+                    onConfirm={() => confirmItems([item.id])}
                     onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                     onDelete={() => onDeleteAsset(category.id, item.id)}
                   />
@@ -219,6 +227,8 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
               <EditableAssetRow
                 key={item.id}
                 item={item}
+                staleMonths={itemStaleMonths(category, item)}
+                onConfirm={() => confirmItems([item.id])}
                 onUpdate={draft => onUpdateAsset(category.id, item.id, draft)}
                 onDelete={() => onDeleteAsset(category.id, item.id)}
               />
@@ -240,7 +250,8 @@ export function AssetCategoryCard({ category, onUpdateAsset, onDeleteAsset, onAd
 
       {confirmDeleteCard && (
         <ConfirmDialog
-          message={`確定要刪除「${category.title}」整個類別及其所有項目嗎？`}
+          message={`會刪除「${category.title}」類別和裡面的 ${category.items.length} 個項目，無法復原。`}
+          confirmLabel="刪除類別"
           onConfirm={handleDeleteCard}
           onCancel={() => setConfirmDeleteCard(false)}
         />

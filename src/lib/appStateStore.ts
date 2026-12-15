@@ -24,6 +24,25 @@ export interface AppStateStoreOptions {
   initialMap?: Record<string, unknown>;
 }
 
+/** 以 JSON 內容比較兩個值(參考不同但內容相同視為相同) */
+/** 物件鍵依字母排序後序列化:雲端 jsonb 會重排鍵的順序,不能讓順序差異被當成「值變了」 */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_k, v: unknown) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+    const obj = v as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(obj).sort().map(k => [k, obj[k]]));
+  });
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  try {
+    return stableJson(a) === stableJson(b);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 雲端模式的 app_state 鍵值 store(與 React 無關,便於測試)。
  *
@@ -89,6 +108,8 @@ export function createAppStateStore(repo: EntityRepository<StateEntry>, opts: Ap
    */
   async function commit(key: string, value: unknown, rebase?: () => unknown): Promise<boolean> {
     if (snapshot.status !== 'ready') return false;
+    // 與雲端已確認的值相同、也沒有同鍵寫入在途:不必送出(例如背景同步算出的結果沒變)
+    if (!inflight.has(key) && key in confirmed && sameJson(confirmed[key], value)) return true;
 
     const mySeq = ++seq;
     latestSeq.set(key, mySeq);

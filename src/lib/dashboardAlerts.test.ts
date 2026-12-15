@@ -32,7 +32,7 @@ describe('dashboardAlerts', () => {
     expect(hidden).not.toContain('5,000');
   });
 
-  it('現金彈藥不足 3 個月', () => {
+  it('緊急預備金不足 3 個月', () => {
     const [a] = dashboardAlerts({ ...ok, runwayMonths: 2.46 });
     expect(a).toMatchObject({ href: '/cashflow', cta: '查看現金流' });
     expect(a.message).toContain('2.5 個月');

@@ -32,7 +32,7 @@ export function CashflowFilterBar({ filterType, onFilterType, filterKeyword, onF
           placeholder="搜尋項目名稱..."
           value={filterKeyword}
           onChange={e => onFilterKeyword(e.target.value)}
-          className="flex-1 text-sm outline-none text-gray-700 placeholder-gray-400 bg-transparent"
+          className="flex-1 min-w-0 text-sm outline-none text-gray-700 placeholder-gray-400 bg-transparent"
         />
         {filterKeyword && (
           <button aria-label="清除搜尋" title="清除搜尋" onClick={() => onFilterKeyword('')} className="text-gray-400 hover:text-gray-600">

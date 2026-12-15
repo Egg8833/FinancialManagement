@@ -6,6 +6,11 @@ export function localDateStr(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/** 把本地日期存成 ISO 時間(取當地中午),之後取前 10 碼或轉回本地日期都是同一天 */
+export function localNoonIso(dateStr: string = localDateStr()): string {
+  return new Date(`${dateStr}T12:00:00`).toISOString();
+}
+
 /**
  * 對 YYYY-MM-DD 字串加減月份,月底自動夾到該月最後一天(1/31 + 1 個月 = 2/28),
  * 純字串/整數運算,不受執行環境時區影響。

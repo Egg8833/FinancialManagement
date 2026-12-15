@@ -1,11 +1,14 @@
 "use client";
 import { useState, memo } from 'react';
-import { CreditCard, Pencil, Trash2, Check, X, HandCoins } from 'lucide-react';
+import { CreditCard, Pencil, Trash2, HandCoins } from 'lucide-react';
 import type { LoanItem } from '../../types';
 import { useLoanContext } from '../../context/LoanContext';
 import { useToast } from '../../context/ToastContext';
 import { RepayPanel } from './RepayPanel';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
+import { AmountInput } from '../ui/AmountInput';
+import { Field, inputClass, FormActions } from '../ui/Field';
+import { hasErrors, validateLoan } from '../../lib/formValidation';
 
 export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelete, onUpdate }: {
   loan: LoanItem; onDelete: () => void; onUpdate: (d: Partial<LoanItem>) => void;
@@ -27,7 +30,10 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
     setIsEditing(true);
   };
 
+  const errors = validateLoan({ name: loan.name, principal: ep, initialPrincipal: '', rate: er, payment: em, payDay: '', remainPeriods: '', totalPeriods: '' }, 'revolving');
+
   const handleSave = () => {
+    if (hasErrors(errors)) return;
     onUpdate({ principal: Number(ep) || 0, interestRate: Number(er) || 0, monthlyPayment: Number(em) || 0 });
     setIsEditing(false);
   };
@@ -38,15 +44,12 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
         <span className="font-bold text-gray-800">{loan.name}（{loan.bank}）</span>
         <button aria-label="刪除貸款" title="刪除貸款" onClick={onDelete} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
       </div>
-      <div className="grid grid-cols-3 gap-3">
-        <div><label className="block text-xs text-gray-500 mb-1">目前借款餘額</label><input type="number" value={ep} onChange={e => setEp(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">年利率 (%)</label><input type="number" step="0.01" value={er} onChange={e => setEr(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label className="block text-xs text-gray-500 mb-1">每月扣息</label><input type="number" value={em} onChange={e => setEm(e.target.value)} className="w-full border rounded-lg p-2 text-sm" /></div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Field label="目前借款餘額" error={errors.principal}><AmountInput scale="large" label="目前借款餘額" value={ep} onChange={setEp} className={inputClass(errors.principal)} /></Field>
+        <Field label="年利率 (%)" error={errors.rate}><input type="number" step="0.01" value={er} onChange={e => setEr(e.target.value)} className={inputClass(errors.rate)} /></Field>
+        <Field label="每月扣息" error={errors.payment}><AmountInput label="每月扣息" value={em} onChange={setEm} className={inputClass(errors.payment)} /></Field>
       </div>
-      <div className="mt-4 flex gap-2">
-        <button onClick={handleSave} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 flex items-center gap-1"><Check className="w-4 h-4" /> 儲存</button>
-        <button onClick={() => setIsEditing(false)} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm flex items-center gap-1"><X className="w-4 h-4" /> 取消</button>
-      </div>
+      <FormActions className="mt-4" submitLabel="儲存" onSubmit={handleSave} onCancel={() => setIsEditing(false)} />
     </div>
   );
 

@@ -11,6 +11,8 @@ export const SITE_INFO = {
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'egg8833dev@gmail.com',
   /** 隱私權政策/服務條款生效日 */
   effectiveDate: '2026 年 12 月 8 日',
+  /** 隱私權政策最後修改日(加入造訪紀錄 Cookie 與匿名使用統計) */
+  privacyUpdatedDate: '2026 年 12 月 12 日',
   /** 雲端資料存放地區(Neon 資料庫 + Vercel 伺服器) */
   dataRegion: '美國東部（Neon 資料庫 us-east-1、Vercel 伺服器）',
   /** 合意管轄法院 */
@@ -23,3 +25,12 @@ export const INVESTMENT_DISCLAIMER =
 
 export const QUOTE_SOURCE_NOTICE =
   '報價資料來源：Yahoo Finance、臺灣證券交易所，可能延遲或有誤，實際價格以券商／交易所為準。';
+
+/** 網站正式網址(sitemap、分享預覽、canonical 用)。只在伺服器端呼叫並傳入 process.env */
+export function resolveSiteUrl(env: Record<string, string | undefined>): string {
+  // VERCEL_PROJECT_PRODUCTION_URL 由 Vercel 自動提供(不含 https://);有自訂網域時為自訂網域
+  const url = env.NEXT_PUBLIC_SITE_URL
+    || (env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`)
+    || 'http://localhost:3000';
+  return url.replace(/\/+$/, '');
+}

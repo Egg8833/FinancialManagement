@@ -58,7 +58,11 @@ export const test = base.extend<{ seeded: Page }>({
 
 export { expect };
 
-/** 頁面是否出現橫向捲軸(手機版面被撐開) */
+/**
+ * 頁面是否出現橫向捲軸(手機版面被撐開)。
+ * 跟裝置寬度比:手機瀏覽器會把可視寬度放大到內容寬度,只比 clientWidth 抓不到。
+ */
 export async function hasHorizontalOverflow(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+  const width = page.viewportSize()!.width;
+  return page.evaluate(w => document.documentElement.scrollWidth > w + 1, width);
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { buildBackup, applyBackup, BACKUP_VERSION, type ApplyBackupSetters, type BuildBackupInput } from './backup';
+import { buildBackup, applyBackup, BACKUP_VERSION, BACKUP_SKIPPED_STATE_KEYS, type ApplyBackupSetters, type BuildBackupInput } from './backup';
+import { APP_STATE_KEYS } from './appStateKeys';
 
 const baseInput: BuildBackupInput = {
   assets: [{ id: 'a1', title: '流動', description: '', colorClass: '', bgClass: '', updatedAt: '', items: [{ id: 'i1', name: '現金', amount: 100 }] }],
@@ -176,5 +177,55 @@ describe('backup v2 欄位', () => {
     const setFxRates2 = vi.fn();
     await applyBackup({ assets: [], usdToTwd: 30.5, fxRates: { USD: 31, JPY: 0.2 } }, { ...makeSetters(), setFxRates: setFxRates2 });
     expect(setFxRates2).toHaveBeenCalledWith({ USD: 31, JPY: 0.2 });
+  });
+});
+
+describe('備份完整性(防止新增資料卻漏了備份)', () => {
+  // Required<>:BuildBackupInput 新增欄位時,這裡沒補就編譯失敗
+  const fullInput: Required<BuildBackupInput> = {
+    ...baseInput,
+    stakingItems: [{ id: 'p1' } as never],
+    loans: [{ id: 'loan1' } as never],
+    stockItems: [{ id: 'st1' } as never],
+    monthlyRecords: { '2026-01': {} as never },
+    cashflowTemplate: { income: [{ id: 'in1' } as never], expense: [] },
+    annualEntries: [{ id: 'ae1' } as never],
+    borrowingLimits: { 'b1': 100 },
+    goals: [{ id: 'g1' } as never],
+    dividendRecords: [{ id: 'd1' } as never],
+    categoryBudgets: { 餐飲: 5000 },
+    fireSettings: { age: 30 } as never,
+    lifeEvents: [{ id: 'le1' } as never],
+    reportSchedule: 'weekly',
+    dividendReminder: true,
+    priceAlertEmail: true,
+    creditCards: [{ id: 'cc1' } as never],
+    insurancePolicies: [{ id: 'ip1' } as never],
+    billReminder: true,
+    fxRates: { USD: 32 },
+    fxAutoUpdate: false,
+  };
+
+  /** 備份欄位 → 還原時呼叫的 setter 名稱 */
+  const setterFor = (field: string): keyof ApplyBackupSetters => ({
+    assets: 'replaceAssets', liabilities: 'replaceLiabilities', snapshots: 'replaceSnapshots', stakingItems: 'setPledgeItems',
+  } as Record<string, keyof ApplyBackupSetters>)[field] ?? (`set${field[0].toUpperCase()}${field.slice(1)}` as keyof ApplyBackupSetters);
+
+  it('每個欄位匯出後都能原樣還原', async () => {
+    const setters = Object.fromEntries(
+      (Object.keys(fullInput)).map(f => [setterFor(f), vi.fn().mockResolvedValue(undefined)]),
+    ) as unknown as Required<ApplyBackupSetters>;
+    await applyBackup(buildBackup(fullInput) as unknown as Record<string, unknown>, setters);
+    for (const [field, value] of Object.entries(fullInput)) {
+      expect(setters[setterFor(field)], `${field} 沒有還原`).toHaveBeenCalledWith(value);
+    }
+  });
+
+  it('雲端同步的每個鍵都在備份裡,不備份的必須明列原因', () => {
+    const fields = new Set(Object.keys(fullInput));
+    const missing = APP_STATE_KEYS.filter(k => !fields.has(k) && !(k in BACKUP_SKIPPED_STATE_KEYS));
+    expect(missing).toEqual([]);
+    // 明列不備份的鍵也必須真的存在,避免清單過期
+    for (const k of Object.keys(BACKUP_SKIPPED_STATE_KEYS)) expect(APP_STATE_KEYS).toContain(k);
   });
 });

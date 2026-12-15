@@ -4,7 +4,7 @@ import { createSharedCache, type CacheHit } from '../server/sharedCache';
 import { OPEN_TTL_MS, quoteTtlMs } from './quoteFreshness';
 
 
-export type Quote = { price: number; changePercent: number; change?: number; currency: string; shortName?: string };
+export type Quote = { price: number; changePercent: number; change?: number; currency: string; shortName?: string; isFund?: boolean };
 export type QuoteResult = Record<string, Quote>;
 
 /**
@@ -18,6 +18,8 @@ const quoteCache = createSharedCache<Quote | null>({
 });
 /** 進行中的查詢:同一實例內同一代號同時只查一次 */
 const inflight = new Map<string, Promise<QuoteResult>>();
+/** Yahoo 的標的類型中,本身就是一籃子標的的類型 */
+const FUND_TYPES = new Set(['ETF', 'MUTUALFUND']);
 
 async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
   const hasTW = symbols.some(s => s.endsWith('.TW') || s.endsWith('.TWO'));
@@ -43,6 +45,7 @@ async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
       ...(typeof quote.regularMarketChange === 'number' ? { change: quote.regularMarketChange } : {}),
       currency: quote.currency ?? 'USD',
       shortName,
+      ...(quote.quoteType ? { isFund: FUND_TYPES.has(quote.quoteType) } : {}),
     };
   }
   return result;
@@ -50,7 +53,7 @@ async function fetchQuotes(symbols: string[]): Promise<QuoteResult> {
 
 /**
  * 依代號個別快取(盤中 5 分鐘、收盤後較長,跨實例共用),只向 Yahoo 查快取中沒有(或已過期)的代號;同一代號進行中的查詢共用。
- * 查詢失敗時,有舊快取的代號回傳舊資料並標記 stale:true;所有代號都沒有任何資料時才把錯誤往外丟。
+ * 查詢失敗或漏回某一檔時,有舊快取的代號回傳舊資料並標記 stale:true;所有代號都沒有任何資料時才把錯誤往外丟。
  */
 export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult; stale: boolean }> {
   const unique = [...new Set(symbols)];
@@ -74,7 +77,9 @@ export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult;
     // 寫入快取也在 promise 內等完成:serverless 回應送出後可能被凍結,背景寫入不可靠
     const batch = fetchQuotes(toFetch).then(async result => {
       const now = new Date();
-      await quoteCache.setMany(toFetch.map(sym => [sym, result[sym] ?? null, quoteTtlMs(sym, now)]));
+      // 這次漏回、但還留有上次報價的代號不寫入:覆蓋成「沒有價格」會讓市值跳回成本(舊報價最多留 1 天)
+      const known = toFetch.filter(sym => result[sym] || !cachedHits.get(sym)?.value);
+      await quoteCache.setMany(known.map(sym => [sym, result[sym] ?? null, quoteTtlMs(sym, now)]));
       return result;
     });
     toFetch.forEach(sym => inflight.set(sym, batch));
@@ -96,7 +101,6 @@ export async function getQuotes(symbols: string[]): Promise<{ data: QuoteResult;
   const missing = unique.filter(sym => !(sym in data));
   for (const sym of missing) {
     if (fetched[sym]) { data[sym] = fetched[sym]; continue; }
-    if (lastError === undefined) continue; // 查詢成功但沒有有效價格
     const old = cachedHits.get(sym);
     if (old?.value) { data[sym] = old.value; stale = true; }
   }

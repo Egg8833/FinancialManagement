@@ -8,6 +8,7 @@ import {
   simulatePortfolio,
   repaymentForTargetRatio,
   collateralForTargetRatio,
+  pledgeCallPrices,
 } from './pledgeCalc';
 import type { PledgeItem, StockItem, StockQuote } from '../types';
 
@@ -108,6 +109,11 @@ describe('getPledgeAlertLevel', () => {
 });
 
 describe('buildReportPledgeRatios', () => {
+  it('沒有擔保品市值(未設定或無報價)不算危險,也沒有追繳缺口', () => {
+    const [r] = buildReportPledgeRatios([{ platform: 'A', ratio: 0, borrowValue: 1000000, collateralValue: 0 }]);
+    expect(r).toMatchObject({ isRed: false, isYellow: false, shortage: 0 });
+  });
+
   it('維持率 < 130% 標記 isRed,並計算追繳缺口 shortage', () => {
     const [r] = buildReportPledgeRatios([{ platform: 'A', ratio: 100, borrowValue: 1000000, collateralValue: 1000000 }]);
     expect(r.isRed).toBe(true);
@@ -276,5 +282,76 @@ describe('simulatePortfolio', () => {
     expect(r.accounts).toEqual([]);
     expect(r.worst).toBeNull();
     expect(r.total.after.isCleared).toBe(true);
+  });
+});
+
+describe('pledgeCallPrices', () => {
+  const held = (o: Partial<StockItem>): StockItem =>
+    ({ id: Math.random().toString(), symbol: '0050.TW', shares: 10_000, avgCost: 0, collateralShares: 10_000, platform: '元大', ...o });
+  const q: Record<string, StockQuote> = {
+    '0050.TW': { price: 100, changePercent: 0, currency: 'TWD' },
+    '2330.TW': { price: 500, changePercent: 0, currency: 'TWD' },
+  };
+
+  it('單檔:算出還能跌幾 % 與碰到追繳線的股價', () => {
+    // 擔保品 100 萬、借 50 萬:追繳線 65 萬 → 跌 35%、65 元
+    const r = pledgeCallPrices('元大', 500_000, [held({})], q, 32)!;
+    expect(r.dropPct).toBeCloseTo(35);
+    expect(r.holdings).toEqual([{ symbol: '0050.TW', price: 100, callPrice: expect.closeTo(65) }]);
+  });
+
+  it('多檔以相同跌幅計算;同代號分筆合併成一列,只看這個平台', () => {
+    const r = pledgeCallPrices('元大', 1_000_000, [
+      held({ shares: 5_000, collateralShares: 5_000 }), held({ shares: 5_000, collateralShares: 5_000 }),
+      held({ symbol: '2330.TW', shares: 2_000, collateralShares: 2_000 }),
+      held({ platform: '永豐' }),
+    ], q, 32)!;
+    // 擔保品 200 萬、追繳線 130 萬 → 跌 35%
+    expect(r.dropPct).toBeCloseTo(35);
+    expect(r.holdings.map(h => [h.symbol, Math.round(h.callPrice)])).toEqual([['0050.TW', 65], ['2330.TW', 325]]);
+  });
+
+  it('已低於追繳線、沒有借款或沒有擔保品時不提供', () => {
+    expect(pledgeCallPrices('元大', 900_000, [held({})], q, 32)).toBeNull();
+    expect(pledgeCallPrices('元大', 0, [held({})], q, 32)).toBeNull();
+    expect(pledgeCallPrices('元大', 500_000, [held({ collateralShares: 0 })], q, 32)).toBeNull();
+  });
+});
+
+describe('擔保品暫時查不到報價', () => {
+  const held = (symbol: string, avgCost: number): StockItem =>
+    ({ id: symbol, symbol, shares: 1_000, avgCost, collateralShares: 1_000, platform: '元大' });
+  const pledge = (value: number) => [{ id: 'p', name: '借款', protocol: '元大', amount: value, value, apy: 2.5 } as PledgeItem];
+  const q: Record<string, StockQuote> = { '0050.TW': { price: 1_000, changePercent: 0, currency: 'TWD' } };
+
+  it('缺報價的以成本估計後仍安全時,不發警示(避免誤報追繳)', () => {
+    // 有報價 100 萬、缺報價的成本 100 萬,借 100 萬:只看有報價的是 100%(誤報),實際約 200%
+    const ratios = computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1), held('2330.TW', 1_000_000)], q, 32);
+    expect(ratios[0]).toMatchObject({ unquoted: ['2330.TW'], ratio: expect.closeTo(200), collateralValue: 2_000_000 });
+    expect(getPledgeAlertLevel(ratios)).toBeNull();
+  });
+
+  it('缺報價的以成本估計後仍低於追繳線時,照樣警示', () => {
+    const ratios = computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1), held('2330.TW', 100_000)], q, 32);
+    expect(getPledgeAlertLevel(ratios)).toEqual({ level: 'danger', platform: '元大', ratio: expect.closeTo(110) });
+  });
+
+  it('負債頁的擔保品市值與警示用同一個數字', () => {
+    const stocks = [held('0050.TW', 1), held('2330.TW', 100_000)];
+    expect(computeCollateralByPlatform(stocks, q, 32)['元大']).toBe(computePledgeRatios(pledge(1), stocks, q, 32)[0].collateralValue);
+  });
+
+  it('整個平台都沒有報價時不估計,也不發警示', () => {
+    const ratios = computePledgeRatios(pledge(1_000_000), [held('2330.TW', 100_000)], q, 32);
+    expect(ratios[0]).toMatchObject({ ratio: 0, collateralValue: 0, unquoted: ['2330.TW'] });
+    expect(getPledgeAlertLevel(ratios)).toBeNull();
+  });
+
+  it('擔保品不完整時不提供追繳價', () => {
+    expect(pledgeCallPrices('元大', 500_000, [held('0050.TW', 1), held('2330.TW', 100_000)], q, 32)).toBeNull();
+  });
+
+  it('報價都有時沒有 unquoted', () => {
+    expect(computePledgeRatios(pledge(1_000_000), [held('0050.TW', 1)], q, 32)[0].unquoted).toBeUndefined();
   });
 });

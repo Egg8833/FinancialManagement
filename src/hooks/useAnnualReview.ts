@@ -9,6 +9,7 @@ import { useCashFlowContext } from '../context/CashFlowContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useCashflowSources } from './useCashflowSources';
 import { positionTWD } from '../lib/stockCalc';
+import { spansRuleChange } from '../lib/healthScore';
 import { resolveCurrentAmount } from '../lib/goalUtils';
 import { annualDebtCost } from '../lib/annualDebtCost';
 import { fetchHistoryBars } from '../lib/apiClient';
@@ -95,7 +96,10 @@ export function useAnnualReview(year: number, today: string) {
     const inYear = snapshots.filter(s => s.date.startsWith(String(year)) && typeof s.healthScore === 'number')
       .sort((a, b) => a.date.localeCompare(b.date));
     if (inYear.length < 2) return null;
-    return { from: inYear[0].healthScore!, to: inYear[inYear.length - 1].healthScore! };
+    return {
+      from: inYear[0].healthScore!, to: inYear[inYear.length - 1].healthScore!,
+      rulesChanged: spansRuleChange(inYear.map(s => s.date)),
+    };
   }, [snapshots, year]);
 
   const goalStats = useMemo(() => {

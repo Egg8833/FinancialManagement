@@ -1,0 +1,208 @@
+/* 首頁介紹頁:自帶色票,不跟 app 的深色模式對應(html.dark 會重新對應 Tailwind 色彩) */
+.page {
+  --ink: #1e1b4b;
+  --ink-soft: #4b4a6b;
+  --brand: #4f46e5;
+  --brand-deep: #4338ca;
+  --paper: #f6f6fb;
+  --rule: #dcdcef;
+  --rise: #e11d48;
+  --fall: #059669;
+  min-height: 100vh;
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+}
+
+.header {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.logo { width: 32px; height: 32px; }
+.headerLink {
+  color: var(--brand);
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.headerLink:hover { background: #ebeaff; }
+
+.hero {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 24px 72px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 48px;
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .hero { grid-template-columns: 1fr 1.05fr; gap: 64px; padding-top: 64px; padding-bottom: 96px; }
+}
+
+/* html.dark main h1 等全域規則的權重較低,這裡用 .page h1 蓋過 */
+.page h1.title {
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.lead {
+  margin-top: 20px;
+  font-size: 1.0625rem;
+  color: var(--ink-soft);
+  max-width: 34em;
+}
+.actions {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: background-color .15s, border-color .15s;
+}
+.primary { background: var(--brand); color: #fff; }
+.primary:hover { background: var(--brand-deep); }
+.secondary { border: 1.5px solid var(--rule); color: var(--ink); background: #fff; }
+.secondary:hover { border-color: var(--brand); }
+.primary:focus-visible,
+.secondary:focus-visible,
+.headerLink:focus-visible,
+.footerLinks a:focus-visible {
+  outline: 3px solid #a5b4fc;
+  outline-offset: 2px;
+}
+.note {
+  margin-top: 14px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* 主視覺:範例淨資產走勢 */
+.chart {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  padding: 24px 24px 18px;
+}
+.chartHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+.chartHead strong {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.svg { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+.grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 3 5; }
+.line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) both;
+}
+.axis { fill: var(--ink-soft); font-size: 13px; }
+.dot { fill: var(--brand); }
+.dotHalo { fill: var(--brand); opacity: .18; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .line { animation: none; }
+}
+
+.months {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  font-size: 0.8125rem;
+}
+.months li { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--ink-soft); }
+.up { color: var(--rise); font-weight: 600; }
+.down { color: var(--fall); font-weight: 600; }
+.caption { margin-top: 14px; font-size: 0.8125rem; color: var(--ink-soft); }
+
+.section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 56px 24px;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 960px) {
+  .section { grid-template-columns: 280px 1fr; gap: 64px; padding: 72px 24px; }
+}
+.page h2.h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.features { margin: 0; display: grid; gap: 24px; }
+@media (min-width: 640px) {
+  .features { grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 28px; }
+}
+.feature dt { font-weight: 700; font-size: 1.0625rem; }
+.feature dd { margin: 4px 0 0; color: var(--ink-soft); max-width: 30em; }
+
+.closing {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.closingText { font-size: 1.25rem; font-weight: 700; }
+
+.footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  display: grid;
+  gap: 8px;
+}
+.footerLinks { display: flex; gap: 16px; }
+.footerLinks a { text-decoration: underline; text-underline-offset: 3px; }

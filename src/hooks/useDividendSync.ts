@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useStockContext } from '../context/StockContext';
 import { useToast } from '../context/ToastContext';
-import {
-  buildAutoDividendRecords, earliestBuyDate, isUSDPosition, type DividendPosition,
-} from '../lib/stockCalc';
+import { useRepositories } from '../context/RepositoryContext';
+import { useAppStateContext } from '../context/AppStateContext';
+import { buildAutoDividendRecords, isUSDPosition, type DividendPosition } from '../lib/stockCalc';
+import { dividendFetchPlan, mergeSyncedDividends } from '../lib/dividendSync';
 import { apiFetch } from '../lib/apiClient';
 
 // 每次載入頁面只自動同步一次(股票頁與績效分頁共用)
@@ -24,13 +25,7 @@ export function useDividendSync({ auto = false }: { auto?: boolean } = {}) {
 
   const sync = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     const positions: DividendPosition[] = [...stockItems, ...soldStocks];
-    const fromBySymbol = new Map<string, string>();
-    for (const p of positions) {
-      const d = earliestBuyDate(p);
-      if (!d) continue;
-      const cur = fromBySymbol.get(p.symbol);
-      if (!cur || d < cur) fromBySymbol.set(p.symbol, d);
-    }
+    const fromBySymbol = dividendFetchPlan(positions);
     if (fromBySymbol.size === 0) return;
 
     setIsSyncing(true);
@@ -44,12 +39,7 @@ export function useDividendSync({ auto = false }: { auto?: boolean } = {}) {
       );
       const ok = results.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []));
       const failed = results.length - ok.length;
-      const synced = new Set(ok.map(r => r.symbol));
-
-      setDividendRecords(prev => [
-        ...prev.filter(r => !(r.source === 'auto' && synced.has(r.symbol))),
-        ...ok.flatMap(r => r.records),
-      ]);
+      setDividendRecords(prev => mergeSyncedDividends(prev, ok));
       if (silent) return;
       if (ok.length === 0) toast('股利同步失敗，請稍後再試', 'error');
       else if (failed > 0) toast(`股利已同步，${failed} 檔查詢失敗`, 'error');
@@ -62,12 +52,16 @@ export function useDividendSync({ auto = false }: { auto?: boolean } = {}) {
   }, [stockItems, soldStocks, stockQuotes, setDividendRecords, toast]);
 
   const hasData = stockItems.length + soldStocks.length > 0;
+  // 確認登入前可能是訪客範例持股、雲端載入前可能是舊快取(寫入也會被拒絕),都還不能同步
+  const { sessionStatus } = useRepositories();
+  const { ready: stateReady } = useAppStateContext();
+  const confirmed = sessionStatus !== 'loading' && stateReady;
   useEffect(() => {
     // 持股資料可能在掛載後才載入,等有持股再同步
-    if (!auto || autoSynced || !hasData) return;
+    if (!auto || autoSynced || !confirmed || !hasData) return;
     autoSynced = true;
     sync({ silent: true });
-  }, [auto, hasData, sync]);
+  }, [auto, confirmed, hasData, sync]);
 
   return { sync, isSyncing };
 }

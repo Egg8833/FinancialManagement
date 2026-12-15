@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, hasHorizontalOverflow } from './fixtures';
 
 test.describe('負債頁:年度借款成本', () => {
   test.beforeEach(async ({ seeded: page }) => {
@@ -27,7 +27,7 @@ test.describe('負債頁:年度借款成本', () => {
     // 前年還沒借款
     await card.getByRole('button', { name: '上一年' }).click();
     await card.getByRole('button', { name: '上一年' }).click();
-    await expect(card.getByText(/沒有質押借款或信貸還款/)).toBeVisible();
+    await expect(card.getByText(/沒有質押借款或貸款還款/)).toBeVisible();
     await card.getByRole('button', { name: '下一年' }).click();
     await card.getByRole('button', { name: '下一年' }).click();
 
@@ -35,16 +35,32 @@ test.describe('負債頁:年度借款成本', () => {
     await expect(card.getByText('25,000')).toHaveCount(0);
   });
 
+  test('設定擔保品後,顯示再跌多少會被追繳與各檔追繳價', async ({ seeded: page }) => {
+    await page.addInitScript(() => {
+      const stocks = JSON.parse(localStorage.getItem('app-stocks-v1') ?? '[]');
+      // 元大 0050 3 張 × 200 = 60 萬擔保品、借 30 萬 → 追繳線 39 萬,再跌 35%、130 元
+      localStorage.setItem('app-stocks-v1', JSON.stringify(stocks.map((s: { id: string }) =>
+        s.id === 'e2e-0050-a' ? { ...s, collateralShares: 3000 } : s)));
+      localStorage.setItem('app-staking-v5', JSON.stringify([{
+        id: 'e2e-pledge', name: '0050 質押', protocol: '元大', amount: 300_000, value: 300_000, apy: 2.5, stakingType: 'borrow',
+      }]));
+    });
+    await page.goto('/debt');
+    const list = page.getByRole('region', { name: '追繳價' });
+    await expect(list).toContainText('再跌 35.0%');
+    await expect(list.getByRole('row', { name: /元大台灣50/ })).toContainText('130');
+    expect(await hasHorizontalOverflow(page)).toBe(false);
+  });
+
   test('部分還款後開啟編輯,表單顯示還款後的金額(儲存不會把還款蓋回去)', async ({ seeded: page }) => {
     await page.goto('/debt');
     await page.getByRole('button', { name: '還款' }).first().click();
-    await page.getByPlaceholder(/最多/).fill('400000');
+    await page.getByLabel('部分還款金額（單位：萬）').fill('40');
     await page.getByRole('button', { name: '部分還款' }).click();
     await expect(page.getByText(/已部分還款 1 筆/)).toBeVisible();
 
-    await page.getByRole('button', { name: '管理' }).first().click();
-    const valueInput = page.getByText('借款金額', { exact: true }).locator('xpath=following-sibling::input[1]');
-    await expect(valueInput).toHaveValue('600000');
+    await page.getByRole('button', { name: '編輯', exact: true }).first().click();
+    await expect(page.getByLabel('借款金額（單位：萬）')).toHaveValue('60');
   });
 
   test('部分還款、全部還清後:移到已還清,年度利息仍保留,可復原', async ({ seeded: page }) => {
@@ -54,7 +70,7 @@ test.describe('負債頁:年度借款成本', () => {
 
     // 部分還款 40 萬
     await page.getByRole('button', { name: '還款' }).first().click();
-    await page.getByPlaceholder(/最多/).fill('400000');
+    await page.getByLabel('部分還款金額（單位：萬）').fill('40');
     await page.getByRole('button', { name: '部分還款' }).click();
     await expect(page.getByText(/已部分還款 1 筆/)).toBeVisible();
 
@@ -66,7 +82,7 @@ test.describe('負債頁:年度借款成本', () => {
     await expect(closed).toBeVisible();
 
     // 年度借款成本仍有今年(還清前)的利息
-    await expect(cost.getByText(/沒有質押借款或信貸還款/)).toHaveCount(0);
+    await expect(cost.getByText(/沒有質押借款或貸款還款/)).toHaveCount(0);
     await cost.getByRole('button', { name: '各筆明細' }).click();
     await expect(cost.getByText(/還清/).first()).toBeVisible();
 

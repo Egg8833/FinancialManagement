@@ -4,6 +4,8 @@ import type { CashFlowItem } from '../../types';
 import { CashFlowRow } from './CashFlowRow';
 import { AddFixedItemRow } from './AddFixedItemRow';
 import { AutoInterestIncomeRow, AutoPledgeExpenseRow, AutoLoanExpenseRows, AutoPremiumExpenseRows } from './AutoItemRows';
+import { matchesKeyword } from './entryCategories';
+import { addButton } from '../ui/Field';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
@@ -35,20 +37,26 @@ export function FixedItemsSection({
 }: Props) {
   const fmt = useMoneyFormat();
   const filtered = (items: CashFlowItem[]) =>
-    items.filter(item => !debouncedKeyword || item.name.toLowerCase().includes(debouncedKeyword.toLowerCase()));
+    items.filter(item => matchesKeyword(item.name, debouncedKeyword));
+
+  const shownIncome = filterType === 'expense' ? [] : filtered(incomeItems);
+  const shownExpense = filterType === 'income' ? [] : filtered(expenseItems);
+  // 搜尋時只列符合的項目(自動帶入的列不參與搜尋),沒有符合就說明
+  const searching = !!debouncedKeyword;
+  const noMatch = <div className="p-8 text-center text-gray-400 text-sm">沒有符合的項目</div>;
 
   return (
     <>
       <div className="flex items-center gap-2 mb-4">
         <h2 className="text-base font-bold text-gray-900">本月收支項目</h2>
-        <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">本月獨立記錄</span>
+        <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">從這個月起套用，過去月份不變</span>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         {filterType !== 'expense' && (
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-gray-600">固定收入</h3>
-              <button onClick={() => setIsAddingIncome(true)} className="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+              <button onClick={() => setIsAddingIncome(true)} aria-label="新增固定收入" className={addButton}>
                 <Plus className="w-3.5 h-3.5" /> 新增
               </button>
             </div>
@@ -57,14 +65,15 @@ export function FixedItemsSection({
                 {isAddingIncome && (
                   <AddFixedItemRow type="income" customCategories={customCategories} onConfirm={onAddIncome} onCancel={() => setIsAddingIncome(false)} />
                 )}
-                {filtered(incomeItems).map(item => (
+                {shownIncome.map(item => (
                   <CashFlowRow key={item.id} item={item} type="income" customCategories={customCategories}
                     onUpdate={(n, a, c) => onUpdate('income', item.id, n, a, c)}
                     onDelete={() => onDelete('income', item.id)}
                   />
                 ))}
-                <AutoInterestIncomeRow />
-                {incomeItems.length === 0 && !isAddingIncome && (
+                {searching && shownIncome.length === 0 && noMatch}
+                {!searching && <AutoInterestIncomeRow />}
+                {!searching && incomeItems.length === 0 && !isAddingIncome && (
                   <div className="p-8 text-center text-gray-400 text-sm">尚無固定收入項目</div>
                 )}
               </div>
@@ -76,7 +85,7 @@ export function FixedItemsSection({
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-gray-600">固定支出</h3>
-              <button onClick={() => setIsAddingExpense(true)} className="text-xs font-medium text-emerald-600 hover:text-emerald-800 flex items-center gap-1">
+              <button onClick={() => setIsAddingExpense(true)} aria-label="新增固定支出" className={addButton}>
                 <Plus className="w-3.5 h-3.5" /> 新增
               </button>
             </div>
@@ -85,16 +94,19 @@ export function FixedItemsSection({
                 {isAddingExpense && (
                   <AddFixedItemRow type="expense" customCategories={customCategories} onConfirm={onAddExpense} onCancel={() => setIsAddingExpense(false)} />
                 )}
-                {filtered(expenseItems).map(item => (
+                {shownExpense.map(item => (
                   <CashFlowRow key={item.id} item={item} type="expense" customCategories={customCategories}
                     onUpdate={(n, a, c) => onUpdate('expense', item.id, n, a, c)}
                     onDelete={() => onDelete('expense', item.id)}
                   />
                 ))}
-                <AutoPledgeExpenseRow />
-                <AutoLoanExpenseRows />
-                <AutoPremiumExpenseRows monthKey={monthKey} />
-                {expenseItems.length === 0 && !isAddingExpense && (
+                {searching && shownExpense.length === 0 && noMatch}
+                {!searching && <>
+                  <AutoPledgeExpenseRow />
+                  <AutoLoanExpenseRows />
+                  <AutoPremiumExpenseRows monthKey={monthKey} />
+                </>}
+                {!searching && expenseItems.length === 0 && !isAddingExpense && (
                   <div className="p-8 text-center text-gray-400 text-sm">尚無固定支出項目</div>
                 )}
               </div>

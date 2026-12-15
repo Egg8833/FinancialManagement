@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { localDateStr, addMonthsToDateStr, dateStrInTimeZone } from './dateUtils';
+import { localDateStr, addMonthsToDateStr, dateStrInTimeZone, localNoonIso } from './dateUtils';
 
 describe('localDateStr', () => {
   it('使用本地日期而非 UTC(台灣清晨 7 點仍是當天)', () => {
@@ -53,5 +53,12 @@ describe('staleMonths', () => {
     expect(staleMonths('2026-08-01T00:00:00Z', now)).toBe(4);
     expect(staleMonths('剛剛', now)).toBeNull();
     expect(staleMonths(undefined, now)).toBeNull();
+  });
+});
+
+describe('localNoonIso', () => {
+  it('轉回本地日期仍是同一天(不會因 UTC 變成前一天)', () => {
+    expect(localDateStr(new Date(localNoonIso('2026-12-11')))).toBe('2026-12-11');
+    expect(localNoonIso('2026-12-11').slice(0, 10)).toBe('2026-12-11');
   });
 });

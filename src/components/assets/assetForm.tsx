@@ -3,6 +3,7 @@
 import { FOREIGN_CURRENCIES } from '../../lib/fx';
 import { buildAssetDraft, type AssetDraft } from '../../lib/assetDraft';
 import type { AssetCurrency } from '../../types';
+import { inputClass } from '../ui/Field';
 import { useSettingsContext } from '../../context/SettingsContext';
 
 export type { AssetDraft };
@@ -20,7 +21,7 @@ export function CurrencySelect({ value, onChange }: { value: AssetCurrency; onCh
       aria-label="幣別"
       value={value}
       onChange={e => onChange(e.target.value as AssetCurrency)}
-      className="w-full text-sm border border-gray-300 rounded px-1 py-1 outline-none focus:border-indigo-500 bg-white"
+      className={inputClass()}
     >
       <option value="TWD">TWD</option>
       {FOREIGN_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -29,7 +30,7 @@ export function CurrencySelect({ value, onChange }: { value: AssetCurrency; onCh
 }
 
 /** 年利率輸入框(選填) */
-export function ApyInput({ value, onChange, onEnter }: { value: string; onChange: (v: string) => void; onEnter: () => void }) {
+export function ApyInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <input
       type="number"
@@ -39,10 +40,9 @@ export function ApyInput({ value, onChange, onEnter }: { value: string; onChange
       step={0.01}
       value={value}
       onChange={e => onChange(e.target.value)}
-      onKeyDown={e => { if (e.key === 'Enter') onEnter(); }}
       placeholder="選填"
       aria-label="年利率（%）"
-      className="w-full text-sm border border-gray-300 rounded px-2 py-1 outline-none focus:border-indigo-500 text-right"
+      className={inputClass()}
     />
   );
 }

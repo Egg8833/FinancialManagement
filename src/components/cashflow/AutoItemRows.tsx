@@ -7,6 +7,13 @@ import { useBillsContext } from '../../context/BillsContext';
 import { premiumsInMonth } from '../../lib/insurance';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
+/** 標示「由其他頁自動帶入」的項目 */
+function AutoBadge() {
+  return (
+    <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-600" title="由其他頁的資料自動帶入，不用自己填">自動</span>
+  );
+}
+
 /** 有年利率的資產(活存、定存等)每月利息,自動計入收入 */
 export function AutoInterestIncomeRow() {
   const mf = useMoneyFormat();
@@ -16,7 +23,7 @@ export function AutoInterestIncomeRow() {
     <div className="px-4 py-3 flex items-center justify-between bg-rose-50/50">
       <div>
         <span className="text-sm font-medium text-gray-700">存款利息</span>
-        <span className="ml-2 px-1 py-0.5 bg-rose-100 text-rose-600 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
+        <AutoBadge />
       </div>
       <span className="font-bold text-rose-700 text-sm tabular-nums">
         {mf.num(total)}
@@ -35,7 +42,7 @@ export function AutoPledgeExpenseRow() {
     <div className="px-4 py-3 flex items-center justify-between bg-emerald-50/50">
       <div>
         <span className="text-sm font-medium text-gray-700">質押利息支出</span>
-        <span className="ml-2 px-1 py-0.5 bg-emerald-100 text-emerald-500 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
+        <AutoBadge />
       </div>
       <span className="font-bold text-emerald-700 text-sm tabular-nums">
         {mf.num(total)}
@@ -55,10 +62,10 @@ export function AutoLoanExpenseRows() {
         <div key={loan.id} className="px-4 py-3 flex items-center justify-between bg-emerald-50/30">
           <div>
             <span className="text-sm font-medium text-gray-700">{loan.name}（{loan.bank}）月繳</span>
-            <span className="ml-2 px-1 py-0.5 bg-emerald-100 text-emerald-500 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
+            <AutoBadge />
           </div>
           <span className="font-bold text-emerald-700 text-sm tabular-nums">
-            {mf.dec(loan.monthlyPayment)}
+            {mf.num(loan.monthlyPayment)}
           </span>
         </div>
       ))}
@@ -80,10 +87,10 @@ export function AutoPremiumExpenseRows({ monthKey }: { monthKey: string }) {
         <div key={p.id} className="px-4 py-3 flex items-center justify-between bg-emerald-50/30">
           <div>
             <span className="text-sm font-medium text-gray-700">{p.name}{p.insurer ? `（${p.insurer}）` : ''}保費</span>
-            <span className="ml-2 px-1 py-0.5 bg-emerald-100 text-emerald-500 text-[9px] font-bold rounded uppercase animate-pulse">Auto</span>
+            <AutoBadge />
           </div>
           <span className="font-bold text-emerald-700 text-sm tabular-nums">
-            {mf.dec(amount)}
+            {mf.num(amount)}
           </span>
         </div>
       ))}

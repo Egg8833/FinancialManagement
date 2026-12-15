@@ -100,6 +100,7 @@ export function cashflowForYear(params: {
     const cf = computeMonthCashflow(sources, `${year}-${String(m).padStart(2, '0')}`);
     for (const it of cf.record.expense) add(it.customCategory || '未分類', it.amount);
     add('貸款月繳', cf.loanPayments);
+    add('質押利息', cf.borrowInterest);
     add('保費', cf.premiums);
     add('一次性支出', cf.oneTimeExpense);
     monthly.push({ month: m, income: cf.income, expense: cf.expense });

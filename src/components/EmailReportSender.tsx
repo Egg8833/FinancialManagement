@@ -8,6 +8,7 @@ import { useAssetContext } from '../context/AssetContext';
 import { useSettingsContext } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import { localDateStr } from '../lib/dateUtils';
+import { useEscape } from '../hooks/useEscape';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { apiFetch, ApiError } from '../lib/apiClient';
 
@@ -16,6 +17,7 @@ import { apiFetch, ApiError } from '../lib/apiClient';
  * 報表內容由伺服器依雲端資料計算(見 src/server/sendReport.ts)。
  */
 export function EmailReportSender({ onClose }: { onClose: () => void }) {
+  useEscape(onClose);
   const { setLastReportSent } = useSettingsContext();
   const f = useMoneyFormat();
   const { totalAssets, totalLiabilities } = useAssetContext();
@@ -113,7 +115,7 @@ export function EmailReportSender({ onClose }: { onClose: () => void }) {
               <span className="font-semibold text-rose-600">NT$ {f.num(totalLiabilities)}</span>
             </div>
             <div className="flex justify-between text-sm border-t border-gray-200 pt-2 mt-2">
-              <span className="text-gray-600">月淨現金流</span>
+              <span className="text-gray-600">本月結餘</span>
               <span className={`font-semibold ${monthlyNetCashFlow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                 NT$ {f.num(monthlyNetCashFlow)}
               </span>

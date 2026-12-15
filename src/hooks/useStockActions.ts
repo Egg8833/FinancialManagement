@@ -9,6 +9,7 @@ import {
   splitForSell, realizedProfit, applyBuy, isUSDPosition, formatQty, type SellInput, type BuyInput,
 } from '../lib/stockCalc';
 import type { StockItem, SoldStockItem } from '../types';
+import { localNoonIso } from '../lib/dateUtils';
 import { useMoneyFormat } from './useMoneyFormat';
 
 /**
@@ -34,7 +35,8 @@ export function useStockActions() {
     const quote = latest.current.stockQuotes[item.symbol];
     const sold: SoldStockItem = {
       ...item,
-      removedDate: new Date().toISOString(),
+      // 直接取 UTC 現在時間的話,台灣早上 8 點前會記成前一天
+      removedDate: localNoonIso(),
       exitPrice: quote?.price,
       exitCurrency: quote?.currency,
     };
@@ -59,7 +61,7 @@ export function useStockActions() {
       shares: soldShares,
       avgCost: soldCost,
       collateralShares: 0,
-      removedDate: new Date(`${input.date}T12:00:00`).toISOString(),
+      removedDate: localNoonIso(input.date),
       exitPrice: input.price,
       exitCurrency: quote?.currency ?? (isUSDPosition(item.symbol) ? 'USD' : 'TWD'),
       kind: 'sell',

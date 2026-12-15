@@ -138,7 +138,8 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
 
       {showClearConfirm && (
         <ConfirmDialog
-          message="確定要清除所有資料嗎？此操作無法還原。"
+          message="會刪除所有資產、負債、收支、持股與目標，而且無法復原。建議先到「資料 → 下載備份」留一份。"
+          confirmLabel="清除所有資料"
           onConfirm={() => { clearAllData(); setShowClearConfirm(false); }}
           onCancel={() => setShowClearConfirm(false)}
         />

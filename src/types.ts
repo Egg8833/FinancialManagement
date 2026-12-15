@@ -11,6 +11,8 @@ export type AssetItem = {
   foreignAmount?: number;
   /** 年利率 %(活存、定存、理財等有利息的項目);每月利息自動計入收入 */
   apy?: number;
+  /** 最後更新或確認金額的時間(ISO 8601);舊資料沒有時沿用類別的 updatedAt */
+  updatedAt?: string;
 };
 
 export type AssetCategory = {
@@ -202,6 +204,8 @@ export type StockQuote = {
   change?: number;
   currency: string;
   shortName?: string;
+  /** 是不是 ETF 或基金(集中度判斷用);來源沒給類型或舊快取時省略 */
+  isFund?: boolean;
 };
 
 export type DividendRecord = {

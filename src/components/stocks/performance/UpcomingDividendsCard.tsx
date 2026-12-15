@@ -2,6 +2,7 @@
 
 import type { NextDividend } from '../../../lib/upcomingDividends';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
+import { perShareText } from '../../../lib/moneyFormat';
 
 export const shortDate = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
@@ -44,7 +45,7 @@ export function UpcomingDividendsCard({ list, names, usdToTwd }: {
               </span>
               <NextDividendBadge status={n.status} />
               <span className="hidden sm:inline w-36 text-right text-gray-500 tabular-nums">
-                {n.dividendPerShare !== null ? `每股 ${n.dividendPerShare} × ${f.qty(n.shares)}` : '每股金額未公告'}
+                {n.dividendPerShare !== null ? `每股 ${perShareText(n.dividendPerShare)} × ${f.qty(n.shares)}` : '每股金額未公告'}
               </span>
               <span className="w-24 text-right font-bold tabular-nums text-emerald-600">{twd !== null ? `NT$${f.num(twd)}` : '—'}</span>
             </div>

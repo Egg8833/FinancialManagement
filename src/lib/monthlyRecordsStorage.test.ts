@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { createAppStateStore, type StateEntry } from './appStateStore';
+import { ConflictError, type EntityRepository } from '../repositories/types';
 import {
   isMonthlyYearKey, mergeMonthlyRecords,
   monthlyStorageKeys, planMonthlyWrites, splitMonthlyRecordsByYear, persistMonthlyRecords,
@@ -61,21 +63,63 @@ describe('monthlyRecordsStorage', () => {
 });
 
 describe('persistMonthlyRecords', () => {
-  const recA = rec(1), recB = rec(2);
+  const recA = rec(1), recB = rec(2), recC = rec(3);
+
+  /** 只記錄寫入、不會衝突的簡易 state:updater 以目前 map 中該鍵的值為基礎 */
+  function simpleState(map: Record<string, unknown>, ok: (key: string) => boolean = () => true) {
+    const writes: [string, unknown][] = [];
+    return {
+      writes,
+      getMap: () => map,
+      updateValue: async (k: string, updater: (prev: unknown) => unknown) => {
+        writes.push([k, updater(map[k])]);
+        return ok(k);
+      },
+    };
+  }
 
   it('只寫入有變動的年度,函式型更新以目前值為基礎', async () => {
-    const writes: [string, unknown][] = [];
-    const setValue = async (k: string, v: unknown) => { writes.push([k, v]); return true; };
-    const map = { 'monthlyRecords:2025': { '2025-12': recA }, 'monthlyRecords:2026': { '2026-01': recA } };
-    const ok = await persistMonthlyRecords(map, prev => ({ ...prev, '2026-02': recB }), setValue);
+    const state = simpleState({ 'monthlyRecords:2025': { '2025-12': recA }, 'monthlyRecords:2026': { '2026-01': recA } });
+    const ok = await persistMonthlyRecords(state, prev => ({ ...prev, '2026-02': recB }));
     expect(ok).toBe(true);
-    expect(writes).toEqual([['monthlyRecords:2026', { '2026-01': recA, '2026-02': recB }]]);
+    expect(state.writes).toEqual([['monthlyRecords:2026', { '2026-01': recA, '2026-02': recB }]]);
   });
 
-
   it('任一年度寫入失敗時回傳 false', async () => {
-    const setValue = async (k: string) => k !== 'monthlyRecords:2026';
-    const ok = await persistMonthlyRecords({}, { '2025-12': recA, '2026-01': recA }, setValue);
+    const state = simpleState({}, k => k !== 'monthlyRecords:2026');
+    const ok = await persistMonthlyRecords(state, { '2025-12': recA, '2026-01': recA });
     expect(ok).toBe(false);
+  });
+
+  it('其他裝置同時改了同一年的另一個月:撞版本後以最新雲端值重算,兩邊的修改都保留', async () => {
+    const rows = new Map<string, StateEntry>([['monthlyRecords:2026', { id: 'monthlyRecords:2026', value: { '2026-01': recA } }]]);
+    let conflictOnce = true;
+    const repo = {
+      getAll: async () => [...rows.values()],
+      create: async (e: StateEntry) => { rows.set(e.id, e); },
+      update: async (e: StateEntry) => {
+        if (conflictOnce) {
+          conflictOnce = false;
+          // 另一台裝置先存了 2026-03
+          rows.set(e.id, { id: e.id, value: { '2026-01': recA, '2026-03': recC } });
+          throw new ConflictError();
+        }
+        rows.set(e.id, e);
+      },
+      remove: async () => {},
+      replaceAll: async () => {},
+    } satisfies EntityRepository<StateEntry>;
+    const onConflict = vi.fn();
+    const store = createAppStateStore(repo, { onConflict });
+    await store.load();
+
+    const ok = await persistMonthlyRecords(
+      { getMap: () => store.getSnapshot().map, updateValue: store.updateValue },
+      prev => ({ ...prev, '2026-02': recB }),
+    );
+
+    expect(ok).toBe(true);
+    expect(onConflict).not.toHaveBeenCalled();
+    expect(rows.get('monthlyRecords:2026')?.value).toEqual({ '2026-01': recA, '2026-02': recB, '2026-03': recC });
   });
 });

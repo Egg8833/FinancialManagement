@@ -4,7 +4,7 @@ import {
   isUSDPosition, positionTWD, estimateFee, estimateSellTax, estimateSell, splitForSell,
   realizedProfit, applyBuy, weightedHoldingDays, annualize, cashDividendsBySymbolTWD,
   sharesHeldOn, buildAutoDividendRecords, earliestBuyDate,
-  allocateDividends, checkPriceAlert, formatQty, marketOpenStatus, toCSV,
+  allocateDividends, checkPriceAlert, formatQty, marketOpenStatus, toCSV, largestSingleStock,
 } from './stockCalc';
 
 const tw = (o: Partial<StockItem> = {}): StockItem => ({ id: 'a', symbol: '2330.TW', shares: 2040, avgCost: 1_820_020, ...o });
@@ -204,5 +204,32 @@ describe('股利:除息日持股換算', () => {
   it('最早買入日取 purchaseDate 與紀錄中最早者', () => {
     expect(earliestBuyDate({ symbol: 'A', shares: 1, purchaseDate: '2024-05-01', trades: [t('2024-02-01', 1)] })).toBe('2024-02-01');
     expect(earliestBuyDate({ symbol: 'A', shares: 1 })).toBeNull();
+  });
+});
+
+describe('largestSingleStock', () => {
+  const hold = (symbol: string, shares: number, avgCost = 0, platform = 'A'): StockItem => ({ id: `${symbol}-${platform}`, symbol, shares, avgCost, platform });
+  const q = (price: number, currency: string, shortName: string, isFund?: boolean): StockQuote => ({ price, changePercent: 0, currency, shortName, ...(isFund === undefined ? {} : { isFund }) });
+
+  it('跨證券戶合併同一檔,換算台幣後取最大的個股', () => {
+    const items = [hold('2330.TW', 100, 0, 'A'), hold('2330.TW', 100, 0, 'B'), hold('NVDA', 10)];
+    const quotes = { '2330.TW': q(1000, 'TWD', '台積電'), NVDA: q(500, 'USD', 'NVIDIA', false) };
+    expect(largestSingleStock(items, quotes, 32)).toEqual({ name: '台積電', valueTWD: 200_000 });
+  });
+
+  it('ETF 與基金不算單一個股', () => {
+    const items = [hold('0050.TW', 1000), hold('VOO', 100), hold('2317.TW', 10)];
+    const quotes = { '0050.TW': q(200, 'TWD', '元大台灣50'), VOO: q(600, 'USD', 'VOO', true), '2317.TW': q(200, 'TWD', '鴻海') };
+    expect(largestSingleStock(items, quotes, 32)).toEqual({ name: '鴻海', valueTWD: 2_000 });
+  });
+
+  it('海外標的還不知道是不是 ETF 時先不判定,避免誤扣', () => {
+    expect(largestSingleStock([hold('VOO', 100, 50_000)], {}, 32)).toBeNull();
+    expect(largestSingleStock([hold('VOO', 100)], { VOO: q(600, 'USD', 'VOO') }, 32)).toBeNull();
+  });
+
+  it('台股個股沒有報價時以成本計,名稱用代號', () => {
+    expect(largestSingleStock([hold('2330.TW', 100, 60_000)], {}, 32)).toEqual({ name: '2330', valueTWD: 60_000 });
+    expect(largestSingleStock([], {}, 32)).toBeNull();
   });
 });

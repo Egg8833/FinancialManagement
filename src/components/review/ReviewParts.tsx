@@ -4,6 +4,7 @@ export function StatCard({ icon, label, value, sub, tone = 'neutral' }: {
   icon: React.ReactNode; label: string; value: string; sub?: React.ReactNode;
   tone?: 'good' | 'bad' | 'neutral';
 }) {
+  // 台股慣例:好的(正數)用紅、不好的用綠
   const color = tone === 'good' ? 'text-rose-600' : tone === 'bad' ? 'text-emerald-600' : 'text-gray-900';
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm break-inside-avoid">

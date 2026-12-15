@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HelpCircle } from 'lucide-react';
 import { GLOSSARY, type GlossaryKey } from '../../lib/glossary';
 
 /**
- * 理財名詞小提示：文字加上虛線底線，滑過（桌機）或點一下（手機）顯示白話解釋。
+ * 理財名詞小提示：文字加上虛線底線，滑鼠滑過、點一下或用鍵盤選到都會顯示白話解釋。
  * 用法：<Term k="維持率" /> 或 <Term k="SWR">安全提領率</Term>
  */
 export function Term({ k, children }: { k: GlossaryKey; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const lastPointer = useRef('');
 
   useEffect(() => {
     if (!open) return;
@@ -28,16 +30,25 @@ export function Term({ k, children }: { k: GlossaryKey; children?: ReactNode }) 
     <span
       ref={ref}
       className="relative inline-block"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      // 只有滑鼠算「滑過」:手指點擊也會觸發 enter,會和 click 互相抵銷而什麼都不顯示
+      onPointerEnter={e => { if (e.pointerType === 'mouse') setOpen(true); }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse') setOpen(false); }}
     >
       <button
         type="button"
-        onClick={e => { e.stopPropagation(); setOpen(o => !o); }}
+        onClick={e => {
+          // 放在 label 裡時,不要順便把游標移到輸入框
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(o => lastPointer.current === 'mouse' || !o);
+        }}
+        onPointerDown={e => { lastPointer.current = e.pointerType; }}
+        onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}
         className="underline decoration-dotted decoration-gray-400 underline-offset-4 cursor-help"
         aria-expanded={open}
       >
         {children ?? k}
+        <HelpCircle aria-hidden className="inline-block w-3 h-3 ml-0.5 -mt-0.5 text-gray-400" />
       </button>
       {open && (
         <span

@@ -69,6 +69,15 @@ describe('cashflowForYear', () => {
     expect(r.topExpenseCategories[0]).toEqual({ name: '居住', amount: 120 });
   });
 
+  it('支出類別包含質押利息,各類加總等於年度支出', () => {
+    const r = cashflowForYear({
+      year: 2026, today: '2026-02-10',
+      sources: { template, monthlyRecords: {}, entries: [], interestIncome: 0, borrowInterest: 7, loanPayments: 10 },
+    });
+    expect(r.topExpenseCategories).toContainEqual({ name: '質押利息', amount: 14 });
+    expect(r.topExpenseCategories.reduce((s, c) => s + c.amount, 0)).toBe(r.expense);
+  });
+
   it('未來年度沒有月份', () => {
     const r = cashflowForYear({
       year: 2027, today: '2026-03-10',

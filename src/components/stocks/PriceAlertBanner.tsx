@@ -1,3 +1,4 @@
+import { perShareText } from '../../lib/moneyFormat';
 import { BellRing } from 'lucide-react';
 import type { StockItem, StockQuote } from '../../types';
 
@@ -17,7 +18,7 @@ export function PriceAlertBanner({ alertHits, stockQuotes }: {
             const q = stockQuotes[item.symbol];
             return (
               <li key={item.id}>
-                {item.symbol}{item.platform ? `（${item.platform}）` : ''} 現價 {q?.price.toLocaleString()}，
+                {item.symbol}{item.platform ? `（${item.platform}）` : ''} 現價 {q && perShareText(q.price)}，
                 {hit === 'above' ? `已達目標價 ${item.alertAbove}` : `已跌破停損價 ${item.alertBelow}`}
               </li>
             );

@@ -3,6 +3,8 @@ import { Plus } from 'lucide-react';
 import type { AnnualEntry, AnnualEntryCategory } from '../../types';
 import { OneTimeEntryRow } from './OneTimeEntryRow';
 import { AddOneTimeEntryRow } from './AddOneTimeEntryRow';
+import { matchesKeyword } from './entryCategories';
+import { addButton } from '../ui/Field';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 
 interface Props {
@@ -18,6 +20,8 @@ interface Props {
   setIsAddingOneTimeExpense: (v: boolean) => void;
   onAddEntry: (category: AnnualEntryCategory, name: string, amount: number) => void;
   onDeleteEntry: (id: string) => void;
+  filterType: 'all' | 'income' | 'expense';
+  keyword: string;
 }
 
 export function OneTimeEntriesSection({
@@ -26,9 +30,11 @@ export function OneTimeEntriesSection({
   monthOneTimeIncomeTotal, monthOneTimeExpenseTotal,
   isAddingOneTimeIncome, setIsAddingOneTimeIncome,
   isAddingOneTimeExpense, setIsAddingOneTimeExpense,
-  onAddEntry, onDeleteEntry,
+  onAddEntry, onDeleteEntry, filterType, keyword,
 }: Props) {
   const fmt = useMoneyFormat();
+  const shown = (entries: AnnualEntry[]) => entries.filter(e => matchesKeyword(e.name, keyword));
+  const emptyText = (type: string) => keyword ? '沒有符合的項目' : `本月尚無一次性${type}`;
   return (
     <>
       <div className="flex items-center gap-2 mb-4">
@@ -36,10 +42,10 @@ export function OneTimeEntriesSection({
         <span className="text-xs bg-amber-50 text-amber-600 border border-amber-200 px-2 py-0.5 rounded-full">本月限定</span>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div>
+        {filterType !== 'expense' && <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-gray-600">本月一次性收入</h3>
-            <button onClick={() => setIsAddingOneTimeIncome(true)} className="text-xs font-medium text-rose-600 hover:text-rose-800 flex items-center gap-1">
+            <button onClick={() => setIsAddingOneTimeIncome(true)} aria-label="新增一次性收入" className={addButton}>
               <Plus className="w-3.5 h-3.5" /> 新增
             </button>
           </div>
@@ -48,11 +54,11 @@ export function OneTimeEntriesSection({
               {isAddingOneTimeIncome && (
                 <AddOneTimeEntryRow type="income" onConfirm={(name, amount, category) => onAddEntry(category, name, amount)} onCancel={() => setIsAddingOneTimeIncome(false)} />
               )}
-              {monthOneTimeIncome.map(entry => (
+              {shown(monthOneTimeIncome).map(entry => (
                 <OneTimeEntryRow key={entry.id} entry={entry} onDelete={() => onDeleteEntry(entry.id)} />
               ))}
-              {monthOneTimeIncome.length === 0 && !isAddingOneTimeIncome && (
-                <div className="p-8 text-center text-gray-400 text-sm">本月尚無一次性收入</div>
+              {shown(monthOneTimeIncome).length === 0 && !isAddingOneTimeIncome && (
+                <div className="p-8 text-center text-gray-400 text-sm">{emptyText('收入')}</div>
               )}
             </div>
             {monthOneTimeIncomeTotal > 0 && (
@@ -62,12 +68,12 @@ export function OneTimeEntriesSection({
               </div>
             )}
           </div>
-        </div>
+        </div>}
 
-        <div>
+        {filterType !== 'income' && <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-gray-600">本月一次性支出</h3>
-            <button onClick={() => setIsAddingOneTimeExpense(true)} className="text-xs font-medium text-emerald-600 hover:text-emerald-800 flex items-center gap-1">
+            <button onClick={() => setIsAddingOneTimeExpense(true)} aria-label="新增一次性支出" className={addButton}>
               <Plus className="w-3.5 h-3.5" /> 新增
             </button>
           </div>
@@ -76,11 +82,11 @@ export function OneTimeEntriesSection({
               {isAddingOneTimeExpense && (
                 <AddOneTimeEntryRow type="expense" onConfirm={(name, amount, category) => onAddEntry(category, name, amount)} onCancel={() => setIsAddingOneTimeExpense(false)} />
               )}
-              {monthOneTimeExpense.map(entry => (
+              {shown(monthOneTimeExpense).map(entry => (
                 <OneTimeEntryRow key={entry.id} entry={entry} onDelete={() => onDeleteEntry(entry.id)} />
               ))}
-              {monthOneTimeExpense.length === 0 && !isAddingOneTimeExpense && (
-                <div className="p-8 text-center text-gray-400 text-sm">本月尚無一次性支出</div>
+              {shown(monthOneTimeExpense).length === 0 && !isAddingOneTimeExpense && (
+                <div className="p-8 text-center text-gray-400 text-sm">{emptyText('支出')}</div>
               )}
             </div>
             {monthOneTimeExpenseTotal > 0 && (
@@ -90,7 +96,7 @@ export function OneTimeEntriesSection({
               </div>
             )}
           </div>
-        </div>
+        </div>}
       </div>
     </>
   );

@@ -33,6 +33,12 @@ export function getMarket(symbol: string): Market {
   return '美股';
 }
 
+/** 股票 logo 圖示網址。圖示來源沒有台股,回傳 null 直接用文字圖示,不白發請求也不把代號送給第三方 */
+export function stockLogoUrl(symbol: string): string | null {
+  if (getMarket(symbol) === '台股') return null;
+  return `https://assets.parqet.com/logos/symbol/${encodeURIComponent(symbol)}?variant=light`;
+}
+
 export function toSymbol(raw: string, market: Market): string {
   const upper = raw.trim().toUpperCase();
   if (market === '台股' && upper && !upper.includes('.')) return upper + '.TW';

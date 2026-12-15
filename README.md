@@ -6,8 +6,8 @@
 
 - **📊 總覽**：淨資產、資產配置、每日自動快照與淨值趨勢、財務目標進度。資產項目可用外幣登錄（美元、日圓、歐元等），依每日匯率自動換算台幣。
 - **💸 收支**：固定收支範本、每月紀錄、一次性收支、類別分析與類別月預算。
-- **🏦 負債**：分期貸款、循環信貸、證券質押（維持率、股價下跌模擬）、還款進度、再融資試算，以及信用卡帳單的結帳日／繳款日與繳費提醒。
-- **📈 投資**：台股／美股即時報價、損益、股利自動同步與除息行事曆、績效分析、集中度警示、再平衡、二代健保補充保費與股利所得稅（合併／分開計稅）試算。
+- **🏦 負債**：分期貸款、循環信貸、證券質押（維持率、每檔追繳價、股價下跌模擬）、還款進度、再融資試算，以及信用卡帳單的結帳日／繳款日與繳費提醒。
+- **📈 投資**：台股／美股即時報價、損益、股利自動同步與除息行事曆、績效分析、集中度警示、再平衡、二代健保補充保費與股利所得稅（合併／分開計稅）試算，並算出股利實際到手金額。
 - **🛡️ 保單**：保費、繳費期、保額、解約金，每年保費總額與各月繳費分布、保障類型分析、繳費提醒。
 - **❤️ 健康評分**、**🔥 FIRE 計算機**（含蒙地卡羅模擬）、**📅 年度回顧**。
 - **✉️ Email 通知**：週報／月報、質押維持率警示、除息提醒、到價提醒、信用卡與保費繳費提醒。
@@ -56,7 +56,7 @@ npm run skills:link
 
 程式端已處理：頻率限制、請求大小與筆數上限、CSP/HSTS、不保存 Google OAuth token、刪除帳號、隱私權政策（`/privacy`）、服務條款（`/terms`）、免責聲明。以下需手動完成：
 
-1. **套用資料庫 migration**：`npx drizzle-kit migrate`（新增 `rate_limits` 表，並清空既有的 OAuth token）。
+1. **套用資料庫 migration**：`npx drizzle-kit migrate`（新增 `rate_limits` 表，並清空既有的 OAuth token；`0003` 替各資料表加上自動計算的 `data_bytes` 欄位，供容量上限檢查使用）。**新的 migration 必須在部署對應程式之前套用**，否則寫入會失敗。
 2. **營運者資訊**：隱私權政策和服務條款顯示的名稱與聯絡信箱寫在 `src/lib/siteInfo.ts`。要改的話直接修改該檔，或在 Vercel 設定 `NEXT_PUBLIC_OPERATOR_NAME`、`NEXT_PUBLIC_CONTACT_EMAIL` 覆寫（設定後要重新部署才會生效）。
 3. **Google OAuth 同意畫面**（Google Cloud Console → APIs & Services → OAuth consent screen）：
    - 填入應用程式首頁、隱私權政策網址（`https://<網域>/privacy`）、服務條款網址（`https://<網域>/terms`）。
@@ -67,6 +67,7 @@ npm run skills:link
 5. **Vercel 環境變數**：`.env.local` 不會隨部署上傳，以下變數都要在 Vercel 專案 → Settings → Environment Variables 另外設定（勾選 Production），設定後需重新部署才生效。完整清單見 `.env.example`。
    - `DATABASE_URL`、`AUTH_SECRET`、`AUTH_GOOGLE_ID`、`AUTH_GOOGLE_SECRET`
    - **寄信**：`EMAIL_SERVER_HOST`、`EMAIL_SERVER_PORT`、`EMAIL_SERVER_USER`、`EMAIL_SERVER_PASSWORD`、`EMAIL_FROM`（選填 `EMAIL_FROM_NAME`、`EMAIL_REPLY_TO`）。缺少時按「寄送報表」會出現「伺服器尚未設定 SMTP 郵件服務」，排程也寄不出報表與質押警示。設定方式見下方「寄信設定」。
+   - **網站網址（選填）**：`NEXT_PUBLIC_SITE_URL`，用於 sitemap 與分享預覽；未設定時自動使用 Vercel 專案的正式網域。
    - **排程**：`CRON_SECRET`（自行產生的隨機字串）。缺少時排程端點回 500、不會執行。
    - **共用報價快取（選填，建議）**：`UPSTASH_REDIS_REST_URL`、`UPSTASH_REDIS_REST_TOKEN`。Vercel 會同時開多個伺服器實例，記憶體快取各自獨立；設定 Redis 後所有實例共用報價、歷史股價、股息快取，同一代號 60 秒內全站只向 Yahoo 查一次。在 Vercel 專案 → Storage → Marketplace 加入 **Upstash for Redis**（免費方案即可），連結專案後會自動注入 `KV_REST_API_URL`、`KV_REST_API_TOKEN`，程式兩種名稱都認得。未設定時只用記憶體快取，功能照常。
 6. **每日排程（Vercel Cron，設定在 `vercel.json`）**：
@@ -103,8 +104,7 @@ npm run skills:link
 
 ## 🗺️ 未來開發路線圖 (Roadmap)
 
-已完成：Google 登入與雲端同步、CSV／Excel 匯入、Email 報表與各類提醒、多幣別資產、信用卡帳單、保單管理、股利所得稅試算。
+已完成：Google 登入與雲端同步、CSV／Excel 匯入、Email 報表與各類提醒、資產項目過期提醒（逐項，3 個月沒更新）、多幣別資產、信用卡帳單、保單管理、股利所得稅試算。
 
 - [ ] **LINE 推播／記帳**：LINE Notify 已於 2025 年停止服務，改用 LINE Messaging API。進度見 `TODO.md`。
 - [ ] **投資績效進階分析**：與大盤（0050／加權指數）比較、資金加權報酬率（XIRR）。
-- [ ] **資料過期提醒**：資產項目太久沒更新時提示。

@@ -18,6 +18,8 @@ test.describe('CSV / Excel 匯入', () => {
 
     await expect(page.getByText('步驟 3 / 3')).toBeVisible();
     await expect(page.getByText(/1 筆有誤/)).toBeVisible();
+    // 平均成本是每股價格:10 股 × 4,000 = 總成本 40,000
+    await expect(page.getByRole('cell', { name: '40,000', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '確認匯入 1 筆有效資料' }).click();
 
     await expect(page.getByText('已匯入 1 筆股票')).toBeVisible();

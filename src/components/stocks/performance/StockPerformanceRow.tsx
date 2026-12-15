@@ -5,12 +5,12 @@ import { Plus, Trash2, AlertTriangle } from 'lucide-react';
 import type { DividendRecord, StockItem, StockQuote } from '../../../types';
 import type { NextDividend } from '../../../lib/upcomingDividends';
 import type { PerformanceMetrics } from '../../../lib/performanceCalc';
-import { isUSDPosition } from '../../../lib/stockCalc';
+import { isSingleStock, isUSDPosition } from '../../../lib/stockCalc';
+import { CONCENTRATION_PCT } from '../../../lib/brokerageSummary';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
+import { perShareText } from '../../../lib/moneyFormat';
 import { AddDividendRow } from './AddDividendRow';
 import { NextDividendBadge, nextAmountTWD, shortDate } from './UpcomingDividendsCard';
-
-export const CONCENTRATION_PCT = 30;
 
 const fmtPct = (n: number) => `${n >= 0 ? '+' : ''}${(n * 100).toFixed(2)}%`;
 /** 台股慣例:漲紅跌綠 */
@@ -53,7 +53,7 @@ export function StockPerformanceRow({
   const [isAdding, setIsAdding] = useState(false);
 
   const m = metrics;
-  const isConcentrated = (weightPct ?? 0) >= CONCENTRATION_PCT;
+  const isConcentrated = isSingleStock(item.symbol, quote) && (weightPct ?? 0) >= CONCENTRATION_PCT;
   const badge = holdingPeriodBadge(m.holdingDays);
   const displayName = quote?.shortName ?? item.symbol;
   const currency: 'TWD' | 'USD' = isUSDPosition(item.symbol, quote) ? 'USD' : 'TWD';
@@ -143,7 +143,7 @@ export function StockPerformanceRow({
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${r.type === 'stock' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-600'}`}>
                 {r.type === 'stock' ? '股票股利' : '現金股利'}
               </span>
-              <span className="tabular-nums">每股 {r.dividendPerShare} · {f.qty(r.shares)} 股</span>
+              <span className="tabular-nums">每股 {perShareText(r.dividendPerShare)} · {f.qty(r.shares)} 股</span>
               <span className="font-medium text-emerald-600 tabular-nums">
                 {r.type === 'stock' ? `配 ${f.qty(r.dividendPerShare * r.shares)} 股` : `${f.num(r.dividendPerShare * r.shares)} ${r.currency}`}
               </span>

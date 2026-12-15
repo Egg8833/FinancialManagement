@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { DividendRecord, StockItem } from '../types';
-import { performanceMetrics, mergeBySymbol, nhiSummary, holdingDaysSince } from './performanceCalc';
+import { performanceMetrics, mergeBySymbol, nhiPremium, nhiSummary, holdingDaysSince } from './performanceCalc';
 
 const NOW = Date.parse('2026-12-02T00:00:00Z');
 
@@ -38,10 +38,21 @@ describe('mergeBySymbol', () => {
   });
 });
 
+describe('nhiPremium', () => {
+  it('單次給付達 2 萬元時以全額計收,未達不收', () => {
+    expect(nhiPremium(19_999)).toBe(0);
+    expect(nhiPremium(20_000)).toBeCloseTo(422);
+  });
+
+  it('單次超過 1,000 萬元的部分不計', () => {
+    expect(nhiPremium(15_000_000)).toBeCloseTo(211_000);
+  });
+});
+
 describe('nhiSummary', () => {
   const rec = (date: string, dps: number, shares: number, extra: Partial<DividendRecord> = {}): DividendRecord =>
     ({ id: date, symbol: 'X', date, dividendPerShare: dps, shares, currency: 'TWD', source: 'auto', ...extra });
-  it('只計當年台股現金股利,單筆超過 2 萬才收補充保費', () => {
+  it('只計當年台股現金股利,單筆達 2 萬才收補充保費', () => {
     const s = nhiSummary([
       rec('2026-01-10', 30, 1000),   // 30,000 → 收
       rec('2026-07-10', 10, 1000),   // 10,000 → 不收

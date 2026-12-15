@@ -40,7 +40,7 @@ export function AnnualDebtCostCard() {
       </div>
 
       {isEmpty ? (
-        <p className="text-sm text-gray-400 py-4 text-center">{year} 年沒有質押借款或信貸還款</p>
+        <p className="text-sm text-gray-400 py-4 text-center">{year} 年沒有質押借款或貸款還款</p>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
@@ -50,7 +50,7 @@ export function AnnualDebtCostCard() {
               {isThisYear && <p className="text-xs text-indigo-500 mt-1">截至今天已付約 {f.num(c.pledgeInterestToDate)}</p>}
             </div>
             <div className="rounded-xl bg-rose-50 p-4">
-              <p className="text-xs text-rose-700 font-semibold">信貸還款{isThisYear ? '（全年）' : ''}</p>
+              <p className="text-xs text-rose-700 font-semibold">貸款還款{isThisYear ? '（全年）' : ''}</p>
               <p className="text-xl font-bold text-rose-700 mt-1">{f.num(c.loanPayment)}</p>
               <p className="text-xs text-rose-500 mt-1">
                 其中利息 {f.num(c.loanInterest)}・本金 {f.num(c.loanPrincipal)}
@@ -60,7 +60,7 @@ export function AnnualDebtCostCard() {
             <div className="rounded-xl bg-gray-50 p-4">
               <p className="text-xs text-gray-600 font-semibold">利息合計</p>
               <p className="text-xl font-bold text-gray-900 mt-1">{f.num(c.totalInterest)}</p>
-              <p className="text-xs text-gray-500 mt-1">質押利息 + 信貸利息（不含本金）</p>
+              <p className="text-xs text-gray-500 mt-1">質押利息 + 貸款利息（不含本金）</p>
             </div>
           </div>
 
@@ -96,7 +96,7 @@ export function AnnualDebtCostCard() {
               )}
               {c.loans.length > 0 && (
                 <div>
-                  <p className="text-xs font-bold text-gray-500 mb-1">信貸</p>
+                  <p className="text-xs font-bold text-gray-500 mb-1">貸款</p>
                   <div className="divide-y divide-gray-50">
                     {c.loans.map(r => (
                       <div key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
@@ -119,7 +119,7 @@ export function AnnualDebtCostCard() {
 
           <p className="text-[11px] text-gray-400 mt-3">
             依借款資料推算：質押以「每日本金 × 年利率 ÷ 365」累計（部分還款後本金變少；還清的算到還清日前一天）；
-            信貸依攤還表加總當年度各期，提前還清的剩餘本金計入還清當年。用「還款／已還清」記錄的借款會保留；直接刪除的不會列入。
+            貸款依攤還表加總當年度各期，提前還清的剩餘本金計入還清當年。用「還款／已還清」記錄的借款會保留；直接刪除的不會列入。
           </p>
         </>
       )}

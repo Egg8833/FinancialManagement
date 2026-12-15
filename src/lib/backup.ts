@@ -47,6 +47,19 @@ export interface BackupData {
 
 export type BuildBackupInput = Omit<BackupData, 'version' | 'exportedAt'>;
 
+/**
+ * 雲端同步、但刻意不放進備份的鍵與原因。新增雲端鍵時要嘛加進備份,要嘛列在這裡
+ * (backup.test.ts 會檢查,避免新資料沒被備份)。
+ */
+export const BACKUP_SKIPPED_STATE_KEYS: Record<string, string> = {
+  fxUpdatedAt: '匯率更新時間,還原後會重新抓',
+  lastReportSent: '報告寄送去重紀錄,還原舊值會重寄或漏寄',
+  pledgeAlertLastSent: '質押提醒去重紀錄',
+  dividendReminderSent: '伺服器排程的去重紀錄',
+  priceAlertSent: '伺服器排程的去重紀錄',
+  billReminderSent: '伺服器排程的去重紀錄',
+};
+
 export function buildBackup(input: BuildBackupInput): BackupData {
   return {
     version: BACKUP_VERSION,

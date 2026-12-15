@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import { useEscape } from '../../hooks/useEscape';
+import { primaryButton, secondaryButton } from '../ui/Field';
 import { createPortal } from 'react-dom';
 import { Eraser } from 'lucide-react';
 import { DEMO_PERSONAS, type DemoPersonaKey } from '../../lib/demoData';
@@ -52,11 +54,17 @@ export function PersonaPicker({
 
 /** 清除範例資料的確認視窗：可選擇保留常用資產類別，且不會清掉個人設定 */
 export function ClearDemoDialog({
-  onConfirm, onCancel,
+  demoCount, ownCount = 0, onConfirm, onCancel,
 }: {
+  /** 會被移除的範例項目筆數 */
+  demoCount: number;
+  /** 自己新增、會保留的筆數;有的話只移除範例項目(不提供「全部清空」) */
+  ownCount?: number;
   onConfirm: (opts: { keepCategories: boolean }) => void;
   onCancel: () => void;
 }) {
+  const hasOwn = ownCount > 0;
+  useEscape(onCancel);
   const [keepCategories, setKeepCategories] = useState(true);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -93,22 +101,28 @@ export function ClearDemoDialog({
       >
         <div className="flex items-center gap-3">
           <div className="bg-amber-50 p-2 rounded-lg"><Eraser className="w-5 h-5 text-amber-600" /></div>
-          <h2 id="clear-demo-title" className="text-base font-bold text-gray-900">清除範例，開始輸入自己的資料</h2>
+          <h2 id="clear-demo-title" className="text-base font-bold text-gray-900">
+            {hasOwn ? '移除範例項目' : '清除範例，開始輸入自己的資料'}
+          </h2>
         </div>
         <p className="text-xs text-gray-500 leading-relaxed">
-          會清除範例的資產、負債、收支、股票、貸款與目標。你的姓名、信箱與匯率設定會保留。
+          {hasOwn
+            ? `會移除 ${demoCount} 筆範例項目（資產、負債、收支、股票、貸款、目標中當初載入的範例）。你自己新增的 ${ownCount} 筆資料、每日資產紀錄、姓名、信箱與匯率設定都會保留。`
+            : `會移除 ${demoCount} 筆範例項目（資產、負債、收支、股票、貸款與目標）。你的姓名、信箱與匯率設定會保留。`}
         </p>
-        <div className="flex flex-col gap-2">
-          {option(true, '保留常用資產類別（推薦）', '留下「流動資金／投資／固定資產／應收款」空白類別，直接填數字就好')}
-          {option(false, '全部清空', '從完全空白開始，自己建立分類')}
-        </div>
+        {!hasOwn && (
+          <div className="flex flex-col gap-2">
+            {option(true, '保留常用資產類別（推薦）', '留下「流動資金／投資／固定資產／應收款」空白類別，直接填數字就好')}
+            {option(false, '全部清空', '從完全空白開始，自己建立分類')}
+          </div>
+        )}
         <div className="flex justify-end gap-2 pt-1">
-          <button onClick={onCancel} className="px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-gray-100">取消</button>
+          <button onClick={onCancel} className={secondaryButton}>取消</button>
           <button
-            onClick={() => onConfirm({ keepCategories })}
-            className="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+            onClick={() => onConfirm({ keepCategories: hasOwn || keepCategories })}
+            className={primaryButton}
           >
-            確定清除
+            {hasOwn ? '移除範例項目' : '清除範例'}
           </button>
         </div>
       </div>

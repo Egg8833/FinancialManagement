@@ -49,7 +49,7 @@ export function CategoryAnalysisTab({
         {customCategories.length > 0 && (
           <div className="mb-6">
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">類別月預算</p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {customCategories.map(cat => {
                 const spent = expenseItems.filter(e => e.customCategory === cat).reduce((s, e) => s + e.amount, 0);
                 const budget = categoryBudgets[cat] ?? 0;
@@ -60,13 +60,15 @@ export function CategoryAnalysisTab({
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-xs font-medium" style={{ color }}>{cat}</span>
                       <div className="flex items-center gap-1">
-                        <span className="text-[10px] text-gray-400">預算</span>
+                        <span className="text-[10px] text-gray-400">預算（元）</span>
                         <input
                           type="number"
                           value={budget || ''}
                           onChange={e => setCategoryBudgets(prev => ({ ...prev, [cat]: Number(e.target.value) || 0 }))}
                           placeholder="未設定"
-                          className="w-20 text-xs text-right border border-gray-200 rounded px-1.5 py-0.5 outline-none focus:border-indigo-300"
+                          aria-label={`${cat}月預算（元）`}
+                          min={0}
+                          className="w-24 text-sm text-right border border-gray-300 rounded-lg px-2 py-1.5 outline-none focus:border-indigo-500 bg-white"
                         />
                       </div>
                     </div>
@@ -95,7 +97,7 @@ export function CategoryAnalysisTab({
         )}
         {donutData.length === 0 ? (
           <div className="h-48 flex items-center justify-center text-sm text-gray-400">
-            尚無支出項目，請在「收支管理」tab 新增支出並設定類別
+            還沒有支出項目。到「本月收支」新增固定支出並選好類別，這裡就會出現圖表。
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -131,7 +133,7 @@ export function CategoryAnalysisTab({
                 <BarChart data={categoryMonthData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }} barCategoryGap="30%">
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-gray-100, #f1f5f9)" />
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} interval="preserveStartEnd" />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => showValues ? `${(v / 1000).toFixed(0)}K` : ''} width={35} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => showValues ? mf.wan(Number(v)) : ''} width={44} />
                   <Tooltip
                     formatter={(v, name) => [mf.money(Number(v)), String(name)]}
                     contentStyle={{ borderRadius: 8, fontSize: 11 }}

@@ -1,5 +1,5 @@
 "use client";
-import { Camera, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
+import { Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { SnapshotDetailDialog } from './SnapshotDetailDialog';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -9,13 +9,11 @@ import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 export function SnapshotTable({
   snapshots,
   showValues,
-  takeSnapshot,
   onDelete,
   loading = false,
 }: {
   snapshots: AssetSnapshot[];
   showValues: boolean;
-  takeSnapshot: () => void;
   onDelete: (id: string) => void;
   loading?: boolean;
 }) {
@@ -35,21 +33,13 @@ export function SnapshotTable({
         <summary className="flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-500 hover:text-gray-700 select-none list-none">
           <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
           每日資產紀錄（{loading ? '載入中…' : `${snapshots.length} 筆`}）
-          {!loading && snapshots.length > 0 && <span className="text-xs font-normal text-gray-400">點任一天看細項</span>}
-          <button
-            onClick={e => { e.preventDefault(); takeSnapshot(); }}
-            disabled={loading}
-            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 text-sm bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Camera className="w-4 h-4" />
-            記錄今天
-          </button>
+          {!loading && snapshots.length > 0 && <span className="hidden sm:inline text-xs font-normal text-gray-400">點任一天看細項</span>}
         </summary>
         <div className="mt-3 rounded-xl border border-gray-100 overflow-hidden">
           {loading ? (
             <p className="p-4 text-sm text-gray-400 text-center">雲端資料載入中…</p>
           ) : snapshots.length === 0 ? (
-            <p className="p-4 text-sm text-gray-400 text-center">尚無紀錄，點擊「記錄今天」開始累積（系統每天也會自動記錄一筆）</p>
+            <p className="p-4 text-sm text-gray-400 text-center">尚無紀錄，按頁面右上角的「記錄今天」開始累積（系統每天也會自動記錄一筆）</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="bg-gray-50">
@@ -124,7 +114,8 @@ export function SnapshotTable({
 
       {toDelete && (
         <ConfirmDialog
-          message={`確定刪除 ${snapshots.find(s => s.id === toDelete)?.date} 的快照？`}
+          message={`確定刪除 ${snapshots.find(s => s.id === toDelete)?.date} 的紀錄？刪除後走勢圖會少這一天。`}
+          confirmLabel="刪除這筆紀錄"
           onConfirm={() => { onDelete(toDelete); setToDelete(null); }}
           onCancel={() => setToDelete(null)}
         />

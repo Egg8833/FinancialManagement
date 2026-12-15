@@ -1,29 +1,12 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Calculator, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLoanContext } from '../context/LoanContext';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
-
-function calcTotalInterest(principal: number, rate: number, periods: number, payment: number): number {
-  // Simulate amortization to get actual remaining interest
-  let balance = principal;
-  let totalInterest = 0;
-  const monthlyRate = rate / 100 / 12;
-  for (let i = 0; i < periods; i++) {
-    const interest = Math.round(balance * monthlyRate);
-    totalInterest += interest;
-    const principalPaid = payment - interest;
-    balance = Math.max(0, balance - principalPaid);
-  }
-  return totalInterest;
-}
-
-function calcNewPayment(principal: number, annualRate: number, periods: number): number {
-  const r = annualRate / 100 / 12;
-  if (r === 0) return Math.round(principal / periods);
-  return Math.round(principal * r * Math.pow(1 + r, periods) / (Math.pow(1 + r, periods) - 1));
-}
+import { estimateRefinance } from '../lib/refinance';
+import { Field, inputClass } from './ui/Field';
+import { AmountInput } from './ui/AmountInput';
 
 export function LoanRefinanceCalc() {
   const f = useMoneyFormat();
@@ -32,24 +15,14 @@ export function LoanRefinanceCalc() {
 
   const [selectedId, setSelectedId] = useState<string>(activeLoans[0]?.id ?? '');
   const [newRate, setNewRate] = useState<string>('');
+  const [fees, setFees] = useState<string>('');
   const [open, setOpen] = useState(false);
 
   const loan = activeLoans.find(l => l.id === selectedId);
 
-  const result = useMemo(() => {
-    if (!loan || !newRate) return null;
-    const rate = parseFloat(newRate);
-    if (isNaN(rate) || rate <= 0 || rate >= 100) return null;
-
-    const currentTotalInterest = calcTotalInterest(loan.principal, loan.interestRate, loan.remainingPeriods, loan.monthlyPayment);
-    const newPayment = calcNewPayment(loan.principal, rate, loan.remainingPeriods);
-    const newTotalInterest = calcTotalInterest(loan.principal, rate, loan.remainingPeriods, newPayment);
-
-    const monthlySaving = loan.monthlyPayment - newPayment;
-    const totalInterestSaving = currentTotalInterest - newTotalInterest;
-
-    return { currentTotalInterest, newPayment, newTotalInterest, monthlySaving, totalInterestSaving };
-  }, [loan, newRate]);
+  const result = loan && newRate ? estimateRefinance(loan, parseFloat(newRate), Number(fees) || 0) : null;
+  const rateError = newRate !== '' && !result && '請輸入有效利率（0.1% - 30%）';
+  const worthIt = !!result && result.netSaving > 0;
 
   if (activeLoans.length === 0) return null;
 
@@ -69,34 +42,28 @@ export function LoanRefinanceCalc() {
 
       {open && (
         <div className="px-6 pb-6 border-t border-gray-100 pt-5">
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
-            <div className="flex-1">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block">選擇貸款</label>
-              <select
-                value={selectedId}
-                onChange={e => setSelectedId(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400"
-              >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <Field label="選擇貸款">
+              <select value={selectedId} onChange={e => setSelectedId(e.target.value)} className={inputClass()}>
                 {activeLoans.map(l => (
                   <option key={l.id} value={l.id}>
                     {l.name}（{l.bank}）— {l.interestRate}% · 剩餘{l.remainingPeriods}期
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="w-48">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block">新利率（%）</label>
+            </Field>
+            <Field label="新利率（%）" error={rateError}>
               <input
-                type="number"
-                step="0.01"
-                min="0.1"
-                max="30"
+                type="number" step="0.01" min="0.1" max="30"
                 value={newRate}
                 onChange={e => setNewRate(e.target.value)}
                 placeholder="例：1.80"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400"
+                className={inputClass(rateError)}
               />
-            </div>
+            </Field>
+            <Field label="轉貸費用（選填）" hint="提前還款違約金、開辦費、設定費等合計">
+              <AmountInput scale="daily" label="轉貸費用" value={fees} onChange={setFees} className={inputClass()} />
+            </Field>
           </div>
 
           {loan && (
@@ -114,7 +81,7 @@ export function LoanRefinanceCalc() {
               <div className="bg-gray-50 rounded-xl p-4 col-span-2 sm:col-span-1">
                 <p className="text-xs text-gray-400 mb-1">現有剩餘總利息</p>
                 <p className="text-lg font-black text-gray-800">
-                  {result ? `NT$${f.num(result.currentTotalInterest)}` : '—'}
+                  {result ? `NT$${f.num(result.currentInterest)}` : '—'}
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">依目前還款計劃</p>
               </div>
@@ -122,11 +89,11 @@ export function LoanRefinanceCalc() {
           )}
 
           {result && (
-            <div className={`rounded-xl p-5 ${result.totalInterestSaving > 0 ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'}`}>
+            <div className={`rounded-xl p-5 ${worthIt ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'}`}>
               <div className="flex items-center gap-2 mb-4">
-                <TrendingDown className={`w-4 h-4 ${result.totalInterestSaving > 0 ? 'text-emerald-600' : 'text-amber-600'}`} />
-                <span className={`text-sm font-bold ${result.totalInterestSaving > 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {result.totalInterestSaving > 0 ? '再融資節省分析' : '注意：新利率高於現有利率'}
+                <TrendingDown className={`w-4 h-4 ${worthIt ? 'text-emerald-600' : 'text-amber-600'}`} />
+                <span className={`text-sm font-bold ${worthIt ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {worthIt ? '再融資節省分析' : result.interestSaving > 0 ? '注意：費用比省下的利息還多' : '注意：新利率沒有比較划算'}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -139,25 +106,21 @@ export function LoanRefinanceCalc() {
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">新利率剩餘總利息</p>
-                  <p className="text-base font-black text-gray-900">NT${f.num(result.newTotalInterest)}</p>
+                  <p className="text-base font-black text-gray-900">NT${f.num(result.newInterest)}</p>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <p className="text-xs text-gray-500 mb-0.5">總利息節省</p>
-                  <p className={`text-2xl font-black ${result.totalInterestSaving > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {result.totalInterestSaving >= 0 ? '+' : ''}NT${f.num(result.totalInterestSaving)}
+                  <p className="text-xs text-gray-500 mb-0.5">{Number(fees) > 0 ? '扣掉費用後淨節省' : '利息節省（未扣費用）'}</p>
+                  <p className={`text-2xl font-black ${worthIt ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {f.signedMoney(result.netSaving)}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {result.totalInterestSaving > 0
-                      ? `可節省 ${((result.totalInterestSaving / result.currentTotalInterest) * 100).toFixed(0)}% 利息支出`
-                      : '此利率不建議再融資'}
+                    {!worthIt ? '這個條件不建議轉貸'
+                      : Number(fees) > 0 ? `約 ${result.breakEvenMonths} 個月後回本`
+                      : '轉貸通常要付違約金與開辦費，填入上方費用會更準'}
                   </p>
                 </div>
               </div>
             </div>
-          )}
-
-          {!result && newRate && (
-            <p className="text-xs text-amber-600 mt-2">請輸入有效利率（0.1% - 30%）</p>
           )}
         </div>
       )}

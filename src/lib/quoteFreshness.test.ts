@@ -26,6 +26,11 @@ describe('quoteTtlMs', () => {
     expect(ttl).toBeLessThanOrEqual(20 * MIN);
   });
 
+  it('台股加權指數跟台股同時段', () => {
+    expect(quoteTtlMs('^TWII', at('2026-12-01T02:00:00Z'))).toBe(OPEN_TTL_MS); // 台北 10:00
+    expect(quoteTtlMs('^TWII', at('2026-12-01T15:00:00Z'))).toBe(CLOSED_TTL_MS); // 台北 23:00
+  });
+
   it('美股依紐約時間判斷', () => {
     expect(quoteTtlMs('AAPL', at('2026-12-01T15:00:00Z'))).toBe(OPEN_TTL_MS); // 紐約 10:00
     expect(quoteTtlMs('BRK-B', at('2026-12-01T15:00:00Z'))).toBe(OPEN_TTL_MS);

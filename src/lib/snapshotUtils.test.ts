@@ -64,3 +64,16 @@ describe('buildSnapshot', () => {
     expect(snap.healthScore).toBeLessThanOrEqual(100);
   });
 });
+
+describe('buildSnapshot:投資集中度', () => {
+  it('帶入最大個股時,健康分數會反映集中度(與健康頁一致)', () => {
+    const assets = [cat('liquid', [600000]), cat('investment', [600000])];
+    const params = {
+      assets, combinedAssets: assets, totalAssets: 1200000, totalLiabilities: 0, netWorth: 1200000,
+      totalMonthlyIncome: 80000, totalMonthlyExpense: 40000, monthlyNetCashFlow: 40000, snapshots: [],
+    };
+    const spread = buildSnapshot(params).healthScore!;
+    const single = buildSnapshot({ ...params, topStock: { name: '台積電', valueTWD: 600000 } }).healthScore!;
+    expect(spread - single).toBe(15);
+  });
+});

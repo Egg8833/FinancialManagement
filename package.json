@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
+    "names:otc": "node scripts/update-otc-names.mjs",
     "skills:link": "node scripts/link-skills.mjs",
     "test:e2e": "playwright test"
   },
@@ -21,6 +22,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "@sentry/nextjs": "11.24.0",
     "@tailwindcss/postcss": "^4.3.5",
+    "@vercel/analytics": "^2.0.1",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.86.0",
     "next": "^16.5.1",

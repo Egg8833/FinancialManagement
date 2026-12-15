@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Trash2, Check, X, Pencil, LineChart } from 'lucide-react';
+import { Trash2, Pencil, LineChart } from 'lucide-react';
 import type { FinancialGoal } from '../../types';
 import type { AssetCategory } from '../../types';
 import { resolveCurrentAmount } from '../../lib/goalUtils';
 import type { StockItem } from '../../types';
 import { formatMoney, MASK } from '../../lib/moneyFormat';
+import { hasErrors, validateEntry } from '../../lib/formValidation';
+import { AmountInput } from '../ui/AmountInput';
+import { Field, inputClass, FormActions } from '../ui/Field';
 import { GOAL_ICONS, GOAL_ICON_LABELS, COLOR_OPTIONS, daysUntil } from './goalMeta';
 import { LinkPicker, type Links } from './LinkPicker';
 
@@ -69,10 +72,13 @@ export function GoalCard({
     setIsEditing(true);
   };
 
+  const errors = validateEntry({ name, amount: target });
+
   const handleSave = () => {
+    if (hasErrors(errors)) return;
     onUpdate({
       ...goal,
-      name,
+      name: name.trim(),
       targetAmount: Number(target) || 0,
       currentAmount: hasEditLinks ? goal.currentAmount : Number(current) || 0,
       deadline: deadline || undefined,
@@ -87,20 +93,15 @@ export function GoalCard({
   if (isEditing) {
     return (
       <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
-        <input
-          type="text"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder="目標名稱"
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400"
-        />
-        <div className="grid grid-cols-2 gap-2">
+        <Field label="目標名稱" error={errors.name}>
+          <input type="text" value={name} onChange={e => setName(e.target.value)} className={inputClass(errors.name)} />
+        </Field>
+        <div className="grid grid-cols-1 gap-3">
+          <Field label="目標金額" error={errors.amount}>
+            <AmountInput scale="large" label="目標金額" value={target} onChange={setTarget} className={inputClass(errors.amount)} />
+          </Field>
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">目標金額</label>
-            <input type="number" value={target} onChange={e => setTarget(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" />
-          </div>
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">目前已存</label>
+            <label className="text-xs text-gray-500 mb-1 block">目前已存</label>
             {isNetWorth ? (
               <p className="px-3 py-2 text-sm bg-gray-50 rounded-lg text-indigo-600 font-bold">
                 {showValues ? `${formatMoney(netWorth)}（淨資產）` : '****'}
@@ -112,17 +113,17 @@ export function GoalCard({
                   : '****'}
               </p>
             ) : (
-              <input type="number" value={current} onChange={e => setCurrent(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" />
+              <AmountInput scale="large" label="目前已存" value={current} onChange={setCurrent} className={inputClass()} />
             )}
           </div>
         </div>
         <div>
-          <label className="text-xs text-gray-400 mb-1 block">目標日期（選填）</label>
-          <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" />
+          <label className="text-xs text-gray-500 mb-1 block">目標日期（選填）</label>
+          <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className={inputClass()} />
         </div>
         {!isNetWorth && (
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">連結資產或持股（選填，進度自動更新）</label>
+            <label className="text-xs text-gray-500 mb-1 block">連結資產或持股（選填，進度自動更新）</label>
             <LinkPicker
               assets={assets} stocks={stocks} stockValues={stockValues} goals={goals}
               excludeGoalId={goal.id} links={links} onChange={setLinks} showValues={showValues}
@@ -156,14 +157,7 @@ export function GoalCard({
             ))}
           </div>
         </div>
-        <div className="flex gap-2 justify-end">
-          <button onClick={handleSave} className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">
-            <Check className="w-3.5 h-3.5" /> 儲存
-          </button>
-          <button onClick={() => { setLinks(initialLinks()); setIsEditing(false); }} className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-sm hover:bg-gray-200">
-            <X className="w-3.5 h-3.5" /> 取消
-          </button>
-        </div>
+        <FormActions submitLabel="儲存" onSubmit={handleSave} onCancel={() => setIsEditing(false)} disabled={hasErrors(errors)} />
       </div>
     );
   }
@@ -185,7 +179,7 @@ export function GoalCard({
             )}
           </div>
         </div>
-        <div className="opacity-0 group-hover:opacity-100 flex gap-1">
+        <div className="reveal-on-hover flex gap-1">
           <button aria-label="編輯目標" title="編輯目標" onClick={startEdit} className="p-1 text-gray-400 hover:text-indigo-600"><Pencil className="w-3.5 h-3.5" /></button>
           <button aria-label="刪除目標" title="刪除目標" onClick={onDelete} className="p-1 text-gray-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>

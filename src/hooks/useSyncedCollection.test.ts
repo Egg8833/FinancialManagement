@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { applyOptimistic, resolveCollectionView } from './useSyncedCollection';
+import { applyOptimistic, resolveCollectionView, summarizeViews } from './useSyncedCollection';
 import { ConflictError, type EntityRepository } from '../repositories/types';
 
 type Item = { id: string; name: string };
@@ -88,5 +88,22 @@ describe('resolveCollectionView', () => {
     const remoteRepo = remote();
     expect(resolveCollectionView({ source: remoteRepo, items: [], status: 'error' }, remoteRepo))
       .toEqual({ items: [], loading: false, ready: false, cached: false });
+  });
+});
+
+describe('summarizeViews(多份資料合併成一個載入狀態)', () => {
+  const view = (v: Partial<{ loading: boolean; ready: boolean; cached: boolean }>) =>
+    ({ items: [], loading: false, ready: false, cached: false, ...v });
+
+  it('全部載入成功才算 ready', () => {
+    expect(summarizeViews([view({ ready: true }), view({ ready: true })])).toEqual({ ready: true, displayable: true });
+  });
+
+  it('任一份載入失敗:不是 ready,也不能拿來顯示(否則淨資產會少算)', () => {
+    expect(summarizeViews([view({ ready: true }), view({})])).toEqual({ ready: false, displayable: false });
+  });
+
+  it('載入中但有本機快取:可以先顯示,仍不是 ready', () => {
+    expect(summarizeViews([view({ ready: true }), view({ loading: true, cached: true })])).toEqual({ ready: false, displayable: true });
   });
 });

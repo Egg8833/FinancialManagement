@@ -63,6 +63,46 @@ describe('createAppStateStore', () => {
     expect(store.getSnapshot().map).toEqual({ a: 2, b: 3 });
   });
 
+  it('寫入的值與雲端已確認的值相同:不送出請求,直接回報成功', async () => {
+    const { repo } = fakeRepo([{ id: 'divs', value: [{ id: 'auto-2330-2026-01-01', amount: 5 }] }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    expect(await store.setValue('divs', [{ id: 'auto-2330-2026-01-01', amount: 5 }])).toBe(true);
+    expect(await store.updateValue('divs', prev => [...(prev as unknown[])], [])).toBe(true);
+    expect(repo.update).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('雲端回傳的物件鍵順序不同(Postgres jsonb 會重排)但內容相同:仍視為沒變,不送出', async () => {
+    // jsonb 依鍵長度重排:id, date, type, shares, source, symbol...
+    const { repo } = fakeRepo([{ id: 'divs', value: [{ id: 'a', date: '2026-01-01', type: 'cash', shares: 10, symbol: '2330.TW' }] }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    expect(await store.setValue('divs', [{ id: 'a', symbol: '2330.TW', date: '2026-01-01', shares: 10, type: 'cash' }])).toBe(true);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('鍵順序無關,但陣列順序、巢狀內容不同仍算有變', async () => {
+    const { repo } = fakeRepo([{ id: 'k', value: { list: [1, 2], nested: { a: 1, b: 2 } } }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    await store.setValue('k', { nested: { b: 2, a: 1 }, list: [2, 1] });
+    expect(repo.update).toHaveBeenCalledTimes(1);
+    await store.setValue('k', { nested: { b: 3, a: 1 }, list: [2, 1] });
+    expect(repo.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('寫回與已確認值相同、但前一筆不同值仍在送出中:照常送出(不能讓舊的樂觀值留下)', async () => {
+    const { repo } = fakeRepo([{ id: 'a', value: 1 }]);
+    const store = createAppStateStore(repo);
+    await store.load();
+    await Promise.all([store.setValue('a', 2), store.setValue('a', 1)]);
+    expect(repo.update).toHaveBeenCalledTimes(2);
+    expect(store.getSnapshot().map.a).toBe(1);
+  });
+
   it('同一新鍵快速寫兩次:只 create 一次,第二次走 update', async () => {
     const { repo } = fakeRepo();
     const store = createAppStateStore(repo);

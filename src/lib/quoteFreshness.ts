@@ -21,7 +21,7 @@ const DELAY_BUFFER_MIN = 30;
 
 function sessionOf(symbol: string): Session {
   const s = symbol.toUpperCase();
-  if (s.endsWith('.TW') || s.endsWith('.TWO')) return 'tw';
+  if (s.endsWith('.TW') || s.endsWith('.TWO') || s === '^TWII') return 'tw';
   if (s.endsWith('=X')) return 'fx';
   // 無後綴 = 美股(含 BRK-B 這類代號);加密貨幣(BTC-USD)全天交易
   if (/^[A-Z0-9^]+(-[A-Z])?$/.test(s)) return 'us';

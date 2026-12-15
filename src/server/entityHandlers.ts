@@ -1,6 +1,6 @@
 import { z, type ZodType } from 'zod';
 import type { Db } from '../db/client';
-import type { EntityStore } from './entityStore';
+import type { EntityStore, SummaryOptions } from './entityStore';
 import { ApiError, handleApi, readJsonBody } from './apiHelpers';
 
 type HandlerDeps = {
@@ -10,8 +10,8 @@ type HandlerDeps = {
   getUserId: () => Promise<string>;
   /** 寫入前的檢查(例如頻率限制);丟出 ApiError 即中止 */
   beforeWrite?: (db: Db, userId: string) => Promise<void>;
-  /** 列表 GET 回傳精簡版本(例如去掉大型細項);帶 ?full=1 時回傳完整資料 */
-  summarize?: (data: unknown) => unknown;
+  /** 列表 GET 回傳精簡版本(在資料庫端去掉大型細項);帶 ?full=1 時回傳完整資料 */
+  summary?: SummaryOptions;
   /**
    * 寫入時與既有資料合併(例如前端只有精簡版本時保留伺服器上的細項)。
    * needsExisting 為 false 時不讀既有資料,避免每次寫入多一次查詢。
@@ -30,15 +30,16 @@ function writeGuard({ getDb, getUserId, beforeWrite }: Pick<HandlerDeps, 'getDb'
   };
 }
 
-export function createCollectionHandlers({ store, schema, getDb, getUserId, beforeWrite, summarize, preserve }: HandlerDeps) {
+export function createCollectionHandlers({ store, schema, getDb, getUserId, beforeWrite, summary, preserve }: HandlerDeps) {
   const writer = writeGuard({ getDb, getUserId, beforeWrite });
   return {
     GET: (req: Request) => handleApi(async () => {
       const userId = await getUserId();
-      const items = await store.getAll(getDb(), userId);
       const full = new URL(req.url).searchParams.get('full') === '1';
-      if (!summarize || full) return Response.json({ items });
-      return Response.json({ items: items.map(r => ({ ...r, data: summarize(r.data) })) });
+      const items = summary && !full
+        ? await store.getAllSummaries(getDb(), userId, summary)
+        : await store.getAll(getDb(), userId);
+      return Response.json({ items });
     }),
 
     POST: (req: Request) => handleApi(async () => {

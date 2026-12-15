@@ -6,7 +6,7 @@ const debtMetric = (score: number): MetricResult => ({
   key: 'debt', label: '負債', score, rawValue: 0, benchmark: '負債比 ≤ 30%', advice: '',
 });
 
-/** 各項都達標的基準狀態:6 個月備用金、投資 40%、儲蓄率 30%、負債滿分 */
+/** 各項都達標的基準狀態:6 個月預備金、投資 40%、儲蓄率 30%、負債滿分 */
 const healthy: HealthActionInput = {
   totalMonthlyIncome: 100_000,
   totalMonthlyExpense: 70_000,
@@ -24,7 +24,7 @@ describe('buildHealthActions', () => {
     expect(buildHealthActions(healthy)).toEqual([]);
   });
 
-  it('備用金不足:補足 6 個月支出,不到 3 個月為高優先', () => {
+  it('預備金不足:補足 6 個月支出,不到 3 個月為高優先', () => {
     const [a] = buildHealthActions({ ...healthy, liquidAssets: 140_000 }); // 2 個月
     expect(a).toMatchObject({ key: 'liquidity', amount: 280_000, isMonthly: false, priority: '高', href: '/' });
     // 2 個月 → 分數 20,補滿可加 (100-20)*0.2 = 16 分
@@ -57,5 +57,48 @@ describe('buildHealthActions', () => {
     expect(items.map(i => [i.key, i.priority])).toEqual([
       ['liquidity', '高'], ['investment', '中'], ['savings', '低'],
     ]);
+  });
+});
+
+describe('投資比率的行動文字', () => {
+  it('扣掉 6 個月預備金後的閒置現金足夠時,建議轉入投資', () => {
+    const [a] = buildHealthActions({ ...healthy, liquidAssets: 800_000, investmentAssets: 100_000 });
+    expect(a).toMatchObject({ key: 'investment', action: '將閒置現金轉入投資', amount: 300_000 });
+  });
+
+  it('閒置現金不夠時不能叫人把沒有的現金轉去投資', () => {
+    const [a] = buildHealthActions({ ...healthy, totalAssets: 12_000_000, liquidAssets: 730_000, investmentAssets: 1_000_000 });
+    expect(a).toMatchObject({ key: 'investment', action: '逐步增加投資，還差' });
+  });
+});
+
+describe('buildHealthActions:投資過度集中', () => {
+  const topStock = (valueTWD: number) => ({ name: '台積電', valueTWD });
+
+  it('單一個股超過投資 30%:列出要分散的金額', () => {
+    const items = buildHealthActions({ ...healthy, topStock: topStock(220_000) }); // 55% → 50 分
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ key: 'concentration', current: '台積電占投資 55%', amount: 100_000, isMonthly: false, priority: '中', href: '/stocks' });
+    expect(items[0].scoreGain).toBe(Math.round(50 * 0.15));
+  });
+
+  it('投資占總資產超過 80%:列出要移到現金或穩定資產的金額', () => {
+    const items = buildHealthActions({ ...healthy, liquidAssets: 420_000, totalAssets: 4_200_000, investmentAssets: 3_780_000 }); // 90%
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ key: 'investment', target: '≤ 80%', amount: 420_000, priority: '低' });
+    expect(items[0].scoreGain).toBe(Math.round(25 * 0.15));
+  });
+
+  it('只修好其中一項不會加分時,不列出那一項', () => {
+    const items = buildHealthActions({
+      ...healthy, totalAssets: 4_200_000, investmentAssets: 3_780_000, topStock: topStock(3_780_000 * 0.9),
+    });
+    expect(items.map(i => i.key)).toEqual(['concentration']);
+    // 個股分散後仍受投資占比 90%(75 分)限制,只能從 0 加到 75
+    expect(items[0].scoreGain).toBe(Math.round(75 * 0.15));
+  });
+
+  it('個股占比在 30% 以內不列', () => {
+    expect(buildHealthActions({ ...healthy, topStock: topStock(120_000) })).toEqual([]);
   });
 });

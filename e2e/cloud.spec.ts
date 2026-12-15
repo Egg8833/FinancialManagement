@@ -110,6 +110,31 @@ test.describe('雲端模式', () => {
     await expect(page.getByText('1,234,567').first()).toBeVisible();
   });
 
+  test('資產過期提醒逐項計算:確認一項後,其他過期項目仍會提醒,重新整理後保留', async ({ page }) => {
+    const old = new Date(Date.now() - 200 * 86_400_000).toISOString();
+    const server = createFakeServer({
+      assets: [{
+        ...CLOUD_ASSETS[0], updatedAt: old,
+        items: [{ id: 'a', name: '活存帳戶', amount: 1000 }, { id: 'b', name: '定存帳戶', amount: 2000 }],
+      } as { id: string }],
+    });
+    await signInWithFakeCloud(page, server);
+    await page.goto('/');
+    await expect(page.getByText('2 項太久沒更新')).toBeVisible();
+
+    await page.getByRole('button', { name: /「活存帳戶」6 個月沒更新/ }).click();
+    await expect(page.getByText('1 項太久沒更新')).toBeVisible();
+    await expect(page.getByRole('button', { name: /「活存帳戶」.*沒更新/ })).toBeHidden();
+    await expect(page.getByRole('button', { name: /「定存帳戶」6 個月沒更新/ })).toBeVisible();
+
+    await expect.poll(() => server.tables.assets.get('liquid')?.version).toBe(2);
+    await page.reload();
+    await expect(page.getByText('1 項太久沒更新')).toBeVisible();
+
+    await page.getByRole('button', { name: /全部仍正確/ }).click();
+    await expect(page.getByText('項太久沒更新')).toBeHidden();
+  });
+
   test('設定變更寫到雲端、不寫進訪客資料,重新整理後仍保留', async ({ page }) => {
     const server = createFakeServer({ assets: CLOUD_ASSETS });
     await signInWithFakeCloud(page, server);
@@ -192,5 +217,55 @@ test.describe('雲端模式', () => {
     await expect(page.getByText('雲端測試帳戶')).toBeHidden();
     await expect(page.getByText('（未登入，資料只保存在這台裝置）')).toBeVisible();
     await expect(page.getByText('載入雲端資料失敗')).toBeHidden();
+  });
+
+  test('Google 姓名與信箱只在登入時顯示,不寫進本機(登出後不留在共用電腦)', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    // 舊版會把 Google 帳號資料寫進這兩個鍵:登入後要清掉
+    await page.addInitScript(() => {
+      localStorage.setItem('app-user-name-v1', JSON.stringify('E2E 測試'));
+      localStorage.setItem('app-user-email-v1', JSON.stringify('e2e@test.local'));
+    });
+    await page.goto('/settings');
+    await expect(page.getByLabel('使用者名稱')).toHaveValue('E2E 測試');
+    await expect(page.getByLabel('個人信箱')).toHaveValue('e2e@test.local');
+    await expect.poll(() => page.evaluate(() => [
+      localStorage.getItem('app-user-name-v1'), localStorage.getItem('app-user-email-v1'),
+    ])).toEqual(['""', '""']);
+  });
+
+  test('負債載入失敗時,不會用少了負債的淨資產記錄當天快照', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    await page.route('**/api/user/liabilities', route => route.fulfill({ status: 500, json: { error: { code: 'internal', message: '' } } }));
+    const quoted = page.waitForResponse('**/api/quote**');
+    await page.goto('/');
+    await expect(page.getByText('載入雲端資料失敗，請重新整理頁面')).toBeVisible();
+    await quoted;
+    await page.waitForTimeout(1500);
+    expect(server.writes.filter(w => w.table === 'snapshots')).toEqual([]);
+  });
+
+  test('雲端載入失敗的訊息會留在畫面上,直到自己關掉', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    for (const table of ['liabilities', 'snapshots']) {
+      await page.route(`**/api/user/${table}`, route => route.fulfill({ status: 500, json: { error: { code: 'internal', message: '' } } }));
+    }
+    await page.goto('/');
+    const message = page.getByText('載入雲端資料失敗，請重新整理頁面');
+    await expect(message.first()).toBeVisible();
+    await page.waitForTimeout(4500);
+    await expect(message).toHaveCount(1);
+    await page.getByRole('button', { name: '關閉', exact: true }).click();
+    await expect(message).toHaveCount(0);
+  });
+
+  test('對照:全部載入成功時,會記錄當天快照', async ({ page }) => {
+    const server = createFakeServer({ assets: CLOUD_ASSETS });
+    await signInWithFakeCloud(page, server);
+    await page.goto('/');
+    await expect.poll(() => server.writes.filter(w => w.table === 'snapshots').length).toBe(1);
   });
 });

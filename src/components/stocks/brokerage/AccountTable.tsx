@@ -55,10 +55,10 @@ export function AccountTable({ data }: { data: BrokerageSummaryData }) {
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-180">
+        <table className="w-full text-sm [&_td:first-child]:whitespace-nowrap [&_th]:whitespace-nowrap min-w-180">
           <thead>
             <tr className="text-xs text-gray-400 border-b border-gray-100">
-              <th className="text-left font-medium px-6 py-3">證券戶</th>
+              <th className="text-left font-medium px-4 sm:px-6 py-3">證券戶</th>
               <th className="text-left font-medium px-3 py-3">持有標的</th>
               <th className="text-right font-medium px-3 py-3">成本</th>
               <th className="text-right font-medium px-3 py-3">市值</th>
@@ -72,7 +72,7 @@ export function AccountTable({ data }: { data: BrokerageSummaryData }) {
               const profit = r.valueTWD - r.costTWD;
               return (
                 <tr key={r.platform} className="border-b border-gray-50 align-top hover:bg-slate-50">
-                  <td className="px-6 py-4">
+                  <td className="px-4 sm:px-6 py-4">
                     <p className="font-semibold text-gray-900">{r.platform}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{r.holdings.length} 檔</p>
                   </td>
@@ -85,7 +85,7 @@ export function AccountTable({ data }: { data: BrokerageSummaryData }) {
                           <span
                             key={h.symbol}
                             title={`${qty(h.shares, market)} · 成本 ${fmt(h.costTWD)} · 市值 ${fmt(h.valueTWD)} · 損益 ${signed(hp)}`}
-                            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-gray-50 border border-gray-100"
+                            className="inline-flex items-center gap-1 whitespace-nowrap text-xs px-2 py-1 rounded-md bg-gray-50 border border-gray-100"
                           >
                             <span className={`text-[9px] px-1 rounded font-semibold ${MARKET_BADGE[market]}`}>{market}</span>
                             <span className="font-semibold text-gray-800">{shortSymbol(h.symbol)}</span>
@@ -110,7 +110,7 @@ export function AccountTable({ data }: { data: BrokerageSummaryData }) {
           </tbody>
           <tfoot>
             <tr className="bg-indigo-50/60 font-semibold">
-              <td className="px-6 py-4 text-gray-900">合計</td>
+              <td className="px-4 sm:px-6 py-4 text-gray-900">合計</td>
               <td className="px-3 py-4 text-xs text-gray-500 font-normal">
                 {rows.length} 個證券戶 · {stocks.length} 檔標的
               </td>

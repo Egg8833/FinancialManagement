@@ -38,4 +38,12 @@ describe('sentryOptions', () => {
       stackFrameVariables: false, databaseQueryData: false,
     });
   });
+
+  it('不送工作階段(使用狀態)紀錄,只保留錯誤回報需要的整合', () => {
+    const o = baseSentryOptions();
+    expect(typeof o.integrations).toBe('function');
+    const defaults = [{ name: 'BrowserSession' }, { name: 'Breadcrumbs' }, { name: 'GlobalHandlers' }];
+    const kept = (o.integrations as (i: typeof defaults) => typeof defaults)(defaults);
+    expect(kept.map(i => i.name)).toEqual(['Breadcrumbs', 'GlobalHandlers']);
+  });
 });

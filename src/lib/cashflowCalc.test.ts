@@ -1,6 +1,6 @@
 // src/lib/cashflowCalc.test.ts
 import { describe, it, expect } from 'vitest';
-import { computeMonthCashflow } from './cashflowCalc';
+import { computeMonthCashflow, annualCashflowRow } from './cashflowCalc';
 import { oneTimeTotals, resolveMonthRecord } from './cashflowCalc';
 import type { CashflowTemplate, MonthRecord } from '../types';
 
@@ -102,5 +102,37 @@ describe('computeAverageMonthlyCashflow', () => {
     expect(march.income).toBe(80000 + 10000);
     expect(march.expense).toBe(20000 + 10000 + 2000 + 5000);
     expect(april).toEqual(march);
+  });
+});
+
+describe('annualCashflowRow(年度現金流追蹤的一列)', () => {
+  const src = {
+    monthlyRecords: {
+      '2026-03': {
+        income: [{ id: 'a', name: '薪資', amount: 90000, category: 'Salary', isRecurring: true }],
+        expense: [{ id: 'b', name: '房租', amount: 25000, category: 'Housing', isRecurring: true }],
+      } as MonthRecord,
+    },
+    template,
+    entries: [
+      { id: 'd', year: 2026, month: 3, name: '股利', amount: 5000, category: 'dividend' as const },
+      { id: 't', year: 2026, month: 3, name: '旅遊', amount: 30000, category: 'travel' as const },
+      { id: 'o', year: 2026, month: 3, name: '修車', amount: 8000, category: 'one_time_expense' as const },
+    ],
+    interestIncome: 1000, borrowInterest: 500, loanPayments: 10000,
+  };
+
+  it('與收支頁同一套計算:用當月紀錄,並含利息、貸款、各類一次性支出', () => {
+    const r = annualCashflowRow(src, '2026-03');
+    expect(r).toMatchObject({ fixedInc: 91000, fixedExp: 35500, dividend: 5000, bonus: 0, otherInc: 0, oneTimeExp: 38000 });
+    const cf = computeMonthCashflow(src, '2026-03');
+    expect([r.totalInc, r.totalExp, r.net]).toEqual([cf.income, cf.expense, cf.net]);
+  });
+
+  it('手動調整的金額優先(包含 0)', () => {
+    const r = annualCashflowRow(src, '2026-03', { fixedIncome: 0, fixedExpense: 100 });
+    expect(r).toMatchObject({ fixedInc: 0, fixedExp: 100, totalInc: 5000, totalExp: 38100 });
+    expect(r.defaultFixedInc).toBe(91000);
+    expect(r.defaultFixedExp).toBe(35500);
   });
 });

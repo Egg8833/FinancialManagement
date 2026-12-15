@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X, ChevronLeft, ChevronRight, Wallet, LineChart, CreditCard, Receipt, Info } from 'lucide-react';
 import type { AssetSnapshot } from '../../types';
 import { diffCategories, diffLines, mergeStockLines, previousSnapshot } from '../../lib/snapshotDetail';
+import { useEscape } from '../../hooks/useEscape';
 import { useSnapshotDetails } from '../../hooks/useSnapshotDetails';
 import { useMarketForDate } from '../../hooks/useMarketForDate';
 import { DiffSection, MarketStrip, SummaryTile, deltaClass, useFmt, type Tone } from './SnapshotDiffParts';
@@ -34,9 +35,9 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
   const older = index > 0 ? sorted[index - 1] : undefined;
   const newer = index >= 0 && index < sorted.length - 1 ? sorted[index + 1] : undefined;
 
+  useEscape(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft' && older) onNavigate(older.id);
       if (e.key === 'ArrowRight' && newer) onNavigate(newer.id);
     };
@@ -47,7 +48,7 @@ export function SnapshotDetailDialog({ snapshots, snapshotId, showValues, onNavi
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [older, newer, onClose, onNavigate]);
+  }, [older, newer, onNavigate]);
 
   // 雲端模式的快照列表只有摘要,細項於開啟時才載入
   const { details, loading: detailLoading } = useSnapshotDetails([snap, prev]);

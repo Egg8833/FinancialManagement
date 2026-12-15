@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateSchedule, calcEndDate, isPaymentDue } from './loanUtils';
+import { generateSchedule, calcEndDate, isPaymentDue, recordPayment, originalLoanAmount } from './loanUtils';
 import type { LoanItem } from '../types';
 
 function makeLoan(overrides: Partial<LoanItem>): LoanItem {
@@ -104,5 +104,74 @@ describe('totalMonthlyLoanPayments', () => {
       { principal: 0, monthlyPayment: 20 },
       { principal: 100, monthlyPayment: 30, closedDate: '2026-01-01' },
     ])).toBe(10);
+  });
+});
+
+describe('月底繳款日', () => {
+  it('1/31 加一個月是 2 月底,不會跳到 3 月', () => {
+    expect(calcEndDate('2027-01-31', 2)).toBe('2027/2/28');
+    const rows = generateSchedule(makeLoan({ originalPeriods: 3, remainingPeriods: 3, nextPaymentDate: '2027-01-31' }));
+    expect(rows.map(r => r.date)).toEqual(['2027/01/31', '2027/02/28', '2027/03/31']);
+  });
+});
+
+describe('isPaymentDue 以當地日期比較', () => {
+  it('到期日當天就算到期,前一天不算', () => {
+    expect(isPaymentDue('2026-12-11', '2026-12-11')).toBe(true);
+    expect(isPaymentDue('2026-12-12', '2026-12-11')).toBe(false);
+  });
+});
+
+describe('記錄還款', () => {
+  const loan = makeLoan({
+    principal: 1_000_000, interestRate: 2.4, monthlyPayment: 20_000,
+    originalPeriods: 60, remainingPeriods: 40, paymentDay: 31, nextPaymentDate: '2027-01-31',
+  });
+
+  it('記錄一期:扣本金、期數減一、下次繳款日往後一個月', () => {
+    // 利息 2,000 → 還本 18,000
+    expect(recordPayment(loan)).toMatchObject({ principal: 982_000, remainingPeriods: 39, nextPaymentDate: '2027-02-28' });
+  });
+
+  it('連續記錄後仍回到原本的繳款日(31 號),不會固定成 28 號', () => {
+    expect(recordPayment(recordPayment(loan)).nextPaymentDate).toBe('2027-03-31');
+  });
+
+  it('繳款日與下次繳款日對不上時,以下次繳款日為準', () => {
+    expect(recordPayment({ ...loan, paymentDay: 5, nextPaymentDate: '2027-01-12' }).nextPaymentDate).toBe('2027-02-12');
+  });
+});
+
+describe('originalLoanAmount 初始貸款金額', () => {
+  it('有填就用填的,不算估計', () => {
+    expect(originalLoanAmount(makeLoan({ principal: 6000, remainingPeriods: 6 }))).toEqual({ amount: 12000, estimated: false });
+  });
+
+  it('沒填時用月付、利率與已還期數反推,而不是拿目前餘額充當', () => {
+    expect(originalLoanAmount(makeLoan({ principal: 6000, remainingPeriods: 6, initialPrincipal: undefined })))
+      .toEqual({ amount: 12000, estimated: true });
+
+    // 100 萬、2%、240 期,月付 5,059;繳 60 期後的餘額反推回去應接近 100 萬
+    let loan = makeLoan({ principal: 1_000_000, interestRate: 2, monthlyPayment: 5059, originalPeriods: 240, remainingPeriods: 240, initialPrincipal: undefined });
+    for (let i = 0; i < 60; i++) loan = recordPayment(loan);
+    const { amount, estimated } = originalLoanAmount(loan);
+    expect(estimated).toBe(true);
+    expect(Math.abs(amount - 1_000_000)).toBeLessThan(100);
+  });
+
+  it('一期都還沒繳時,初始金額就是目前餘額', () => {
+    expect(originalLoanAmount(makeLoan({ initialPrincipal: undefined }))).toEqual({ amount: 12000, estimated: false });
+  });
+
+  it('月付連利息都不夠時無法反推,退回目前餘額', () => {
+    expect(originalLoanAmount(makeLoan({ principal: 1_000_000, interestRate: 12, monthlyPayment: 100, remainingPeriods: 6, initialPrincipal: undefined })))
+      .toEqual({ amount: 1_000_000, estimated: true });
+  });
+
+  it('還款表沒填初始金額時,已繳各期的餘額逐期遞減並接上目前餘額', () => {
+    const rows = generateSchedule(makeLoan({ principal: 6000, remainingPeriods: 6, initialPrincipal: undefined }));
+    expect(rows[0].beginningBalance).toBe(12000);
+    expect(rows[5].endingBalance).toBe(6000);
+    expect(rows).toHaveLength(12);
   });
 });

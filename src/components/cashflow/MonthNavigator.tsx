@@ -12,7 +12,7 @@ export function MonthNavigator({ year, month, onPrev, onNext }: Props) {
   const now = new Date();
   const isCurrent = year === now.getFullYear() && month === now.getMonth() + 1;
   return (
-    <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm shrink-0">
+    <div className="flex items-center justify-between sm:justify-start gap-1 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm shrink-0">
       <button aria-label="上個月" title="上個月" onClick={onPrev} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
         <ChevronLeft className="w-4 h-4 text-gray-500" />
       </button>
