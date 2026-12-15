@@ -183,7 +183,7 @@ export const HeroKPI = memo(function HeroKPI({ netWorth, totalAssets, totalLiabi
           <div className="bg-rose-400 h-1.5 rounded-full" style={{ width: totalAssets > 0 ? `${Math.min((totalLiabilities / totalAssets) * 100, 100)}%` : '0%' }}></div>
         </div>
         <div className="flex gap-3 text-xs text-gray-400">
-          <span>負債比 {totalAssets > 0 ? ((totalLiabilities / totalAssets) * 100).toFixed(1) : '—'}%</span>
+          <span>負債比 {totalAssets > 0 ? fmt.pct((totalLiabilities / totalAssets) * 100) : '—'}</span>
           <span className="text-gray-200">|</span>
           <span>負債是淨資產的 {netWorth > 0 ? `${(totalLiabilities / netWorth).toFixed(2)} 倍` : netWorth < 0 ? '—（負債大於資產）' : '—'}</span>
         </div>

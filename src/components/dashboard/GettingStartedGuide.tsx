@@ -97,11 +97,11 @@ export function GettingStartedGuide({ isDemoData, onClearDemo }: GettingStartedG
       },
       {
         key: 'stocks',
-        title: '加入股票持倉',
-        desc: '輸入股票代號、股數與成本，會自動抓即時股價並把市值計入「投資」類別。',
+        title: '加入投資持倉',
+        desc: '在「投資」頁輸入股票或 ETF 代號、股數與成本，會自動抓即時股價並把市值計入「投資」類別。',
         done: hasOwnStocks,
         optional: true,
-        cta: '前往股票',
+        cta: '前往投資',
         href: '/stocks',
       },
       {

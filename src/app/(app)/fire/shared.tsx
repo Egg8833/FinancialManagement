@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
-import { MASK } from '../../../lib/moneyFormat';
+import { MASK, grouped } from '../../../lib/moneyFormat';
 
 export function SliderInput({ label, value, onChange, min, max, step, format }: {
   label: string; value: number; onChange: (v: number) => void;
@@ -28,7 +28,8 @@ export function SliderInput({ label, value, onChange, min, max, step, format }: 
 
 /**
  * 數字輸入框。sensitive(個人金額)在「隱藏金額」時以密碼樣式顯示(圓點),仍可直接輸入修改,
- * 避免畫面上露出淨資產等數字。
+ * 避免畫面上露出淨資產等數字。金額(有 prefix)在下方顯示千分位與「萬」換算(5492265 不易讀),
+ * 輸入框本身維持原始數字,游標與選取才不會因為逗號跳動。
  */
 export function NumberInput({ label, value, onChange, prefix, sensitive = false }: {
   label: string; value: number; onChange: (v: number) => void; prefix?: string; sensitive?: boolean;
@@ -36,6 +37,9 @@ export function NumberInput({ label, value, onChange, prefix, sensitive = false 
   const id = useId();
   const { show } = useMoneyFormat();
   const masked = sensitive && !show;
+  const hint = prefix && !masked && Math.abs(value) >= 1000
+    ? `= ${grouped(value, 2)}${Math.abs(value) >= 10_000 ? `（約 ${grouped(value / 10_000, 1)} 萬）` : ''}`
+    : '';
   return (
     <div>
       <label htmlFor={id} className="text-sm text-gray-600 block mb-1">{label}</label>
@@ -55,6 +59,7 @@ export function NumberInput({ label, value, onChange, prefix, sensitive = false 
           className="flex-1 px-3 py-2 text-sm outline-none bg-white"
         />
       </div>
+      {hint && <p className="mt-1 text-xs text-gray-500 text-right tabular-nums">{hint}</p>}
     </div>
   );
 }

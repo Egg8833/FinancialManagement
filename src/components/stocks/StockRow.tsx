@@ -151,7 +151,7 @@ export const StockRow = memo(function StockRow({
           <div>
             <p className="text-xs text-gray-400 mb-1">總市值 (TWD)</p>
             <p className="text-base font-semibold text-gray-900 tabular-nums">{f.num(valueTWD)}</p>
-            <p className="text-sm text-gray-400 mt-0.5 tabular-nums">{portfolioWeight.toFixed(1)}%</p>
+            <p className="text-sm text-gray-400 mt-0.5 tabular-nums">{f.pct(portfolioWeight)}</p>
           </div>
 
           <div>
@@ -160,9 +160,9 @@ export const StockRow = memo(function StockRow({
               <>
                 <p className={`text-base font-bold tabular-nums ${tone(profit)}`}>{f.signed(profit * rate)}</p>
                 <p className={`text-sm font-medium mt-0.5 tabular-nums ${profitPercent >= 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
-                  {profitPercent >= 0 ? '+' : ''}{profitPercent.toFixed(2)}%
+                  {f.pct(profitPercent, 2, true)}
                   {dividendTWD > 0 && (
-                    <span className="block text-[11px] text-gray-400 font-normal">含息 {totalReturnPct >= 0 ? '+' : ''}{totalReturnPct.toFixed(2)}%</span>
+                    <span className="block text-[11px] text-gray-400 font-normal">含息 {f.pct(totalReturnPct, 2, true)}</span>
                   )}
                 </p>
               </>

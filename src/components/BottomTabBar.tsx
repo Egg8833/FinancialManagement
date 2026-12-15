@@ -13,7 +13,7 @@ export default function BottomTabBar() {
   const pathname = usePathname()
   const moreActive = MORE_PATHS.some(href => isNavActive(pathname, href))
   const itemClass = (active: boolean) =>
-    `flex-1 flex flex-col items-center justify-center py-2 gap-0.5 transition-colors ${
+    `flex-1 flex flex-col items-center justify-center py-2 gap-0.5 ${
       active ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'
     }`
 

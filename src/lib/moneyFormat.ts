@@ -1,7 +1,8 @@
 /**
  * 全站金額 / 股數格式化。隱藏金額(showValues = false)時一律顯示遮罩,
  * 新增畫面請用這裡的函式(或 useMoneyFormat),不要自己 toLocaleString,才不會漏掉隱藏。
- * 百分比、每股價格不屬於個人資產數字,不遮罩。
+ * 個人財務的比率(負債比、持股報酬率、持股占比)用 pct 一併遮罩;
+ * 市場行情(個股今日漲跌 %)、每股價格不屬於個人資產數字,不遮罩。
  */
 export const MASK = '****';
 
@@ -21,6 +22,8 @@ export type MoneyFormat = {
   wan: (n: number, digits?: number) => string;
   /** 股數(可能有小數,美股零股) */
   qty: (n: number) => string;
+  /** 個人財務比率:56.1% / 帶正負號 +2.28%;隱藏金額時遮罩 */
+  pct: (n: number, digits?: number, signed?: boolean) => string;
 };
 
 // toLocaleString 每次呼叫都會重建 Intl.NumberFormat(很慢、全站數百個數字),共用快取的格式器
@@ -54,5 +57,6 @@ export function makeMoneyFormat(show: boolean): MoneyFormat {
     wan: guard((n: number, digits = 1) =>
       `${grouped(n / 10_000, digits)}萬`),
     qty: guard((n: number) => grouped(n, 4)),
+    pct: guard((n: number, digits = 1, signed = false) => `${signed && n >= 0 ? '+' : ''}${n.toFixed(digits)}%`),
   };
 }

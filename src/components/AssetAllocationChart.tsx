@@ -55,6 +55,8 @@ export function AssetAllocationChart({ combinedAssets, totalAssets, showValues }
             <ResponsiveContainer width={200} height={200}>
               <PieChart>
                 <Pie
+                  // 圖表捲到才載入,轉圈動畫常被看到停在半截,直接畫出完整圓餅
+                  isAnimationActive={false}
                   data={data}
                   cx="50%"
                   cy="50%"

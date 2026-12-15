@@ -34,11 +34,12 @@ export function Navbar({ showValues, onToggleValues }: NavbarProps) {
   const navClass = (path: string, variant: 'desktop' | 'icon') => {
     const isActive = isNavActive(pathname, path);
     if (variant === 'desktop') {
-      return `flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+      // 不加 transition:切頁時舊、新兩項不會同時半亮
+      return `flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
         isActive ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
       }`;
     }
-    return `flex items-center justify-center p-2 rounded-lg transition-colors ${
+    return `flex items-center justify-center p-2 rounded-lg ${
       isActive ? 'bg-indigo-50 text-indigo-700' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
     }`;
   };

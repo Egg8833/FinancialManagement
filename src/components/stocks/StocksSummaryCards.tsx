@@ -44,14 +44,14 @@ export function StocksSummaryCards({
         {f.signed(totalProfitTWD)}
       </h2>
       <p className={`text-sm font-medium mt-1 ${totalProfitTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-        {totalProfitTWD >= 0 ? '+' : ''}{profitPercent.toFixed(2)}%
+        {f.pct(profitPercent, 2, true)}
       </p>
       <div className="mt-3 pt-3 border-t border-gray-100 space-y-1 text-xs text-gray-500 tabular-nums">
         {totalDividendsTWD > 0 && (
           <p className="flex justify-between">
             <span>含息總報酬（股利 {f.num(totalDividendsTWD)}）</span>
             <span className={`font-semibold ${totalReturnTWD >= 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-              {f.signed(totalReturnTWD)}（{totalReturnPct >= 0 ? '+' : ''}{totalReturnPct.toFixed(2)}%）
+              {f.signed(totalReturnTWD)}（{f.pct(totalReturnPct, 2, true)}）
             </span>
           </p>
         )}
