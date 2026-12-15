@@ -120,6 +120,23 @@ describe('runDailyCheck', () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
+  it('不在 Email 白名單的使用者整個跳過(不計算、不寄信)', async () => {
+    await createTestUser(db, 'me');
+    await createTestUser(db, 'other');
+    const sendEmail = vi.fn().mockResolvedValue({ messageId: '1' });
+    const computeUserReport = vi.fn(async (_db: Db, _userId: string) => baseReport({
+      pledgeAlert: { level: 'danger', platform: '元大', ratio: 150, pledgeData: [{ platform: '元大', ratio: 150, borrowValue: 100, collateralValue: 150 }] },
+    }));
+    const summary = await runDailyCheck({
+      getDb: () => db, sendEmail, computeUserReport,
+      isRecipientAllowed: e => e === 'me@test.local',
+    });
+    expect(summary.processed).toBe(1);
+    expect(computeUserReport).toHaveBeenCalledTimes(1);
+    expect(computeUserReport.mock.calls[0][1]).toBe('me');
+    expect(sendEmail.mock.calls.map(c => c[0].to)).toEqual(['me@test.local']);
+  });
+
   it('單一使用者 computeUserReport 拋錯不影響其他使用者,記錄到 failures 並印出 console.error', async () => {
     await createTestUser(db, 'bad');
     await createTestUser(db, 'good');

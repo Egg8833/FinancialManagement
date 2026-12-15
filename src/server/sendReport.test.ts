@@ -50,6 +50,14 @@ describe('handleSendReport', () => {
     expect(d.sendEmail.mock.calls[0][0].html).toContain('100');
   });
 
+  it('不在 Email 白名單:403,且不計算、不寄信', async () => {
+    const d = { ...deps({ id: 'u1', email: 'other@example.com' }), isRecipientAllowed: (e: string) => e === 'me@example.com' };
+    const res = await handleSendReport(d);
+    expect(res.status).toBe(403);
+    expect(d.computeUserReport).not.toHaveBeenCalled();
+    expect(d.sendEmail).not.toHaveBeenCalled();
+  });
+
   it('SMTP 未設定:500,且不寄信', async () => {
     const d = { ...deps({ id: 'u1', email: 'me@example.com' }), smtpConfigured: () => false };
     const res = await handleSendReport(d);

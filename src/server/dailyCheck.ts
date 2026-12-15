@@ -33,6 +33,8 @@ export interface DailyCheckDeps {
   concurrency?: number;
   /** 查除息資料(報表股利區塊、除息提醒用);省略時報表不含股利、不寄除息提醒 */
   getUpcomingDividendData?: GetUpcomingDividendData;
+  /** Email 白名單檢查:不在名單內的使用者整個跳過(不計算、不寄信);省略時不限制 */
+  isRecipientAllowed?: (email: string) => boolean;
 }
 
 export interface DailyCheckSummary {
@@ -76,7 +78,9 @@ export async function runDailyCheck(deps: DailyCheckDeps): Promise<DailyCheckSum
   const today = new Date();
   const todayStr = today.toISOString().split('T')[0];
 
-  const allUsers = await db.select({ id: users.id, email: users.email }).from(users);
+  const allowed = deps.isRecipientAllowed;
+  const allUsers = (await db.select({ id: users.id, email: users.email }).from(users))
+    .filter(u => !allowed || (!!u.email && allowed(u.email)));
 
   const summary: DailyCheckSummary = { processed: 0, reportsSent: 0, alertsSent: 0, dividendRemindersSent: 0, priceAlertsSent: 0, billRemindersSent: 0, notProcessed: 0, failures: [] };
   if (allUsers.length === 0) return summary;

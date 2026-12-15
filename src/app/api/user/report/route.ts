@@ -4,6 +4,7 @@ import { auth } from '../../../../auth';
 import { getDb } from '../../../../db/client';
 import { computeUserReport } from '../../../../server/reportEngine';
 import { sendEmail } from '../../../../lib/mail';
+import { isEmailRecipientAllowed } from '../../../../lib/emailAccess';
 import { handleSendReport } from '../../../../server/sendReport';
 import { RATE_LIMITS, hitRateLimit } from '../../../../server/rateLimit';
 import { getUpcomingDividendData } from '../../../../server/upcomingDividendSource';
@@ -17,6 +18,7 @@ export const POST = () => handleSendReport({
   computeUserReport,
   getUpcomingDividendData,
   sendEmail,
+  isRecipientAllowed: (email) => isEmailRecipientAllowed(email),
   smtpConfigured: () => !!(process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER),
   consumeSendQuota: async (userId) => {
     const db = getDb();

@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '../../../../db/client';
 import { computeUserReport, prefetchAllQuotes } from '../../../../server/reportEngine';
 import { sendEmail } from '../../../../lib/mail';
+import { isEmailRecipientAllowed } from '../../../../lib/emailAccess';
 import { runDailyCheck } from '../../../../server/dailyCheck';
 import { isAuthorizedCron } from '../../../../server/cronAuth';
 import { purgeExpiredRateLimits } from '../../../../server/rateLimit';
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
 
   const summary = await runDailyCheck({
     getDb, computeUserReport, sendEmail, prefetchQuotes: prefetchAllQuotes, getUpcomingDividendData,
+    isRecipientAllowed: (email) => isEmailRecipientAllowed(email),
   });
   try {
     await purgeExpiredRateLimits(getDb());

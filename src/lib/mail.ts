@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { htmlToText } from './mailFormat';
+import { isEmailRecipientAllowed } from './emailAccess';
 
 let _transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
@@ -27,6 +28,8 @@ function getTransporter() {
  * 同時附上純文字版本:只有 HTML 的信是常見的垃圾郵件特徵。
  */
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
+  // 最後一道防線:不在白名單的收件人一律不寄
+  if (!isEmailRecipientAllowed(to)) throw new Error('email recipient not allowed');
   const fromName = (process.env.EMAIL_FROM_NAME || '資產羅盤').replace(/"/g, '');
   const info = await getTransporter().sendMail({
     from: `"${fromName}" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,

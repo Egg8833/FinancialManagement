@@ -14,6 +14,8 @@ export interface SendReportDeps {
   consumeSendQuota: (userId: string) => Promise<boolean>;
   /** 查除息資料(報表股利區塊);省略時報表不含股利 */
   getUpcomingDividendData?: GetUpcomingDividendData;
+  /** Email 白名單檢查;省略時不限制 */
+  isRecipientAllowed?: (email: string) => boolean;
 }
 
 /**
@@ -25,6 +27,9 @@ export async function handleSendReport(deps: SendReportDeps): Promise<Response> 
   const user = await deps.getSessionUser();
   if (!user?.id) return Response.json({ error: '請先登入' }, { status: 401 });
   if (!user.email) return Response.json({ error: '此帳號沒有 Email,無法寄送報表' }, { status: 400 });
+  if (deps.isRecipientAllowed && !deps.isRecipientAllowed(user.email)) {
+    return Response.json({ error: 'Email 功能目前暫停開放' }, { status: 403 });
+  }
   if (!deps.smtpConfigured()) return Response.json({ error: '伺服器尚未設定 SMTP 郵件服務' }, { status: 500 });
   if (!(await deps.consumeSendQuota(user.id))) {
     return Response.json({ error: '寄送太頻繁,請稍後再試(每小時最多 3 封、每天最多 10 封)' }, { status: 429 });
