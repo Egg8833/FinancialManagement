@@ -31,13 +31,14 @@ export function useHealthScore() {
 
   const liquidAssets = assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
   const investmentAssets = combinedAssets.find(c => c.id === 'investment')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
+  const fixedAssets = assets.find(c => c.id === 'fixed')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
 
   const result = useMemo(() => calculateHealthScore({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow,
-    totalAssets, totalLiabilities, liquidAssets, investmentAssets, snapshots,
+    totalAssets, totalLiabilities, liquidAssets, investmentAssets, fixedAssets, snapshots,
     monthlyPrincipalRepaid, monthlyDebtPayment, topStock, expenseItemCount,
   }), [expenseItemCount, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, totalAssets, totalLiabilities, liquidAssets,
-    investmentAssets, snapshots, monthlyPrincipalRepaid, monthlyDebtPayment, topStock]);
+    investmentAssets, fixedAssets, snapshots, monthlyPrincipalRepaid, monthlyDebtPayment, topStock]);
 
   return {
     result, snapshots,
@@ -45,7 +46,7 @@ export function useHealthScore() {
     assetsLoading: assetsLoading || quotesPending,
     inputs: {
       totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
-      totalAssets, totalLiabilities, liquidAssets, investmentAssets, topStock,
+      totalAssets, totalLiabilities, liquidAssets, investmentAssets, fixedAssets, topStock,
     },
     quotesUpdatedAt: stockItems.length > 0 ? lastUpdated : '',
   };

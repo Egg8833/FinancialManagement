@@ -19,6 +19,7 @@ import { ChartSkeleton } from '../../../components/ui/Skeleton';
 import { downloadShareImage } from '../../../components/review/shareImage';
 import { StatCard, Section } from '../../../components/review/ReviewParts';
 import { useAnnualReview } from '../../../hooks/useAnnualReview';
+import { useHealthScore } from '../../../hooks/useHealthScore';
 import {
   buildShareImageInput, pctStr, reviewHighlights, shortSymbol as short, type ReviewSummary,
 } from '../../../lib/annualReviewSummary';
@@ -42,6 +43,10 @@ export default function AnnualReviewPage() {
   const {
     firstYear, nw, cf, div, realized, interest, holdings, winners, losers, healthChange, goalStats,
   } = useAnnualReview(year, today);
+  // 今年還沒有兩筆分數紀錄時,先顯示目前分數(和總覽、健康頁同一份計算),不留一個「—」
+  const { result: healthNow, assetsLoading: healthLoading } = useHealthScore();
+  const currentHealth = !healthChange && year === thisYear && !healthLoading && healthNow.missing.length === 0
+    ? healthNow.totalScore : null;
 
   const fmt = (n: number) => (showValues ? formatMoney(n) : MASK);
   const signed = (n: number) => (showValues ? `${n >= 0 ? '+' : '−'}${formatMoney(Math.abs(n))}` : MASK);
@@ -303,9 +308,13 @@ export default function AnnualReviewPage() {
             <StatCard
               icon={<HeartPulse className="w-4 h-4 text-rose-500" />}
               label="財務健康分數"
-              value={healthChange ? `${healthChange.from} → ${healthChange.to}` : '—'}
+              value={healthChange ? `${healthChange.from} → ${healthChange.to}` : currentHealth !== null ? `${currentHealth} 分` : '—'}
               tone={!healthChange ? 'neutral' : healthChange.to >= healthChange.from ? 'good' : healthChange.rulesChanged ? 'neutral' : 'bad'}
-              sub={healthChange ? `年初 → 最新一次紀錄${healthChange.rulesChanged ? '。今年評分加入了投資集中度，前後分數不能直接比較' : ''}` : '累積兩筆以上快照後會顯示'}
+              sub={healthChange
+                ? `年初 → 最新一次紀錄${healthChange.rulesChanged ? '。今年評分規則有調整，前後分數不能直接比較' : ''}`
+                : currentHealth !== null
+                  ? <>目前分數；紀錄滿兩筆後改看年初到現在的變化。<Link href="/health" className="text-indigo-600 hover:underline">看怎麼加分</Link></>
+                  : '累積兩筆以上快照後會顯示'}
             />
           </div>
 

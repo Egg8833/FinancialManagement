@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateFire, runMonteCarlo, type FireInput } from './fireCalc';
+import { calculateFire, runMonteCarlo, investableNetWorth, type FireInput } from './fireCalc';
 
 const base: FireInput = {
   currentAge: 35,
@@ -77,5 +77,17 @@ describe('FIRE 門檻隨時間通膨', () => {
     const mc = runMonteCarlo({ ...input, safeWithdrawalRate: 0.04, volatility: 0, simulations: 1, maxYears: 60 });
     expect(Math.abs(mc.medianFireAge! - calculateFire(input).neutralFireAge!)).toBeLessThanOrEqual(1);
     expect(mc.fireNumber).toBeCloseTo(calculateFire(input).fireNumber, -3);
+  });
+});
+
+describe('investableNetWorth', () => {
+  it('扣掉自用房、車;分期貸款月付已在支出裡,本金不重複扣,其他負債照扣', () => {
+    expect(investableNetWorth({
+      totalAssets: 12_510_070, fixedAssets: 10_250_000, totalLiabilities: 7_012_000, installmentPrincipal: 6_980_000,
+    })).toBe(2_228_070);
+  });
+
+  it('不會是負數', () => {
+    expect(investableNetWorth({ totalAssets: 100_000, fixedAssets: 0, totalLiabilities: 500_000, installmentPrincipal: 0 })).toBe(0);
   });
 });

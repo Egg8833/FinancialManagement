@@ -190,7 +190,7 @@ describe('投資比率:占比過高與單一個股集中', () => {
 
   it('占比過高時說明原因,不會叫人再增加投資', () => {
     const m = inv({ investmentAssets: 2_700_000 });
-    expect(m.advice).toContain('投資占總資產 90%');
+    expect(m.advice).toContain('投資占金融資產 90%');
     expect(m.advice).not.toContain('增加');
   });
 
@@ -210,7 +210,7 @@ describe('投資比率:占比過高與單一個股集中', () => {
     const m = inv({ investmentAssets: 2_700_000, topStock: stock(2_700_000 * 0.55) });
     expect(m.score).toBe(50);
     expect(m.advice).toContain('台積電占投資 55%');
-    expect(m.advice).toContain('投資占總資產 90%');
+    expect(m.advice).toContain('投資占金融資產 90%');
   });
 
   it('沒有個股、沒有過度集中的人分數不變', () => {
@@ -228,11 +228,29 @@ describe('評分標準的說法', () => {
   });
 });
 
+describe('投資占比只看金融資產(不含自用房、車)', () => {
+  const investScore = (input: HealthScoreInput) =>
+    calculateHealthScore(input).metrics.find(m => m.key === 'investment')!;
+
+  it('有自用住宅時不會被判投資太少:分母扣掉固定資產', () => {
+    // 總資產 1,200 萬,其中房子 1,000 萬;投資 100 萬 = 金融資產 200 萬的 50%
+    const input = { ...base, totalAssets: 12_000_000, fixedAssets: 10_000_000, investmentAssets: 1_000_000 };
+    expect(investScore({ ...input, fixedAssets: undefined }).score).toBeLessThan(60);
+    expect(investScore(input)).toMatchObject({ score: 100, rawValue: 0.5 });
+  });
+
+  it('固定資產超過總資產(資料異常)時不會除以負數', () => {
+    const m = investScore({ ...base, totalAssets: 1_000_000, fixedAssets: 2_000_000, investmentAssets: 0 });
+    expect(m.rawValue).toBe(0);
+  });
+});
+
 describe('spansRuleChange', () => {
   it('紀錄橫跨評分規則調整日時為 true,全在同一側或不足兩筆時為 false', () => {
     expect(spansRuleChange(['2026-01-02', '2026-12-31'])).toBe(true);
     expect(spansRuleChange(['2026-01-02', '2026-12-10'])).toBe(false);
     expect(spansRuleChange(['2027-01-02', '2027-12-31'])).toBe(false);
+    expect(spansRuleChange(['2026-12-12', '2026-12-20'])).toBe(true);
     expect(spansRuleChange([])).toBe(false);
   });
 });

@@ -47,6 +47,7 @@ export function buildSnapshot(params: BuildSnapshotParams): AssetSnapshot {
     totalLiabilities,
     liquidAssets: liquidAmt,
     investmentAssets: investmentAmt,
+    fixedAssets: fixedAmt,
     snapshots,
     monthlyPrincipalRepaid,
     monthlyDebtPayment,

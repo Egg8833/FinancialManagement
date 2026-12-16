@@ -272,3 +272,18 @@ export function calculateFire(input: FireInput): FireResult {
     optimisticFireAge: fireYears.optimistic !== null ? input.currentAge + (fireYears.optimistic - currentYear) : null,
   };
 }
+
+/**
+ * FIRE 用的「可投資淨資產」:自用房、車不能拿來產生退休收入,扣掉;
+ * 分期貸款(房貸、車貸等)的月付已算在每月支出,本金不再重複扣。
+ * 其餘負債(信用卡、質押、手動登記的借款)照扣。
+ */
+export function investableNetWorth({ totalAssets, fixedAssets, totalLiabilities, installmentPrincipal }: {
+  totalAssets: number;
+  fixedAssets: number;
+  totalLiabilities: number;
+  installmentPrincipal: number;
+}): number {
+  const otherLiabilities = Math.max(0, totalLiabilities - installmentPrincipal);
+  return Math.max(0, Math.round(totalAssets - fixedAssets - otherLiabilities));
+}

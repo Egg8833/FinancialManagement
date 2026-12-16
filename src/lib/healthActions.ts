@@ -37,6 +37,8 @@ export type HealthActionInput = {
   totalLiabilities: number;
   liquidAssets: number;
   investmentAssets: number;
+  /** 固定資產(自用房、車),投資占比的分母要扣掉 */
+  fixedAssets?: number;
   topStock?: HealthScoreInput['topStock'];
   /** calculateHealthScore 算出的負債指標 */
   debtMetric?: MetricResult;
@@ -45,7 +47,7 @@ export type HealthActionInput = {
 /** 依目前財務狀況列出各指標的改善行動,依建議先後順序排列(同一步再依優先度) */
 export function buildHealthActions({
   totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
-  totalAssets, totalLiabilities, liquidAssets, investmentAssets, topStock, debtMetric,
+  totalAssets, totalLiabilities, liquidAssets, investmentAssets, fixedAssets, topStock, debtMetric,
 }: HealthActionInput): HealthAction[] {
   const items: HealthAction[] = [];
 
@@ -93,7 +95,7 @@ export function buildHealthActions({
 
   // Investment:占比與單一個股兩個面向取較低分(見 healthScore.investmentBreakdown);
   // 只修好其中一項、仍被另一項卡住而不會加分時,先不列出那一項
-  const inv = investmentBreakdown({ totalAssets, investmentAssets, topStock });
+  const inv = investmentBreakdown({ totalAssets, fixedAssets, investmentAssets, topStock });
   const investGain = (after: number) => (after - inv.score) * HEALTH_WEIGHTS.investment;
   if (topStock && inv.stockShare > STOCK_SHARE_GOOD && inv.ratioScore > inv.score) {
     items.push({
@@ -112,10 +114,10 @@ export function buildHealthActions({
   if (inv.ratio > INVEST_RATIO_MAX && inv.stockScore > inv.score) {
     items.push({
       key: 'investment', label: '投資配置',
-      current: `占總資產 ${(inv.ratio * 100).toFixed(1)}%`,
+      current: `占金融資產 ${(inv.ratio * 100).toFixed(1)}%`,
       target: `≤ ${INVEST_RATIO_MAX * 100}%`,
       action: '移到現金或穩定資產',
-      amount: investmentAssets - INVEST_RATIO_MAX * totalAssets, isMonthly: false,
+      amount: investmentAssets - INVEST_RATIO_MAX * inv.financialAssets, isMonthly: false,
       scoreGain: Math.round(investGain(inv.stockScore)),
       priority: '低',
       href: '/', ctaLabel: '管理資產',
@@ -124,10 +126,10 @@ export function buildHealthActions({
     });
   }
   if (inv.ratio < INVEST_RATIO_MIN && inv.stockScore > inv.score) {
-    const needed = Math.max(0, INVEST_RATIO_MIN * totalAssets - investmentAssets);
+    const needed = Math.max(0, INVEST_RATIO_MIN * inv.financialAssets - investmentAssets);
     items.push({
       key: 'investment', label: '投資配置',
-      current: `占總資產 ${(inv.ratio * 100).toFixed(1)}%`,
+      current: `占金融資產 ${(inv.ratio * 100).toFixed(1)}%`,
       target: `≥ ${INVEST_RATIO_MIN * 100}%`,
       // 閒置現金(扣掉預備金)不夠補足差額時,不能叫人把沒有的現金轉去投資
       action: idleCash({ liquidAssets, totalMonthlyExpense }) >= needed ? '將閒置現金轉入投資' : '逐步增加投資，還差',

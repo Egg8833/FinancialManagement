@@ -23,14 +23,14 @@ export default function HealthPage() {
   const { result, assetsLoading, snapshots, inputs, quotesUpdatedAt } = useHealthScore();
   const {
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
-    totalAssets, totalLiabilities, liquidAssets, investmentAssets, topStock,
+    totalAssets, totalLiabilities, liquidAssets, investmentAssets, fixedAssets, topStock,
   } = inputs;
 
   const actionItems = useMemo(() => buildHealthActions({
     totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, monthlyPrincipalRepaid,
-    totalAssets, totalLiabilities, liquidAssets, investmentAssets, topStock,
+    totalAssets, totalLiabilities, liquidAssets, investmentAssets, fixedAssets, topStock,
     debtMetric: result.metrics.find(m => m.key === 'debt'),
-  }), [liquidAssets, totalMonthlyExpense, totalLiabilities, totalAssets, investmentAssets, totalMonthlyIncome, monthlyNetCashFlow, monthlyPrincipalRepaid, topStock, result.metrics]);
+  }), [liquidAssets, totalMonthlyExpense, totalLiabilities, totalAssets, investmentAssets, fixedAssets, totalMonthlyIncome, monthlyNetCashFlow, monthlyPrincipalRepaid, topStock, result.metrics]);
 
   const today = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -75,7 +75,7 @@ export default function HealthPage() {
         points={[
           <>收支以<b>平均每月</b>計算（年繳保費平攤到 12 個月、年終等一次性收支取近 12 個月平均），不會因為某個月剛好繳保費而跳動。</>,
           <>依你的 <Term k="儲蓄率" />、<Term k="緊急預備金" />、負債比、投資配置與淨資產趨勢綜合計分，滿分 100。</>,
-          <>投資不是越多越好：占總資產超過 80%，或單一個股占投資超過 30%（<Term k="集中度" />）就會扣分；ETF 本身已分散，不算單一個股。</>,
+          <>投資占比只看金融資產（不含自用房、車），40%～80% 最好：超過 80%，或單一個股占投資超過 30%（<Term k="集中度" />）就會扣分；ETF 本身已分散，不算單一個股。</>,
           <>每個項目都會列出「怎麼做可以加分」，照著做就能一步步改善。</>,
           <>分數每天隨快照記錄，可以在趨勢圖看到自己的進步。</>,
         ]}
@@ -120,7 +120,7 @@ export default function HealthPage() {
         <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm mb-8">
           <h2 className="text-base font-bold text-gray-900 mb-4">健康分數歷史趨勢</h2>
           <HealthScoreTrendChart data={scoreTrend} />
-          <p className="text-xs text-gray-400 mt-2 text-center">每日自動快照時記錄，顯示最近 {scoreTrend.length} 筆{spansRuleChange(scored.map(s => s.date)) && '。這段期間評分加入了投資集中度，前後分數不能直接比較'}</p>
+          <p className="text-xs text-gray-400 mt-2 text-center">每日自動快照時記錄，顯示最近 {scoreTrend.length} 筆{spansRuleChange(scored.map(s => s.date)) && '。這段期間評分規則有調整，前後分數不能直接比較'}</p>
         </div>
       )}
 

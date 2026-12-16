@@ -102,19 +102,21 @@ export default function InsurancePage() {
         </div>
       )}
 
+      {/* 沒有保單時四格都是 0,只會讓人以為壞掉;先只顯示下方的「新增第一張保單」 */}
+      {policies.length > 0 && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Kpi label="每年保費（繳費中）" value={f.money(totalAnnual)} sub={`${activePolicies.length} 張繳費中 · 共 ${policies.length} 張`} />
         <Kpi
           label="保費占年收入"
-          value={policies.length === 0 ? '尚無資料' : incomeRatio === null ? '—' : `${(incomeRatio * 100).toFixed(1)}%`}
-          sub={policies.length === 0 ? '新增保單後顯示'
-            : incomeRatio === null ? '收支頁填入收入後顯示'
+          value={incomeRatio === null ? '—' : `${(incomeRatio * 100).toFixed(1)}%`}
+          sub={incomeRatio === null ? '收支頁填入收入後顯示'
             : incomeRatio > PREMIUM_INCOME_RATIO_HINT ? '高於常見建議的 10%' : '在常見建議的 10% 內'}
           tone={incomeRatio !== null && incomeRatio > PREMIUM_INCOME_RATIO_HINT ? 'warn' : undefined}
         />
         <Kpi label="總保額" value={f.wan(totalCoverage)} sub="各保單保額加總" />
         <Kpi label="解約金合計" value={f.money(totalCashValue)} sub="不計入淨資產" />
       </div>
+      )}
 
       {policies.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">

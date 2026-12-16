@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { usePortfolioSummary } from '../../../context/AppContext';
 import { useSettingsContext } from '../../../context/SettingsContext';
 import { calculateFire } from '../../../lib/fireCalc';
+import { useInvestableNetWorth } from '../../../hooks/useInvestableNetWorth';
 import { SliderInput, NumberInput, RetirementAgeNote, formatTWD } from './shared';
 
 type ScenarioParams = {
@@ -91,7 +92,8 @@ function yearDiff(a: number | null, b: number | null): ReactNode {
 export function CompareView({ base }: { base: ScenarioParams }) {
   const { showValues } = useSettingsContext();
   // FIRE 試算用平均每月結餘與支出(不受單月繳保費、年終影響)
-  const { netWorth, avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
+  const { avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
+  const investable = useInvestableNetWorth();
 
   const [scenarioA, setScenarioA] = useState<ScenarioParams>(base);
   const [scenarioB, setScenarioB] = useState<ScenarioParams>(base);
@@ -131,7 +133,7 @@ export function CompareView({ base }: { base: ScenarioParams }) {
           onChange={setScenarioA}
           colorClass="text-indigo-600"
           borderClass="border-indigo-200"
-          onSync={() => setScenarioA({ ...scenarioA, currentNetWorth: Math.max(0, netWorth), monthlyInvestment: Math.max(0, monthlyNetCashFlow), retirementMonthlyExpense: totalMonthlyExpense })}
+          onSync={() => setScenarioA({ ...scenarioA, currentNetWorth: investable, monthlyInvestment: Math.max(0, monthlyNetCashFlow), retirementMonthlyExpense: totalMonthlyExpense })}
         />
         <ScenarioPanel
           label="情境 B"
@@ -139,7 +141,7 @@ export function CompareView({ base }: { base: ScenarioParams }) {
           onChange={setScenarioB}
           colorClass="text-amber-600"
           borderClass="border-amber-200"
-          onSync={() => setScenarioB({ ...scenarioB, currentNetWorth: Math.max(0, netWorth), monthlyInvestment: Math.max(0, monthlyNetCashFlow), retirementMonthlyExpense: totalMonthlyExpense })}
+          onSync={() => setScenarioB({ ...scenarioB, currentNetWorth: investable, monthlyInvestment: Math.max(0, monthlyNetCashFlow), retirementMonthlyExpense: totalMonthlyExpense })}
         />
       </div>
 

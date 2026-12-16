@@ -96,7 +96,7 @@ describe('buildHealthActions:投資過度集中', () => {
     expect(items[0].scoreGain).toBe(Math.round(50 * 0.15));
   });
 
-  it('投資占總資產超過 80%:列出要移到現金或穩定資產的金額', () => {
+  it('投資占金融資產超過 80%:列出要移到現金或穩定資產的金額', () => {
     const items = buildHealthActions({ ...healthy, liquidAssets: 420_000, totalAssets: 4_200_000, investmentAssets: 3_780_000 }); // 90%
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ key: 'investment', target: '≤ 80%', amount: 420_000, priority: '低' });
@@ -114,5 +114,14 @@ describe('buildHealthActions:投資過度集中', () => {
 
   it('個股占比在 30% 以內不列', () => {
     expect(buildHealthActions({ ...healthy, topStock: topStock(120_000) })).toEqual([]);
+  });
+
+  it('投資太少的差額以金融資產計算,不把自用住宅算進去', () => {
+    // 總資產 1,100 萬,房子 1,000 萬;金融資產 100 萬中投資 10 萬,補到 40% 還差 30 萬
+    const actions = buildHealthActions({
+      ...healthy, totalAssets: 11_000_000, fixedAssets: 10_000_000, liquidAssets: 900_000, investmentAssets: 100_000,
+    });
+    const inv = actions.find(a => a.key === 'investment');
+    expect(inv).toMatchObject({ amount: 300_000, current: '占金融資產 10.0%' });
   });
 });

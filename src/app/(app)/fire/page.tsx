@@ -14,6 +14,7 @@ import { ChartSkeleton } from '../../../components/ui/Skeleton';
 import { PageIntro } from '../../../components/ui/PageIntro';
 import { Term } from '../../../components/ui/Term';
 import { useStickyState } from '../../../hooks/useStickyState';
+import { useInvestableNetWorth } from '../../../hooks/useInvestableNetWorth';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
 // 圖表(recharts)延後載入,縮小首次載入的 JS
@@ -51,7 +52,9 @@ export default function FirePage() {
 function FireCalculator() {
   const { showValues, fireSettings, setFireSettings } = useSettingsContext();
   // FIRE 試算用平均每月結餘與支出(不受單月繳保費、年終影響)
-  const { netWorth, avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
+  const { avgMonthlyNetCashFlow: monthlyNetCashFlow, avgMonthlyExpense: totalMonthlyExpense } = usePortfolioSummary();
+  // 自用房、車不會產生退休收入,預設不算進可投資淨資產
+  const investable = useInvestableNetWorth();
 
   const [activeTab, setActiveTab] = useState<'single' | 'compare'>('single');
   // 以已載入的設定初始化(FirePage 保證此時資料已載入完成)
@@ -61,7 +64,7 @@ function FireCalculator() {
   const [netWorthInput, setCurrentNetWorth] = useState<number | null>(fireSettings.currentNetWorth ?? null);
   const [investmentInput, setMonthlyInvestment] = useState<number | null>(fireSettings.monthlyInvestment ?? null);
   const [expenseInput, setRetirementMonthlyExpense] = useState<number | null>(fireSettings.retirementMonthlyExpense ?? null);
-  const currentNetWorth = netWorthInput ?? Math.round(Math.max(0, netWorth));
+  const currentNetWorth = netWorthInput ?? investable;
   const monthlyInvestment = investmentInput ?? Math.round(Math.max(0, monthlyNetCashFlow));
   const retirementMonthlyExpense = expenseInput ?? Math.round(totalMonthlyExpense);
   const [annualReturnRate, setAnnualReturnRate] = useState(fireSettings.annualReturnRate);
@@ -72,7 +75,7 @@ function FireCalculator() {
 
   // Persistence effect
   // 不持久化 currentNetWorth/monthlyInvestment/retirementMonthlyExpense：
-  // 這些欄位選填，故意不寫入以免固定住每天變動的淨資產，改用即時 netWorth。
+  // 這些欄位選填，故意不寫入以免固定住每天變動的淨資產，改用即時的可投資淨資產。
   // 只在值真的改變時才寫入(掛載時不寫,避免無謂的雲端請求)。
   const fireSettingsRef = useRef(fireSettings);
   fireSettingsRef.current = fireSettings;
@@ -171,7 +174,7 @@ function FireCalculator() {
           <><Term k="FIRE" /> 試算：依目前淨資產、每月可投入金額與預期報酬，估算幾歲可以財務自由。</>,
           <>退休目標金額 = 退休後年支出 ÷ <Term k="SWR" />（例如 4% 代表需要年支出的 25 倍）。</>,
           <>頁面下方「進階分析」可看 <Term k="Coast FIRE" />、<Term k="蒙地卡羅" /> 成功率；「A/B 比較」可對照不同假設的差異。</>,
-          <>淨資產與每月結餘會自動從首頁與收支頁帶入，你只需要調整退休年齡與報酬假設。</>,
+          <>可投資淨資產（不含自用房、車）與每月結餘會自動從首頁與收支頁帶入，你只需要調整退休年齡與報酬假設。</>,
         ]}
         tip="不確定報酬率怎麼填？可先用保守的 5%、通膨 2%，看看大概落在哪裡。"
       />
@@ -225,7 +228,12 @@ function FireCalculator() {
               <NumberInput label="目標退休年齡" value={targetRetirementAge} onChange={setTargetRetirementAge} />
             </div>
             <RetirementAgeNote currentAge={currentAge} targetRetirementAge={targetRetirementAge} />
-            <NumberInput label="現有可投資淨資產（TWD）" value={currentNetWorth} onChange={setCurrentNetWorth} prefix="$" sensitive />
+            <div>
+              <NumberInput label="現有可投資淨資產（TWD）" value={currentNetWorth} onChange={setCurrentNetWorth} prefix="$" sensitive />
+              {netWorthInput === null && (
+                <p className="mt-1 text-xs text-gray-400">自動帶入：不含自用房、車；房貸、車貸的月付已算在支出裡</p>
+              )}
+            </div>
             <NumberInput label="每月可投入金額（TWD）" value={monthlyInvestment} onChange={setMonthlyInvestment} prefix="$" sensitive />
             <NumberInput label="退休後預計月支出（TWD）" value={retirementMonthlyExpense} onChange={setRetirementMonthlyExpense} prefix="$" sensitive />
           </div>

@@ -20,7 +20,7 @@ export function FireProgressCard({ fireProgress, currentNetWorth, fireGap, fireN
         />
       </div>
       <div className="flex justify-between text-xs text-gray-400">
-        <span>目前淨資產：{formatAmount(currentNetWorth)}</span>
+        <span>可投資淨資產：{formatAmount(currentNetWorth)}</span>
         <span>還差 {formatAmount(fireGap)}</span>
         <span>FIRE 目標：{formatAmount(fireNumber)}</span>
       </div>

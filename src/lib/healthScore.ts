@@ -11,6 +11,8 @@ export type HealthScoreInput = {
   totalLiabilities: number;
   liquidAssets: number;
   investmentAssets: number;
+  /** 固定資產(自用房、車);投資占比只看金融資產,房子不該讓人被判「投資太少」。省略視為 0 */
+  fixedAssets?: number;
   snapshots: Snapshot[];
   /** 每月還款中的本金部分(算回儲蓄);省略視為 0 */
   monthlyPrincipalRepaid?: number;
@@ -125,7 +127,12 @@ export function idleCash(input: Pick<HealthScoreInput, 'liquidAssets' | 'totalMo
   return Math.max(0, input.liquidAssets - 6 * input.totalMonthlyExpense);
 }
 
-/** 投資占總資產:40%~80% 滿分;低於 40% 依比例遞減,高於 80% 開始扣,100% 剩 50 分 */
+/** 金融資產 = 總資產扣掉固定資產(自用房、車),投資占比的分母 */
+export function financialAssetsOf({ totalAssets, fixedAssets }: Pick<HealthScoreInput, 'totalAssets' | 'fixedAssets'>): number {
+  return Math.max(0, totalAssets - (fixedAssets ?? 0));
+}
+
+/** 投資占金融資產(不含房、車):40%~80% 滿分;低於 40% 依比例遞減,高於 80% 開始扣,100% 剩 50 分 */
 export const INVEST_RATIO_MIN = 0.4;
 export const INVEST_RATIO_MAX = 0.8;
 const INVEST_RATIO_ZERO = 1.2;
@@ -135,15 +142,16 @@ export const STOCK_SHARE_BAD = 0.8;
 
 /** 投資配置的兩個面向;總分取較低者,兩個問題同時存在時不重複扣 */
 export function investmentBreakdown(
-  { totalAssets, investmentAssets, topStock }: Pick<HealthScoreInput, 'totalAssets' | 'investmentAssets' | 'topStock'>,
+  { totalAssets, fixedAssets, investmentAssets, topStock }: Pick<HealthScoreInput, 'totalAssets' | 'fixedAssets' | 'investmentAssets' | 'topStock'>,
 ) {
-  const ratio = totalAssets > 0 ? investmentAssets / totalAssets : 0;
+  const financialAssets = financialAssetsOf({ totalAssets, fixedAssets });
+  const ratio = financialAssets > 0 ? investmentAssets / financialAssets : 0;
   const ratioScore = ratio > INVEST_RATIO_MAX
     ? toScore(ratio, INVEST_RATIO_ZERO, INVEST_RATIO_MAX)
     : toScore(ratio, 0, INVEST_RATIO_MIN);
   const stockShare = topStock && investmentAssets > 0 ? topStock.valueTWD / investmentAssets : 0;
   const stockScore = toScore(stockShare, STOCK_SHARE_BAD, STOCK_SHARE_GOOD);
-  return { ratio, ratioScore, stockShare, stockScore, score: Math.min(ratioScore, stockScore) };
+  return { ratio, ratioScore, stockShare, stockScore, score: Math.min(ratioScore, stockScore), financialAssets };
 }
 
 const pct0 = (v: number) => `${(v * 100).toFixed(0)}%`;
@@ -155,7 +163,7 @@ function calcInvestment(input: HealthScoreInput): MetricResult {
     advice.push(`${input.topStock!.name}占投資 ${pct0(stockShare)}，一檔大跌就會影響整體資產，建議分散到 ${pct0(STOCK_SHARE_GOOD)} 以內`);
   }
   if (ratio > INVEST_RATIO_MAX) {
-    advice.push(`投資占總資產 ${pct0(ratio)}，建議保留一部分現金或較穩定的資產`);
+    advice.push(`投資占金融資產 ${pct0(ratio)}，建議保留一部分現金或較穩定的資產`);
   } else if (toScore(ratio, 0, INVEST_RATIO_MIN) < 60) {
     advice.push(idleCash(input) > 0
       ? '可將閒置現金配置至長期投資，提升資產增值效率'
@@ -163,7 +171,7 @@ function calcInvestment(input: HealthScoreInput): MetricResult {
   }
   return {
     key: 'investment', label: '投資配置', score, rawValue: ratio,
-    benchmark: `占資產 ${pct0(INVEST_RATIO_MIN)}～${pct0(INVEST_RATIO_MAX)}、單一個股 ≤ ${pct0(STOCK_SHARE_GOOD)}`,
+    benchmark: `占金融資產 ${pct0(INVEST_RATIO_MIN)}～${pct0(INVEST_RATIO_MAX)}、單一個股 ≤ ${pct0(STOCK_SHARE_GOOD)}`,
     advice: advice.join('；'),
     ...(stockShare > 0 ? { detail: `最大個股占投資 ${pct0(stockShare)}` } : {}),
   };
@@ -208,8 +216,8 @@ function toGrade(score: number): HealthScoreResult['grade'] {
   return '危險';
 }
 
-/** 評分規則最近一次調整(納入投資過度集中)的日期;之前記錄的分數不重算 */
-const RULES_CHANGED_ON = '2026-12-11';
+/** 評分規則最近一次調整(投資占比改看金融資產,不含房、車)的日期;之前記錄的分數不重算 */
+const RULES_CHANGED_ON = '2026-12-16';
 
 /** 依日期排序的分數紀錄是否橫跨規則調整日(前後分數不能直接比較) */
 export function spansRuleChange(dates: string[]): boolean {
