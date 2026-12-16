@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect, useEffectEvent, type ReactNode } from 'react';
+import Link from 'next/link';
+import { useAssetContext } from '../../../context/AssetContext';
 import { AlertTriangle, AlertOctagon } from 'lucide-react';
 import { usePortfolioSummary } from '../../../context/AppContext';
 import { useLoanContext } from '../../../context/LoanContext';
@@ -43,6 +45,9 @@ const DEBT_SECTIONS: DebtSection[] = ['loan', 'card', 'pledge'];
 
 export default function BorrowingPage() {
   const mf = useMoneyFormat();
+  // 總覽「負債明細」裡自己登錄的負債(信用卡未繳、親友借款等;貸款與質押另列)
+  const { liabilities } = useAssetContext();
+  const otherDebt = liabilities.reduce((s, l) => s + l.amount, 0);
   const { usdToTwd } = useSettingsContext();
   const { stockItems, stockQuotes } = useStockContext();
   const { loans, setLoans, recordLoanPayment, pledgeItems, setPledgeItems, allLoans, allPledgeItems, borrowingLimits, setBorrowingLimits } = useLoanContext();
@@ -217,13 +222,13 @@ export default function BorrowingPage() {
         tip="沒有貸款的話這頁可以先略過；有的話先從金額最大的那筆開始填。"
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-2 h-7 bg-rose-500 rounded-full" />
             <span className="font-bold text-gray-700">貸款</span>
           </div>
-          <p className="text-xs text-gray-500">總負債</p>
+          <p className="text-xs text-gray-500">貸款餘額</p>
           <p className="text-xl font-bold text-rose-600 mb-1">{mf.dec(totalLoanPrincipal)}</p>
           <p className="text-xs text-gray-500">每月還款 <span className="font-semibold text-gray-800">{mf.dec(totalLoanMonthly)}</span></p>
         </div>
@@ -235,6 +240,15 @@ export default function BorrowingPage() {
           <p className="text-xs text-gray-500">借款本金</p>
           <p className="text-xl font-bold text-indigo-700 mb-1">{mf.dec(totalBorrowValue)}</p>
           <p className="text-xs text-gray-500">每月利息 <span className="font-semibold text-rose-600">{mf.num(totalBorrowInterest)}</span></p>
+        </div>
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-2 h-7 bg-sky-500 rounded-full" />
+            <span className="font-bold text-gray-700">其他負債</span>
+          </div>
+          <p className="text-xs text-gray-500">信用卡未繳、親友借款等</p>
+          <p className="text-xl font-bold text-sky-700 mb-1">{mf.dec(otherDebt)}</p>
+          <Link href="/" className="text-xs text-indigo-600 hover:underline">在總覽的「負債明細」管理 →</Link>
         </div>
       </div>
 

@@ -9,9 +9,13 @@ import { Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { hasErrors, validateHolding } from '../../lib/formValidation';
 import { type Market, toSymbol } from '../../lib/stockUtils';
 import { PLATFORM_DATALIST_ID } from './PlatformDatalist';
+import { useStockSearch } from '../../hooks/useStockSearch';
+import { hasCjk } from '../../lib/stockNameSearch';
+import { isValidSymbol } from '../../lib/symbolValidation';
+import { apiTry } from '../../lib/apiClient';
 
 const SYMBOL_PLACEHOLDER: Record<Market, string> = {
-  '台股': '例：0050、2330',
+  '台股': '代號或名稱，例：2330、台積電',
   '美股': '例：AAPL、TSLA',
   '其他': '例：BTC-USD',
 };
@@ -40,8 +44,26 @@ export function AddStockForm({ onAdd, onCancel }: {
   useEffect(() => { formRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
 
   const symbol = toSymbol(symbolRaw, market);
-  const name = useNameLookup(symbolRaw ? symbol : '');
-  const errors = validateHolding({ symbol, shares, cost });
+  const cjk = hasCjk(symbolRaw);
+  const name = useNameLookup(symbolRaw && !cjk ? symbol : '');
+  // 台股可打中文名稱或代號開頭,下拉選一檔;已經是完整代號就不再列
+  const hits = useStockSearch(symbolRaw, market === '台股');
+  const showHits = hits.length > 0 && !hits.some(h => h.code === symbolRaw.trim().toUpperCase());
+  const baseErrors = validateHolding({ symbol, shares, cost });
+  const errors = cjk ? { ...baseErrors, symbol: '請從下方清單選一檔，或直接填代號（例如 2330）' } : baseErrors;
+  // 不記得總成本:用今天股價 × 數量估一個,之後可再改
+  const [estimating, setEstimating] = useState(false);
+  const [estimatedAt, setEstimatedAt] = useState<number | null>(null);
+  const canEstimate = !cjk && isValidSymbol(symbol) && Number(shares) > 0;
+  const estimateCost = async () => {
+    setEstimating(true);
+    const quotes = await apiTry<Record<string, { price?: number } | undefined>>('/api/quote', { query: { symbols: symbol } });
+    setEstimating(false);
+    const price = quotes?.[symbol]?.price;
+    if (!price) { setEstimatedAt(-1); return; }
+    setCost(String(Math.round(price * Number(shares))));
+    setEstimatedAt(price);
+  };
   const shown = showErrors ? errors : {};
   const perShare = Number(shares) > 0 && Number(cost) > 0 ? Number(cost) / Number(shares) : 0;
 
@@ -82,9 +104,27 @@ export function AddStockForm({ onAdd, onCancel }: {
           required
           label="代號"
           error={shown.symbol}
-          hint={symbolRaw && <span className="text-indigo-600 font-medium">{symbol}{name ? ` · ${name}` : ''}</span>}
+          hint={symbolRaw && !cjk && <span className="text-indigo-600 font-medium">{symbol}{name ? ` · ${name}` : ''}</span>}
         >
           <input autoFocus type="text" placeholder={SYMBOL_PLACEHOLDER[market]} value={symbolRaw} onChange={e => setSymbolRaw(e.target.value)} className={inputClass(shown.symbol)} />
+          {showHits && (
+            <ul role="listbox" aria-label="符合的股票" className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-sm divide-y divide-gray-50">
+              {hits.map(h => (
+                <li key={h.code}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    onClick={() => setSymbolRaw(h.code)}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm hover:bg-indigo-50"
+                  >
+                    <span className="font-mono text-gray-500 w-16 shrink-0">{h.code}</span>
+                    <span className="text-gray-900 truncate">{h.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </Field>
         <Field required label="數量" error={shown.shares}>
           <ShareInput market={market} shares={shares} onChange={setShares} className={inputClass(shown.shares)} />
@@ -100,7 +140,16 @@ export function AddStockForm({ onAdd, onCancel }: {
             </span>
           )}
         >
-          <input type="number" step="any" placeholder="例：600000" value={cost} onChange={e => setCost(e.target.value)} className={inputClass(shown.cost)} />
+          <input type="number" step="any" placeholder="例：600000" value={cost} onChange={e => { setCost(e.target.value); setEstimatedAt(null); }} className={inputClass(shown.cost)} />
+          {estimatedAt !== null && estimatedAt > 0 && (
+            <span className="mt-1 block text-xs text-amber-700">已用今天股價 {estimatedAt.toLocaleString('en-US')} 估算，報酬率會從 0 開始算；之後找到實際成本可再修改。</span>
+          )}
+          {estimatedAt === -1 && <span className="mt-1 block text-xs text-rose-600">暫時抓不到股價，請手動填寫。</span>}
+          {canEstimate && !cost && (
+            <button type="button" onClick={() => { void estimateCost(); }} disabled={estimating} className="mt-1 text-xs font-medium text-indigo-600 hover:underline disabled:opacity-50">
+              {estimating ? '查詢股價中…' : '不記得？用今天股價估'}
+            </button>
+          )}
         </Field>
         <Field label="證券戶（選填）">
           <input type="text" list={PLATFORM_DATALIST_ID} placeholder="例：元大、永豐" value={platform} onChange={e => setPlatform(e.target.value)} className={inputClass()} />

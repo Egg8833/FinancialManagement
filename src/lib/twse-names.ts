@@ -1,5 +1,6 @@
 import { createSharedCache } from '../server/sharedCache';
 import otcNames from './otcNames.json';
+import { searchNameMap, type StockNameHit } from './stockNameSearch';
 
 /**
  * 台股中文簡稱(上市 + 上櫃,含 ETF)。名單一天只變動一次,放共用快取讓所有伺服器實例共用;
@@ -83,4 +84,9 @@ export function getStockNameMap(): Promise<NameMap> {
 
 export async function getChineseName(code: string): Promise<string | null> {
   return (await getStockNameMap()).get(code.trim()) ?? null;
+}
+
+/** 代號或中文名稱搜尋(新增持股的下拉選單) */
+export async function searchStockNames(query: string, limit = 8): Promise<StockNameHit[]> {
+  return searchNameMap(await getStockNameMap(), query, limit);
 }

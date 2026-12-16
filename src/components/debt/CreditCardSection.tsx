@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, CreditCard as CardIcon, CheckCircle2 } from 'lucide-react';
-import type { CreditCard } from '../../types';
+import type { CreditCard, LiabilityItem } from '../../types';
+import { useAssetContext } from '../../context/AssetContext';
 import { useBillsContext } from '../../context/BillsContext';
 import { useToast } from '../../context/ToastContext';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
@@ -14,14 +15,25 @@ import { AmountInput } from '../ui/AmountInput';
 import { addButton, Field, focusFirstError, inputClass, FormActions } from '../ui/Field';
 import { SectionHeader } from './SectionHeader';
 
-type Draft = { name: string; bank: string; statementDay: string; dueDay: string; billAmount: string; autopay: boolean; creditLimit: string };
+type Draft = {
+  name: string; bank: string; statementDay: string; dueDay: string; billAmount: string; autopay: boolean; creditLimit: string;
+  /** 本期未繳金額同步到總覽的「負債明細」(計入淨資產) */
+  countAsDebt: boolean;
+};
 
-const emptyDraft: Draft = { name: '', bank: '', statementDay: '', dueDay: '', billAmount: '', autopay: false, creditLimit: '' };
+const emptyDraft: Draft = { name: '', bank: '', statementDay: '', dueDay: '', billAmount: '', autopay: false, creditLimit: '', countAsDebt: true };
 
-const toDraft = (c: CreditCard): Draft => ({
+const toDraft = (c: CreditCard, countAsDebt: boolean): Draft => ({
   name: c.name, bank: c.bank, statementDay: String(c.statementDay), dueDay: String(c.dueDay),
   billAmount: c.billAmount ? String(c.billAmount) : '', autopay: !!c.autopay, creditLimit: c.creditLimit ? String(c.creditLimit) : '',
+  countAsDebt,
 });
+
+/**
+ * 信用卡未繳金額在總覽「負債明細」的對應項目 id。
+ * 信用卡本身不計入淨資產;使用者勾選時才在負債明細建立一筆(資料格式不變),繳清或刪卡時一併移除。
+ */
+export const cardDebtId = (cardId: string) => `cardbill-${cardId}`;
 
 const dayOk = (s: string) => { const n = Number(s); return Number.isInteger(n) && n >= 1 && n <= 31; };
 
@@ -51,14 +63,21 @@ function CardForm({ initial, onSubmit, onCancel, submitLabel }: {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <Field required label="卡片名稱" error={shown.name} className="col-span-2 lg:col-span-1"><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="例：CUBE 卡" className={inputClass(shown.name)} /></Field>
         <Field label="發卡銀行（選填）"><input type="text" value={d.bank} onChange={e => set('bank', e.target.value)} placeholder="例：國泰世華" className={inputClass()} /></Field>
-        <Field label="結帳日（每月幾號）" error={shown.statementDay}><input type="number" min={1} max={31} value={d.statementDay} onChange={e => set('statementDay', e.target.value)} placeholder="例：5" className={inputClass(shown.statementDay)} /></Field>
-        <Field label="繳款截止日（幾號）" error={shown.dueDay}><input type="number" min={1} max={31} value={d.dueDay} onChange={e => set('dueDay', e.target.value)} placeholder="例：20" className={inputClass(shown.dueDay)} /></Field>
+        <Field required label="結帳日（每月幾號）" error={shown.statementDay}><input type="number" min={1} max={31} value={d.statementDay} onChange={e => set('statementDay', e.target.value)} placeholder="例：5" className={inputClass(shown.statementDay)} /></Field>
+        <Field required label="繳款截止日（幾號）" error={shown.dueDay}><input type="number" min={1} max={31} value={d.dueDay} onChange={e => set('dueDay', e.target.value)} placeholder="例：20" className={inputClass(shown.dueDay)} /></Field>
         <Field label="本期應繳"><AmountInput label="本期應繳" value={d.billAmount} onChange={v => set('billAmount', v)} className={inputClass()} /></Field>
         <Field label="信用額度（選填）"><AmountInput scale="large" label="信用額度" value={d.creditLimit} onChange={v => set('creditLimit', v)} className={inputClass()} /></Field>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm text-gray-700 cursor-pointer w-fit">
         <input type="checkbox" checked={d.autopay} onChange={e => set('autopay', e.target.checked)} className="w-4 h-4 accent-sky-600" />
         已設定自動扣繳
+      </label>
+      <label className="mt-2 flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" checked={d.countAsDebt} onChange={e => set('countAsDebt', e.target.checked)} className="mt-0.5 w-4 h-4 accent-sky-600" />
+        <span>
+          本期應繳金額計入總覽的「負債明細」
+          <span className="block text-xs text-gray-500">會算進淨資產；按「已繳」或刪除卡片時自動移除，不用到總覽重填。</span>
+        </span>
       </label>
       <FormActions className="mt-4" submitLabel={submitLabel} onSubmit={submit} onCancel={onCancel} />
     </div>
@@ -76,6 +95,23 @@ function StatusChip({ st, card }: { st: CardDueStatus; card: CreditCard }) {
 export function CreditCardSection() {
   const emailEnabled = useEmailEnabled();
   const { creditCards, setCreditCards } = useBillsContext();
+  const { liabilities, updateLiability, removeLiability, restoreLiability } = useAssetContext();
+  const isLinked = (cardId: string) => liabilities.some(l => l.id === cardDebtId(cardId));
+  /** 依勾選與本期金額,建立/更新/移除負債明細裡對應的那一筆 */
+  const syncDebt = (card: Pick<CreditCard, 'id' | 'name' | 'billAmount'>, include: boolean) => {
+    const id = cardDebtId(card.id);
+    const linked = liabilities.some(l => l.id === id);
+    if (!include || !(card.billAmount > 0)) {
+      if (linked) removeLiability(id);
+      return;
+    }
+    const fields = { name: `${card.name}卡費`, amount: card.billAmount, description: '信用卡本期未繳（由負債頁同步）' };
+    if (linked) updateLiability(id, fields);
+    else {
+      const item: LiabilityItem = { id, ...fields, updatedAt: new Date().toISOString(), icon: 'creditCard' };
+      restoreLiability(item, liabilities.length);
+    }
+  };
   const { toast, undoToast } = useToast();
   const f = useMoneyFormat();
   const [adding, setAdding] = useState(false);
@@ -98,9 +134,11 @@ export function CreditCardSection() {
   });
 
   const handleAdd = (d: Draft) => {
-    setCreditCards(prev => [...prev, { ...fromDraft(d), id: `card-${Date.now()}` }]);
+    const card = { ...fromDraft(d), id: `card-${Date.now()}` };
+    setCreditCards(prev => [...prev, card]);
+    syncDebt(card, d.countAsDebt);
     setAdding(false);
-    toast('已新增信用卡');
+    toast(d.countAsDebt && card.billAmount > 0 ? '已新增信用卡，本期應繳已計入負債明細' : '已新增信用卡');
   };
   const handleUpdate = (id: string, d: Draft) => {
     setCreditCards(prev => prev.map(c => {
@@ -110,20 +148,32 @@ export function CreditCardSection() {
       if (next.billAmount > 0 && c.billAmount === 0) delete next.paidPeriod;
       return next;
     }));
+    syncDebt({ id, ...fromDraft(d) }, d.countAsDebt);
     setEditingId(null);
     toast('已更新信用卡');
   };
   const handlePaid = (card: CreditCard, st: CardDueStatus) => {
     const before = { paidPeriod: card.paidPeriod, billAmount: card.billAmount };
+    const linkedDebt = liabilities.find(l => l.id === cardDebtId(card.id));
+    const debtIndex = linkedDebt ? liabilities.indexOf(linkedDebt) : -1;
     setCreditCards(prev => prev.map(c => (c.id === card.id ? { ...c, paidPeriod: st.period, billAmount: 0 } : c)));
-    undoToast(`已標記「${card.name}」${st.period.slice(5)} 月帳單已繳`, () =>
-      setCreditCards(prev => prev.map(c => (c.id === card.id ? { ...c, ...before } : c))));
+    if (linkedDebt) removeLiability(linkedDebt.id);
+    undoToast(`已標記「${card.name}」${st.period.slice(5)} 月帳單已繳${linkedDebt ? '，負債明細已移除' : ''}`, () => {
+      setCreditCards(prev => prev.map(c => (c.id === card.id ? { ...c, ...before } : c)));
+      if (linkedDebt) restoreLiability(linkedDebt, debtIndex);
+    });
   };
   const handleDelete = (card: CreditCard) => {
     const { removed, index } = removeById(creditCards, card.id);
     if (!removed) return;
+    const linkedDebt = liabilities.find(l => l.id === cardDebtId(card.id));
+    const debtIndex = linkedDebt ? liabilities.indexOf(linkedDebt) : -1;
     setCreditCards(prev => prev.filter(c => c.id !== card.id));
-    undoToast(`已刪除「${card.name}」`, () => setCreditCards(prev => restoreInto(prev, removed, index)));
+    if (linkedDebt) removeLiability(linkedDebt.id);
+    undoToast(`已刪除「${card.name}」`, () => {
+      setCreditCards(prev => restoreInto(prev, removed, index));
+      if (linkedDebt) restoreLiability(linkedDebt, debtIndex);
+    });
   };
 
   return (
@@ -134,7 +184,7 @@ export function CreditCardSection() {
         </button>
       </SectionHeader>
       <p className="text-xs text-gray-500 -mt-2 mb-4">
-        記錄結帳日與繳款日，快到期時提醒你繳費{emailEnabled ? '（可在設定頁開啟 Email 提醒）' : ''}。帳單只用來提醒，不計入淨資產；未繳卡費要計入負債，請在總覽的「負債明細」登錄。
+        記錄結帳日與繳款日，快到期時提醒你繳費{emailEnabled ? '（可在設定頁開啟 Email 提醒）' : ''}。勾選「計入負債明細」的卡片，本期應繳會自動同步到總覽的負債明細並算進淨資產，繳清後自動移除。
       </p>
 
       {adding && (
@@ -153,7 +203,7 @@ export function CreditCardSection() {
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden divide-y divide-gray-50">
         {rows.map(({ card, st }) => editingId === card.id ? (
           <div key={card.id} className="p-3">
-            <CardForm initial={toDraft(card)} onSubmit={d => handleUpdate(card.id, d)} onCancel={() => setEditingId(null)} submitLabel="儲存" />
+            <CardForm initial={toDraft(card, isLinked(card.id))} onSubmit={d => handleUpdate(card.id, d)} onCancel={() => setEditingId(null)} submitLabel="儲存" />
           </div>
         ) : (
           <div key={card.id} className="group flex flex-wrap items-center gap-3 px-4 py-3">
@@ -165,6 +215,7 @@ export function CreditCardSection() {
                 <span className="font-medium text-gray-900">{card.name}</span>
                 {card.bank && <span className="text-xs text-gray-400">{card.bank}</span>}
                 <StatusChip st={st} card={card} />
+                {isLinked(card.id) && <span className="px-2 py-0.5 rounded-full text-xs bg-rose-50 text-rose-700">已計入負債</span>}
                 {card.autopay && <span className="px-2 py-0.5 rounded-full text-xs bg-violet-50 text-violet-700">自動扣繳</span>}
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
