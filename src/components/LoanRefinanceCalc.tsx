@@ -54,7 +54,7 @@ export function LoanRefinanceCalc() {
             </Field>
             <Field label="新利率（%）" error={rateError}>
               <input
-                type="number" step="0.01" min="0.1" max="30"
+                type="number" inputMode="decimal" step="0.01" min="0.1" max="30"
                 value={newRate}
                 onChange={e => setNewRate(e.target.value)}
                 placeholder="例：1.80"

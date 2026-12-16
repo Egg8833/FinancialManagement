@@ -46,7 +46,7 @@ export const RevolvingLoanCard = memo(function RevolvingLoanCard({ loan, onDelet
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Field required label="目前借款餘額" error={errors.principal}><AmountInput scale="large" label="目前借款餘額" value={ep} onChange={setEp} className={inputClass(errors.principal)} /></Field>
-        <Field label="年利率 (%)" error={errors.rate}><input type="number" step="0.01" value={er} onChange={e => setEr(e.target.value)} className={inputClass(errors.rate)} /></Field>
+        <Field label="年利率 (%)" error={errors.rate}><input type="number" inputMode="decimal" step="0.01" value={er} onChange={e => setEr(e.target.value)} className={inputClass(errors.rate)} /></Field>
         <Field label="每月扣息" error={errors.payment}><AmountInput label="每月扣息" value={em} onChange={setEm} className={inputClass(errors.payment)} /></Field>
       </div>
       <FormActions className="mt-4" submitLabel="儲存" onSubmit={handleSave} onCancel={() => setIsEditing(false)} />

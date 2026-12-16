@@ -86,12 +86,12 @@ export function LoanSection({ installmentLoans, revolvingLoans, onRecord, onDele
             <Field label="銀行（選填）"><input type="text" value={bank} onChange={e => setBank(e.target.value)} placeholder="例：玉山銀行" className={inputClass()} /></Field>
             <Field label="初始貸款金額（選填）" error={shown.initialPrincipal}><AmountInput scale="large" label="初始貸款金額" value={d.initialPrincipal} onChange={v => set('initialPrincipal', v)} className={inputClass(shown.initialPrincipal)} /></Field>
             <Field required label="目前餘額" error={shown.principal}><AmountInput scale="large" label="目前餘額" value={d.principal} onChange={v => set('principal', v)} className={inputClass(shown.principal)} /></Field>
-            <Field label="年利率 (%)" error={shown.rate}><input type="number" step="0.01" value={d.rate} onChange={e => set('rate', e.target.value)} placeholder="例：2.1" className={inputClass(shown.rate)} /></Field>
+            <Field label="年利率 (%)" error={shown.rate}><input type="number" inputMode="decimal" step="0.01" value={d.rate} onChange={e => set('rate', e.target.value)} placeholder="例：2.1" className={inputClass(shown.rate)} /></Field>
             <Field label={newLoanType === 'installment' ? '每月還款額' : '每月利息'} error={shown.payment}><AmountInput label={newLoanType === 'installment' ? '每月還款額' : '每月利息'} value={d.payment} onChange={v => set('payment', v)} className={inputClass(shown.payment)} /></Field>
             {newLoanType === 'installment' && <>
-              <Field label="繳款日（每月幾號）" error={shown.payDay}><input type="number" value={d.payDay} onChange={e => set('payDay', e.target.value)} placeholder="例：10" min="1" max="31" className={inputClass(shown.payDay)} /></Field>
-              <Field label="剩餘期數" error={shown.remainPeriods}><input type="number" min="0" value={d.remainPeriods} onChange={e => set('remainPeriods', e.target.value)} placeholder="例：240" className={inputClass(shown.remainPeriods)} /></Field>
-              <Field label="總期數" error={shown.totalPeriods}><input type="number" min="0" value={d.totalPeriods} onChange={e => set('totalPeriods', e.target.value)} placeholder="例：360" className={inputClass(shown.totalPeriods)} /></Field>
+              <Field label="繳款日（每月幾號）" error={shown.payDay}><input type="number" inputMode="numeric" value={d.payDay} onChange={e => set('payDay', e.target.value)} placeholder="例：10" min="1" max="31" className={inputClass(shown.payDay)} /></Field>
+              <Field label="剩餘期數" error={shown.remainPeriods}><input type="number" inputMode="numeric" min="0" value={d.remainPeriods} onChange={e => set('remainPeriods', e.target.value)} placeholder="例：240" className={inputClass(shown.remainPeriods)} /></Field>
+              <Field label="總期數" error={shown.totalPeriods}><input type="number" inputMode="numeric" min="0" value={d.totalPeriods} onChange={e => set('totalPeriods', e.target.value)} placeholder="例：360" className={inputClass(shown.totalPeriods)} /></Field>
               <Field label="下次還款日（選填）"><input type="date" value={nextPayDate} onChange={e => setNextPayDate(e.target.value)} className={inputClass()} /></Field>
             </>}
           </div>

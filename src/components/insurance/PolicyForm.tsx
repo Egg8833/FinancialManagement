@@ -72,7 +72,7 @@ export function PolicyForm({ initial, onSubmit, onCancel, submitLabel }: {
           </select>
         </Field>
         <Field required label="契約生效日" error={shown.startDate}><input type="date" value={d.startDate} onChange={e => set('startDate', e.target.value)} className={inputClass(shown.startDate)} /></Field>
-        <Field required label="繳費年期（0 = 終身繳）" error={shown.payYears}><input type="number" min={0} max={100} value={d.payYears} onChange={e => set('payYears', e.target.value)} placeholder="例：20" className={inputClass(shown.payYears)} /></Field>
+        <Field required label="繳費年期（0 = 終身繳）" error={shown.payYears}><input type="number" inputMode="numeric" min={0} max={100} value={d.payYears} onChange={e => set('payYears', e.target.value)} placeholder="例：20" className={inputClass(shown.payYears)} /></Field>
         <Field label="保額"><AmountInput scale="large" label="保額" value={d.coverage} onChange={v => set('coverage', v)} className={input} /></Field>
         <Field label="目前解約金（選填）"><AmountInput scale="large" label="目前解約金" value={d.cashValue} onChange={v => set('cashValue', v)} className={input} /></Field>
         <Field label="備註（選填）" className="col-span-2"><input type="text" value={d.notes} onChange={e => set('notes', e.target.value)} placeholder="附約、理賠聯絡人等" className={input} /></Field>

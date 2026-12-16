@@ -1,6 +1,7 @@
 import type { AssetCategory, PledgeItem } from '../types';
 import { formatMoney, MASK } from './moneyFormat';
 import type { BudgetUsage } from './categoryBudget';
+import type { CardReminder } from './creditCard';
 
 export type DashboardAlert = { level: 'warn' | 'info'; message: string; href: string; cta: string };
 
@@ -14,7 +15,7 @@ export function liquidAssetsOf(assets: AssetCategory[]): number {
   return assets.find(c => c.id === 'liquid')?.items.reduce((s, i) => s + i.amount, 0) ?? 0;
 }
 
-/** 首頁警示:本月現金流為負、緊急預備金不足、高利率借貸、類別預算快用完或超支 */
+/** 首頁警示:信用卡快到期、本月現金流為負、緊急預備金不足、高利率借貸、類別預算快用完或超支 */
 export function dashboardAlerts(p: {
   monthlyNetCashFlow: number;
   runwayMonths: number | null;
@@ -22,8 +23,24 @@ export function dashboardAlerts(p: {
   showValues: boolean;
   /** 已達提醒門檻的類別預算(見 lib/categoryBudget) */
   budgetUsage?: BudgetUsage[];
+  /** 繳款截止日快到或已逾期、尚未繳的信用卡(見 lib/creditCard dueCardReminders) */
+  cardReminders?: CardReminder[];
 }): DashboardAlert[] {
   const out: DashboardAlert[] = [];
+  for (const c of p.cardReminders ?? []) {
+    const amount = p.showValues ? ` ${formatMoney(c.amount)}，` : ' ';
+    const date = `${Number(c.dueDate.slice(5, 7))}/${Number(c.dueDate.slice(8))}`;
+    const when = c.daysLeft < 0 ? `已逾期 ${-c.daysLeft} 天（${date} 截止）`
+      : c.daysLeft === 0 ? `今天（${date}）截止`
+      : `${c.daysLeft} 天後（${date}）截止`;
+    const tail = c.autopay ? '，會自動扣繳，記得確認帳戶餘額' : '';
+    out.push({
+      level: c.daysLeft <= 0 && !c.autopay ? 'warn' : 'info',
+      message: `「${c.name}」卡費${amount}${when}${tail}`,
+      href: '/debt#section-card',
+      cta: c.autopay ? '查看信用卡' : '繳完按已繳',
+    });
+  }
   if (p.monthlyNetCashFlow < 0) {
     const amount = p.showValues ? formatMoney(p.monthlyNetCashFlow) : MASK;
     out.push({ level: 'warn', message: `本月預計現金流為負（${amount}），支出超過收入`, href: '/cashflow', cta: '調整預算' });

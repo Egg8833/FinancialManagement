@@ -63,8 +63,8 @@ function CardForm({ initial, onSubmit, onCancel, submitLabel }: {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <Field required label="卡片名稱" error={shown.name} className="col-span-2 lg:col-span-1"><input autoFocus type="text" value={d.name} onChange={e => set('name', e.target.value)} placeholder="例：CUBE 卡" className={inputClass(shown.name)} /></Field>
         <Field label="發卡銀行（選填）"><input type="text" value={d.bank} onChange={e => set('bank', e.target.value)} placeholder="例：國泰世華" className={inputClass()} /></Field>
-        <Field required label="結帳日（每月幾號）" error={shown.statementDay}><input type="number" min={1} max={31} value={d.statementDay} onChange={e => set('statementDay', e.target.value)} placeholder="例：5" className={inputClass(shown.statementDay)} /></Field>
-        <Field required label="繳款截止日（幾號）" error={shown.dueDay}><input type="number" min={1} max={31} value={d.dueDay} onChange={e => set('dueDay', e.target.value)} placeholder="例：20" className={inputClass(shown.dueDay)} /></Field>
+        <Field required label="結帳日（每月幾號）" error={shown.statementDay}><input type="number" inputMode="numeric" min={1} max={31} value={d.statementDay} onChange={e => set('statementDay', e.target.value)} placeholder="例：5" className={inputClass(shown.statementDay)} /></Field>
+        <Field required label="繳款截止日（幾號）" error={shown.dueDay}><input type="number" inputMode="numeric" min={1} max={31} value={d.dueDay} onChange={e => set('dueDay', e.target.value)} placeholder="例：20" className={inputClass(shown.dueDay)} /></Field>
         <Field label="本期應繳"><AmountInput label="本期應繳" value={d.billAmount} onChange={v => set('billAmount', v)} className={inputClass()} /></Field>
         <Field label="信用額度（選填）"><AmountInput scale="large" label="信用額度" value={d.creditLimit} onChange={v => set('creditLimit', v)} className={inputClass()} /></Field>
       </div>

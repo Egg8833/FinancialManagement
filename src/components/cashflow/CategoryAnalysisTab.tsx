@@ -62,7 +62,7 @@ export function CategoryAnalysisTab({
                       <div className="flex items-center gap-1">
                         <span className="text-[10px] text-gray-400">預算（元）</span>
                         <input
-                          type="number"
+                          type="number" inputMode="decimal"
                           value={budget || ''}
                           onChange={e => setCategoryBudgets(prev => ({ ...prev, [cat]: Number(e.target.value) || 0 }))}
                           placeholder="未設定"

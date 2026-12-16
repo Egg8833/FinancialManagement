@@ -54,17 +54,17 @@ export function TaxHelperCard({ year }: { year: number }) {
             </label>
             <label className="text-xs text-gray-500">
               受扶養人數
-              <input type="number" min={0} max={20} value={saved.dependents} onChange={e => set('dependents', e.target.value)} className={`mt-1 ${input}`} />
+              <input type="number" inputMode="numeric" min={0} max={20} value={saved.dependents} onChange={e => set('dependents', e.target.value)} className={`mt-1 ${input}`} />
             </label>
             {rules.minorChildBonus && Number(saved.dependents) > 0 && (
               <label className="text-xs text-gray-500">
                 其中未成年子女
-                <input type="number" min={0} max={20} value={saved.minorChildren} onChange={e => set('minorChildren', e.target.value)} className={`mt-1 ${input}`} />
+                <input type="number" inputMode="numeric" min={0} max={20} value={saved.minorChildren} onChange={e => set('minorChildren', e.target.value)} className={`mt-1 ${input}`} />
               </label>
             )}
             <label className="text-xs text-gray-500">
               滿 70 歲人數（含本人）
-              <input type="number" min={0} max={20} value={saved.seniors} onChange={e => set('seniors', e.target.value)} className={`mt-1 ${input}`} />
+              <input type="number" inputMode="numeric" min={0} max={20} value={saved.seniors} onChange={e => set('seniors', e.target.value)} className={`mt-1 ${input}`} />
             </label>
             <label className="text-xs text-gray-500">
               本人全年薪資

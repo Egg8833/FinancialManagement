@@ -144,7 +144,7 @@ export function PortfolioRebalance() {
                     <span className="text-xs text-gray-600 flex-1">{s}</span>
                     <div className="flex items-center gap-0.5">
                       <input
-                        type="number"
+                        type="number" inputMode="decimal"
                         min="0"
                         max="100"
                         step="1"

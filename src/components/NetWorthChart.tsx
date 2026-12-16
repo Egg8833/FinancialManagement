@@ -6,6 +6,7 @@ import {
 } from 'recharts';
 import { explainPeriod, biggestMonthChange } from '../lib/netWorthAttribution';
 import { NetWorthChangeExplain } from './dashboard/NetWorthChangeExplain';
+import { SnapshotDetailDialog } from './dashboard/SnapshotDetailDialog';
 import type { AssetSnapshot } from '../types';
 import { ChartSkeleton } from './ui/Skeleton';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
@@ -27,6 +28,7 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = 
   const isPreview = realSnapshots.length < 2 && (previewSnapshots?.length ?? 0) >= 2;
   const snapshots = isPreview ? previewSnapshots! : realSnapshots;
   const [range, setRange] = useState<Range>(isPreview ? '6M' : '3M');
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const data = useMemo(() => {
     const cutoff = new Date(Date.now() - RANGE_DAYS[range] * 86400_000);
@@ -83,7 +85,17 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = 
 
       {showValues ? (
         <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={data} margin={{ top: 4, right: 8, bottom: 4, left: 8 }}>
+          <LineChart
+            data={data}
+            margin={{ top: 4, right: 8, bottom: 4, left: 8 }}
+            // 點圖上任一天:打開那天的細項(和下方「每日紀錄」同一個視窗);範例趨勢不能點
+            onClick={isPreview ? undefined : (state) => {
+              const idx = state?.activeTooltipIndex;
+              const snap = idx == null ? undefined : data[Number(idx)];
+              if (snap) setOpenId(snap.id);
+            }}
+            style={isPreview ? undefined : { cursor: 'pointer' }}
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
             <XAxis
               dataKey="label"
@@ -130,7 +142,19 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = 
           數值已隱藏
         </div>
       )}
+      {!isPreview && showValues && (
+        <p className="mt-1 text-right text-[11px] text-gray-400">點圖上任一天，可看當天的資產細項</p>
+      )}
       {period && <NetWorthChangeExplain period={period} biggest={biggest} fmt={fmt} />}
+      {openId && (
+        <SnapshotDetailDialog
+          snapshots={realSnapshots}
+          snapshotId={openId}
+          showValues={showValues}
+          onNavigate={setOpenId}
+          onClose={() => setOpenId(null)}
+        />
+      )}
       {isPreview && (
         <p className="text-xs text-gray-400 mt-3">
           這是依目前數字模擬的示意曲線。系統每天會自動幫你記錄一筆快照（也可按右上角「記錄今天」），累積 2 筆以上就會換成你的真實趨勢。

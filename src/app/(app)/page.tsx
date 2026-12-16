@@ -16,6 +16,9 @@ import { useDataActions, usePortfolioSummary, useGoals } from '../../context/App
 import { netWorthGoalOf, upsertNetWorthGoal } from '../../lib/goalUtils';
 import { useAssetContext } from '../../context/AssetContext';
 import { useLoanContext } from '../../context/LoanContext';
+import { useBillsContext } from '../../context/BillsContext';
+import { dueCardReminders } from '../../lib/creditCard';
+import { localDateStr } from '../../lib/dateUtils';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { CashflowSummaryBar } from '../../components/dashboard/CashflowSummaryBar';
 import { TodaySummary } from '../../components/dashboard/TodaySummary';
@@ -24,6 +27,7 @@ import { AssetsSectionHint, LiabilitiesSectionHint } from '../../components/dash
 import { ClearDemoDialog } from '../../components/onboarding/DemoDialogs';
 import { EmptyAssetsPrompt } from '../../components/dashboard/EmptyAssetsPrompt';
 import { LeftoverDemoNotice } from '../../components/dashboard/LeftoverDemoNotice';
+import { QuoteStatusNotice } from '../../components/QuoteStatusNotice';
 import { useDemoStatus } from '../../hooks/useDemoStatus';
 import { useQuotesPending } from '../../hooks/useQuotesPending';
 import { useRepositories } from '../../context/RepositoryContext';
@@ -76,6 +80,7 @@ export default function DashboardPage() {
   const netWorthGoal = netWorthGoalOf(goals)?.targetAmount ?? 0;
   const setNetWorthGoal = (v: number) => setGoals(prev => upsertNetWorthGoal(prev, v));
   const { pledgeItems } = useLoanContext();
+  const { creditCards } = useBillsContext();
   const { assets, combinedAssets, combinedLiabilities, totalAssets, totalLiabilities, snapshots, addCategory, updateCategory, removeCategory, addAssetItem, updateAssetItem, confirmAssetItems, removeAssetItem, restoreAssetItem, reorderAssetItems, addLiability, updateLiability, removeLiability, restoreLiability, removeSnapshot, liabilities, replaceAssets } = useAssetContext();
   const { toast, undoToast } = useToast();
   const { assetsLoading, totalMonthlyIncome, totalMonthlyExpense, monthlyNetCashFlow, avgMonthlyExpense, avgMonthlyNetCashFlow, netWorth, momDelta, takeSnapshot } = usePortfolioSummary();
@@ -147,8 +152,11 @@ export default function DashboardPage() {
 
   // 雲端資料載入中不顯示警示,避免用空資料算出誤導性結果
   const alerts = useMemo(
-    () => (assetsLoading ? [] : dashboardAlerts({ monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, budgetUsage })),
-    [monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, budgetUsage, assetsLoading],
+    () => (assetsLoading ? [] : dashboardAlerts({
+      monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, budgetUsage,
+      cardReminders: dueCardReminders(creditCards, localDateStr()),
+    })),
+    [monthlyNetCashFlow, runwayMonths, pledgeItems, showValues, budgetUsage, creditCards, assetsLoading],
   );
 
   const handleAddCategory = (title: string, description: string) => {
@@ -231,6 +239,8 @@ export default function DashboardPage() {
       <GettingStartedGuide isDemoData={isDemoData} onClearDemo={() => setConfirmClearDemo(true)} />
 
       <DashboardAlerts alerts={alerts} />
+
+      <QuoteStatusNotice className="mb-6" />
 
       {/* 淨資產是最核心的數字,放在最上面(手機不用往下滑就看得到) */}
       <div id="section-networth" className="scroll-mt-24">

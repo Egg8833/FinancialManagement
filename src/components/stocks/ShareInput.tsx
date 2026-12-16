@@ -41,7 +41,7 @@ export function ShareInput({ market, shares, onChange, className, label = '數�
     <>
       <div className="relative">
         <input
-          type="number"
+          type="number" inputMode="decimal"
           min="0"
           step="any"
           placeholder={unit === '張' ? '例：2' : '例：2000'}

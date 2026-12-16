@@ -85,7 +85,7 @@ export function PledgeTargetCalc({ targetRatio, setTargetRatio, effectiveTarget,
             </button>
           ))}
           <input
-            type="number" min={TARGET_MIN} max={TARGET_MAX} value={targetRatio}
+            type="number" inputMode="decimal" min={TARGET_MIN} max={TARGET_MAX} value={targetRatio}
             onChange={e => setTargetRatio(Math.max(0, Number(e.target.value) || 0))}
             onBlur={() => setTargetRatio(effectiveTarget)}
             className="w-16 border border-indigo-100 rounded px-1.5 py-0.5 text-[11px] tabular-nums bg-white"

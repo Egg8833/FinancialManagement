@@ -61,13 +61,13 @@ export function SellPanel({ item, price, currencySymbol, onConfirm, onCancel }: 
           </span>
         </div>
         <label className="text-xs text-gray-500">成交價（{currencySymbol}）
-          <input type="number" step="any" value={sellPrice} onChange={e => setSellPrice(e.target.value)} className={inputClass(false, 'mt-1')} />
+          <input type="number" inputMode="decimal" step="any" value={sellPrice} onChange={e => setSellPrice(e.target.value)} className={inputClass(false, 'mt-1')} />
         </label>
         <label className="text-xs text-gray-500">手續費{fee.isManual ? '' : '（自動估算）'}
-          <input type="number" step="any" value={fee.value} onChange={e => fee.set(e.target.value)} className={inputClass(false, 'mt-1')} />
+          <input type="number" inputMode="decimal" step="any" value={fee.value} onChange={e => fee.set(e.target.value)} className={inputClass(false, 'mt-1')} />
         </label>
         <label className="text-xs text-gray-500">證交稅{tax.isManual ? '' : '（自動估算）'}
-          <input type="number" step="any" value={tax.value} onChange={e => tax.set(e.target.value)} className={inputClass(false, 'mt-1')} />
+          <input type="number" inputMode="decimal" step="any" value={tax.value} onChange={e => tax.set(e.target.value)} className={inputClass(false, 'mt-1')} />
         </label>
         <label className="text-xs text-gray-500">賣出日期
           <input type="date" value={date} onChange={e => setDate(e.target.value)} className={inputClass(false, 'mt-1')} />
@@ -111,10 +111,10 @@ export function BuyPanel({ item, price, currencySymbol, onConfirm, onCancel }: {
           <ShareInput market={market} shares={qty} onChange={setQty} label="買入數量" className={inputClass()} />
         </Field>
         <label className="text-xs text-gray-500">成交價（{currencySymbol}）
-          <input type="number" step="any" value={buyPrice} onChange={e => setBuyPrice(e.target.value)} className={inputClass(false, 'mt-1')} />
+          <input type="number" inputMode="decimal" step="any" value={buyPrice} onChange={e => setBuyPrice(e.target.value)} className={inputClass(false, 'mt-1')} />
         </label>
         <label className="text-xs text-gray-500">手續費{fee.isManual ? '' : '（自動估算）'}
-          <input type="number" step="any" value={fee.value} onChange={e => fee.set(e.target.value)} className={inputClass(false, 'mt-1')} />
+          <input type="number" inputMode="decimal" step="any" value={fee.value} onChange={e => fee.set(e.target.value)} className={inputClass(false, 'mt-1')} />
         </label>
         <label className="text-xs text-gray-500">買入日期
           <input type="date" value={date} onChange={e => setDate(e.target.value)} className={inputClass(false, 'mt-1')} />

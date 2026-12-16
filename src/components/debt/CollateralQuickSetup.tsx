@@ -74,7 +74,7 @@ export function CollateralQuickSetup({ platformName }: { platformName: string })
         </select>
         <div className="flex items-center gap-1">
           <input
-            type="number"
+            type="number" inputMode="decimal"
             min={1}
             max={maxLots}
             step={1}

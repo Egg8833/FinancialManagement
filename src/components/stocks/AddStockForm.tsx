@@ -140,7 +140,7 @@ export function AddStockForm({ onAdd, onCancel }: {
             </span>
           )}
         >
-          <input type="number" step="any" placeholder="例：600000" value={cost} onChange={e => { setCost(e.target.value); setEstimatedAt(null); }} className={inputClass(shown.cost)} />
+          <input type="number" inputMode="decimal" step="any" placeholder="例：600000" value={cost} onChange={e => { setCost(e.target.value); setEstimatedAt(null); }} className={inputClass(shown.cost)} />
           {estimatedAt !== null && estimatedAt > 0 && (
             <span className="mt-1 block text-xs text-amber-700">已用今天股價 {estimatedAt.toLocaleString('en-US')} 估算，報酬率會從 0 開始算；之後找到實際成本可再修改。</span>
           )}

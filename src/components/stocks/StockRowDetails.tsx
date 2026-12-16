@@ -86,7 +86,7 @@ export function StockRowDetails({
           </p>
           <div className="flex items-center gap-2">
             <input
-              type="number"
+              type="number" inputMode="decimal"
               min="0"
               step="1"
               max={maxCollateralUnits(item.shares, market)}
@@ -116,14 +116,14 @@ export function StockRowDetails({
           <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
             <span>目標價 ≥</span>
             <input
-              type="number" step="any" min="0" placeholder="—"
+              type="number" inputMode="decimal" step="any" min="0" placeholder="—"
               defaultValue={item.alertAbove ?? ''}
               onBlur={e => onUpdate({ alertAbove: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })}
               className="w-24 border rounded px-2 py-1 text-sm bg-white"
             />
             <span className="ml-2">停損價 ≤</span>
             <input
-              type="number" step="any" min="0" placeholder="—"
+              type="number" inputMode="decimal" step="any" min="0" placeholder="—"
               defaultValue={item.alertBelow ?? ''}
               onBlur={e => onUpdate({ alertBelow: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })}
               className="w-24 border rounded px-2 py-1 text-sm bg-white"

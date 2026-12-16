@@ -102,7 +102,7 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
           error={errors.cost}
           hint={Number(editShares) > 0 && Number(editAvgCost) > 0 && `平均每股 ${(Number(editAvgCost) / Number(editShares)).toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
         >
-          <input type="number" step="any" value={editAvgCost} onChange={e => setEditAvgCost(e.target.value)} className={inputClass(errors.cost)} />
+          <input type="number" inputMode="decimal" step="any" value={editAvgCost} onChange={e => setEditAvgCost(e.target.value)} className={inputClass(errors.cost)} />
         </Field>
         <div>
           <label className="block text-xs text-gray-500 mb-1">購買日期</label>
@@ -119,7 +119,7 @@ export function StockEditForm({ item, onSave, onCancel, onDelete }: {
             擔保品（{editMarket === '台股' ? '整張計，0 表示無' : '股，0 表示無'}）
           </label>
           <input
-            type="number"
+            type="number" inputMode="decimal"
             min="0"
             step="1"
             max={maxCollateralUnits(Number(editShares) || 0, editMarket)}

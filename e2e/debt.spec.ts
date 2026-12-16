@@ -110,3 +110,21 @@ test.describe('負債頁:信用卡', () => {
     await expect.poll(async () => (await read()).some(l => l.name === '測試卡卡費')).toBe(false);
   });
 });
+
+test.describe('總覽:信用卡繳款提醒', () => {
+  test('今天截止的卡費出現在總覽,點「繳完按已繳」到負債頁信用卡區', async ({ seeded: page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('e2e-card-alert-seeded')) return;
+      sessionStorage.setItem('e2e-card-alert-seeded', '1');
+      localStorage.setItem('app-credit-cards-v1', JSON.stringify([{
+        id: 'e2e-card', name: '測試卡', bank: '', statementDay: 1, dueDay: new Date().getDate(), billAmount: 5000,
+      }]));
+    });
+    await page.goto('/');
+    const alert = page.getByText(/「測試卡」卡費 NT\$5,000，今天（\d+\/\d+）截止/);
+    await expect(alert).toBeVisible();
+    await page.getByRole('link', { name: '繳完按已繳' }).click();
+    await expect(page).toHaveURL(/\/debt#section-card$/);
+    await expect(page.locator('#section-card').getByRole('button', { name: '已繳' })).toBeVisible();
+  });
+});

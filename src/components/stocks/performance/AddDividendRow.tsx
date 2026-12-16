@@ -25,8 +25,8 @@ export function AddDividendRow({
         <option value="cash">現金股利</option>
         <option value="stock">股票股利</option>
       </select>
-      <input type="number" placeholder={type === 'stock' ? '每股配股' : '每股股利'} value={dps} onChange={e => setDps(e.target.value)} className="w-24 border border-indigo-200 rounded px-2 py-1 text-xs text-right bg-white" />
-      <input type="number" placeholder="股數" value={shares} onChange={e => setShares(e.target.value)} className="w-24 border border-indigo-200 rounded px-2 py-1 text-xs text-right bg-white" />
+      <input type="number" inputMode="decimal" placeholder={type === 'stock' ? '每股配股' : '每股股利'} value={dps} onChange={e => setDps(e.target.value)} className="w-24 border border-indigo-200 rounded px-2 py-1 text-xs text-right bg-white" />
+      <input type="number" inputMode="decimal" placeholder="股數" value={shares} onChange={e => setShares(e.target.value)} className="w-24 border border-indigo-200 rounded px-2 py-1 text-xs text-right bg-white" />
       <button
         onClick={() => {
           if (!dps || Number(dps) <= 0 || !shares || Number(shares) <= 0) return;

@@ -255,7 +255,7 @@ export default function BorrowingPage() {
       <ErrorBoundary><AnnualDebtCostCard /></ErrorBoundary>
 
       {order.map((key, i) => (
-        <div key={key}>
+        <div key={key} id={`section-${key}`} className="scroll-mt-24">
           {i > 0 && <div className="my-8 border-t border-gray-100" />}
           {sections[key]}
         </div>

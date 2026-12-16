@@ -27,6 +27,8 @@ import { useToast } from '../../../context/ToastContext';
 import { useMoneyFormat } from '../../../hooks/useMoneyFormat';
 import { useDividendSync } from '../../../hooks/useDividendSync';
 import { useStockActions } from '../../../hooks/useStockActions';
+import { useQuotesPending } from '../../../hooks/useQuotesPending';
+import { QuoteStatusNotice } from '../../../components/QuoteStatusNotice';
 
 const StocksPerformanceTab = dynamic(
   () => import('../../../components/StocksPerformanceTab').then(m => ({ default: m.StocksPerformanceTab })),
@@ -79,7 +81,8 @@ export default function StocksPage() {
     if (tab === 'performance' || tab === 'dividends' || tab === 'history') setActiveTab(tab);
   }, []);
 
-  const quotesLoading = stockItems.length > 0 && lastUpdated === '';
+  // 查價失敗時不再顯示載入中(以成本計並顯示提示),否則持股列表會一直停在骨架
+  const quotesLoading = useQuotesPending();
 
   const [view, setView] = useState<HoldingView>({ market: 'all', platform: 'all', sortKey: 'default', sortDir: 'desc' });
   const patchView = (patch: Partial<HoldingView>) => setView(v => ({ ...v, ...patch }));
@@ -159,6 +162,7 @@ export default function StocksPage() {
 
       {isAdding && <AddStockForm onAdd={handleAdd} onCancel={() => setIsAdding(false)} />}
 
+      <QuoteStatusNotice className="mb-6" />
       <GuideReturnBanner done={stockItems.some(s => !isDemoId(s.id))} text="持股加好了，市值會自動計入首頁的「投資」類別。" />
 
       <PageIntro

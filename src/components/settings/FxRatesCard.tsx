@@ -68,7 +68,7 @@ export function FxRatesCard() {
             <label className="rounded-xl bg-indigo-50 px-3 py-2">
               <span className="block text-xs text-indigo-700">USD 美元（手動）</span>
               <input
-                type="number"
+                type="number" inputMode="decimal"
                 min="1"
                 step="0.01"
                 value={usdText}

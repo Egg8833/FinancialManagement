@@ -65,3 +65,31 @@ describe('dashboardAlerts', () => {
     expect(a.message).toBe('「餐飲」本月支出已超出預算');
   });
 });
+
+describe('dashboardAlerts:信用卡繳款', () => {
+  const ok = { monthlyNetCashFlow: 1, runwayMonths: 6, pledgeItems: [], showValues: true };
+  const card = (daysLeft: number, autopay = false) =>
+    ({ key: 'k', name: '國泰 CUBE 卡', dueDate: '2026-12-20', daysLeft, amount: 5000, autopay });
+
+  it('快到期:提示剩幾天、截止日與金額,連到負債頁信用卡區', () => {
+    const [a] = dashboardAlerts({ ...ok, cardReminders: [card(3)] });
+    expect(a).toMatchObject({ level: 'info', href: '/debt#section-card', cta: '繳完按已繳' });
+    expect(a.message).toBe('「國泰 CUBE 卡」卡費 NT$5,000，3 天後（12/20）截止');
+  });
+
+  it('今天截止或逾期:警示', () => {
+    expect(dashboardAlerts({ ...ok, cardReminders: [card(0)] })[0]).toMatchObject({ level: 'warn' });
+    expect(dashboardAlerts({ ...ok, cardReminders: [card(-2)] })[0].message).toContain('已逾期 2 天（12/20 截止）');
+  });
+
+  it('自動扣繳:只提醒確認餘額,不用警示', () => {
+    const [a] = dashboardAlerts({ ...ok, cardReminders: [card(0, true)] });
+    expect(a.level).toBe('info');
+    expect(a.message).toContain('會自動扣繳，記得確認帳戶餘額');
+  });
+
+  it('隱藏金額時不顯示金額', () => {
+    expect(dashboardAlerts({ ...ok, showValues: false, cardReminders: [card(1)] })[0].message)
+      .toBe('「國泰 CUBE 卡」卡費 1 天後（12/20）截止');
+  });
+});

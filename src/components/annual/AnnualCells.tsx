@@ -128,7 +128,7 @@ export function EditableFixedCell({ defaultValue, override, onSave, onReset }: E
     return (
       <td className="px-2 py-1.5 text-right">
         <input
-          type="number"
+          type="number" inputMode="decimal"
           value={draft}
           onChange={e => setDraft(e.target.value)}
           onBlur={commit}

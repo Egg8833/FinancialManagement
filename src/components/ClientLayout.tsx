@@ -22,6 +22,7 @@ import { AppShellSkeleton, MainSkeleton } from './AppShellSkeleton';
 import { visitedCookieString } from '../lib/landing';
 import { waitForSession } from '../lib/guestHint';
 import { signInWithGoogle } from '../lib/googleSignIn';
+import { useNumberWheelGuard } from '../hooks/useNumberWheelGuard';
 
 /** 法律頁面(隱私權政策、服務條款)不顯示新手引導、匯入提示等彈窗,方便從 Google 同意畫面直接開啟閱讀 */
 const LEGAL_PATHS = new Set(['/privacy', '/terms']);
@@ -201,6 +202,7 @@ function ClientLayoutContent({ children }: { children: ReactNode }) {
 }
 
 export function ClientLayout({ children }: { children: ReactNode }) {
+  useNumberWheelGuard();
   return (
     <SessionProvider>
       <ToastProvider>

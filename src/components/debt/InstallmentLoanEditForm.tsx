@@ -69,11 +69,11 @@ export function InstallmentLoanEditForm({ loan, onSave, onCancel, onDelete }: {
         <Field required label="名稱" error={shown.name}><input type="text" value={d.name} onChange={e => set('name', e.target.value)} className={inputClass(shown.name)} /></Field>
         <Field label="初始貸款金額（選填）" error={shown.initialPrincipal}><AmountInput scale="large" label="初始貸款金額" value={d.initialPrincipal} onChange={v => set('initialPrincipal', v)} className={inputClass(shown.initialPrincipal)} /></Field>
         <Field required label="目前餘額" error={shown.principal}><AmountInput scale="large" label="目前餘額" value={d.principal} onChange={v => set('principal', v)} className={inputClass(shown.principal)} /></Field>
-        <Field label="年利率 (%)" error={shown.rate}><input type="number" step="0.01" value={d.rate} onChange={e => set('rate', e.target.value)} className={inputClass(shown.rate)} /></Field>
+        <Field label="年利率 (%)" error={shown.rate}><input type="number" inputMode="decimal" step="0.01" value={d.rate} onChange={e => set('rate', e.target.value)} className={inputClass(shown.rate)} /></Field>
         <Field label="每月還款額" error={shown.payment}><AmountInput label="每月還款額" value={d.payment} onChange={v => set('payment', v)} className={inputClass(shown.payment)} /></Field>
-        <Field label="繳款日（每月幾號）" error={shown.payDay}><input type="number" min="1" max="31" value={d.payDay} onChange={e => set('payDay', e.target.value)} className={inputClass(shown.payDay)} /></Field>
-        <Field label="剩餘期數" error={shown.remainPeriods}><input type="number" min="0" value={d.remainPeriods} onChange={e => set('remainPeriods', e.target.value)} className={inputClass(shown.remainPeriods)} /></Field>
-        <Field label="總期數" error={shown.totalPeriods}><input type="number" min="0" value={d.totalPeriods} onChange={e => set('totalPeriods', e.target.value)} className={inputClass(shown.totalPeriods)} /></Field>
+        <Field label="繳款日（每月幾號）" error={shown.payDay}><input type="number" inputMode="numeric" min="1" max="31" value={d.payDay} onChange={e => set('payDay', e.target.value)} className={inputClass(shown.payDay)} /></Field>
+        <Field label="剩餘期數" error={shown.remainPeriods}><input type="number" inputMode="numeric" min="0" value={d.remainPeriods} onChange={e => set('remainPeriods', e.target.value)} className={inputClass(shown.remainPeriods)} /></Field>
+        <Field label="總期數" error={shown.totalPeriods}><input type="number" inputMode="numeric" min="0" value={d.totalPeriods} onChange={e => set('totalPeriods', e.target.value)} className={inputClass(shown.totalPeriods)} /></Field>
         <Field label="下次還款日"><input type="date" value={nextDate} onChange={e => setNextDate(e.target.value)} className={inputClass()} /></Field>
       </div>
       {hint && <p className="mt-3 text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">{hint}</p>}

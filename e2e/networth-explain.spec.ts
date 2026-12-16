@@ -46,4 +46,21 @@ test.describe('總覽:淨值變動原因', () => {
     await page.getByRole('button', { name: '1M', exact: true }).click();
     await expect(explain).toBeHidden();
   });
+
+  test('點圖上的某一天:打開那天的資產明細', async ({ seeded: page }) => {
+    await page.goto('/');
+    await page.getByRole('heading', { name: '負債明細' }).scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 2000);
+    const chart = page.locator('.recharts-wrapper').filter({ has: page.locator('.recharts-line') }).last();
+    await chart.scrollIntoViewIfNeeded();
+    const box = (await chart.boundingBox())!;
+    // 最右邊是今天那一筆
+    const x = box.x + box.width - 12, y = box.y + box.height / 2;
+    await page.mouse.move(x - 20, y);
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+    const today = new Date();
+    const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    await expect(page.getByRole('dialog', { name: `${ymd} 資產明細` })).toBeVisible();
+  });
 });

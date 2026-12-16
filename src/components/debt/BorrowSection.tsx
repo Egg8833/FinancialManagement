@@ -89,10 +89,10 @@ export function BorrowSection({ pledgePlatforms, borrowByPlatform, collateralByP
             <Field required label="名稱" error={shown.name} className="col-span-2 lg:col-span-1"><input autoFocus type="text" value={name} onChange={e => setName(e.target.value)} placeholder="例：股票質押" className={inputClass(shown.name)} /></Field>
             <Field label="平台（券商）"><input type="text" list={PLATFORM_DATALIST_ID} value={protocol} onChange={e => setProtocol(e.target.value)} placeholder="例：元大" className={inputClass()} /></Field>
             <Field required label="借款金額" error={shown.value}><AmountInput scale="large" label="借款金額" value={value} onChange={setValue} className={inputClass(shown.value)} /></Field>
-            <Field label="借款年利率 (%)" error={shown.apy}><input type="number" step="0.01" value={apy} onChange={e => setApy(e.target.value)} placeholder="例：2.5" className={inputClass(shown.apy)} /></Field>
+            <Field label="借款年利率 (%)" error={shown.apy}><input type="number" inputMode="decimal" step="0.01" value={apy} onChange={e => setApy(e.target.value)} placeholder="例：2.5" className={inputClass(shown.apy)} /></Field>
             <Field label="借款日"><input type="date" value={borrowDate} onChange={e => setBorrowDate(e.target.value)} className={inputClass()} /></Field>
             <Field label="最後償還日" error={shown.repayDate}><input type="date" value={repayDate} onChange={e => setRepayDate(e.target.value)} className={inputClass(shown.repayDate)} /></Field>
-            <Field label="數量（加密貨幣才填）"><input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="選填" className={inputClass()} /></Field>
+            <Field label="數量（加密貨幣才填）"><input type="number" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="選填" className={inputClass()} /></Field>
           </div>
           {protocol.trim() && stockPlatforms.length > 0 && !stockPlatforms.includes(protocol.trim()) && (
             <p className="mt-3 text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
