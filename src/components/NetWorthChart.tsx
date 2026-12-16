@@ -2,8 +2,10 @@
 
 import { useState, useMemo } from 'react';
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot,
 } from 'recharts';
+import { explainPeriod, biggestMonthChange } from '../lib/netWorthAttribution';
+import { NetWorthChangeExplain } from './dashboard/NetWorthChangeExplain';
 import type { AssetSnapshot } from '../types';
 import { ChartSkeleton } from './ui/Skeleton';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
@@ -32,6 +34,10 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = 
       .filter(s => new Date(s.date) >= cutoff)
       .map(s => ({ ...s, label: s.date.slice(5) }));
   }, [snapshots, range]);
+
+  // 範例趨勢是模擬的,不做原因拆解
+  const period = useMemo(() => (isPreview ? null : explainPeriod(data)), [isPreview, data]);
+  const biggest = useMemo(() => (isPreview ? null : biggestMonthChange(data)), [isPreview, data]);
 
   const ranges: Range[] = ['1M', '3M', '6M', '1Y'];
 
@@ -104,7 +110,19 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = 
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4, fill: '#4f46e5' }}
+              isAnimationActive={false}
             />
+            {biggest && (
+              <ReferenceDot
+                x={biggest.to.date.slice(5)}
+                y={biggest.to.netWorth}
+                r={5}
+                fill="#f59e0b"
+                stroke="#fff"
+                strokeWidth={2}
+                ifOverflow="extendDomain"
+              />
+            )}
           </LineChart>
         </ResponsiveContainer>
       ) : (
@@ -112,6 +130,7 @@ export function NetWorthChart({ snapshots: realSnapshots, showValues, loading = 
           數值已隱藏
         </div>
       )}
+      {period && <NetWorthChangeExplain period={period} biggest={biggest} fmt={fmt} />}
       {isPreview && (
         <p className="text-xs text-gray-400 mt-3">
           這是依目前數字模擬的示意曲線。系統每天會自動幫你記錄一筆快照（也可按右上角「記錄今天」），累積 2 筆以上就會換成你的真實趨勢。
