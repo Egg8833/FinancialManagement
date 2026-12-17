@@ -26,7 +26,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter,
   // 財務資料:登入有效期縮短為 7 天(預設 30 天);有在使用時每天自動延長,不會常被登出
   session: { strategy: 'jwt', maxAge: 7 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
-  providers: [Google],
+  // 每次登入都讓 Google 顯示「選擇帳戶」,登出後才能換別的帳號(否則 Google 會自動沿用上次的帳號)
+  providers: [Google({ authorization: { params: { prompt: 'select_account' } } })],
   callbacks: {
     jwt({ token, user }) {
       if (user) token.id = user.id;
